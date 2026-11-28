@@ -74,8 +74,17 @@ function driftStyle(index: number): Record<string, string> {
   };
 }
 
-function colorDelay(index: number): string {
-  return index * 60 + "ms";
+function pivot(index: number): string {
+  const point = wheel.value.rim[index];
+  return point.x + "px " + point.y + "px";
+}
+
+function dotStyle(index: number): Record<string, string> {
+  return {
+    transformOrigin: pivot(index),
+    animationDelay: rimDelay(index),
+    transitionDelay: index * 60 + "ms",
+  };
 }
 </script>
 
@@ -122,10 +131,11 @@ function colorDelay(index: number): string {
                 :cx="point.x"
                 :cy="point.y"
                 r="10.5"
-                :style="{ animationDelay: rimDelay(index), transitionDelay: colorDelay(index) }"
+                :style="dotStyle(index)"
               />
               <text
                 class="wheel__letter"
+                :style="{ transformOrigin: pivot(index) }"
                 :x="point.x"
                 :y="point.y"
                 text-anchor="middle"
@@ -195,30 +205,26 @@ function colorDelay(index: number): string {
   stroke-opacity: 0.55;
 }
 
-.wheel__vertex {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: wheel-turn 90s linear infinite reverse;
-}
-
 .wheel__dot {
   fill: var(--graph-vertex-fill);
   stroke: var(--graph-vertex-stroke);
   stroke-width: 2;
-  transform-box: fill-box;
-  transform-origin: center;
+  transform-box: view-box;
   animation: wheel-lit 6s var(--ease-out) infinite;
   transition:
     fill var(--duration) var(--ease-out),
     stroke var(--duration) var(--ease-out);
 }
 
+/* Кружок от поворота не меняется, поэтому навстречу колесу крутится только буква */
 .wheel__letter {
   fill: var(--graph-vertex-text);
   font-size: 11px;
   font-weight: 800;
   pointer-events: none;
   user-select: none;
+  transform-box: view-box;
+  animation: wheel-turn 90s linear infinite reverse;
 }
 
 .wheel__turn--colored .wheel__dot {
@@ -307,10 +313,10 @@ function colorDelay(index: number): string {
 }
 
 .wheel--paused .wheel__turn,
-.wheel--paused .wheel__vertex,
+.wheel--paused .wheel__letter,
 .wheel--paused .wheel__dot,
 .wheel--breaking .wheel__turn,
-.wheel--breaking .wheel__vertex,
+.wheel--breaking .wheel__letter,
 .wheel--breaking .wheel__dot {
   animation-play-state: paused;
 }
@@ -359,7 +365,7 @@ function colorDelay(index: number): string {
 
 @media (prefers-reduced-motion: reduce) {
   .wheel__turn,
-  .wheel__vertex,
+  .wheel__letter,
   .wheel__dot {
     animation: none;
   }
