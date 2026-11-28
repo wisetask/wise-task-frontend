@@ -8,9 +8,9 @@ import {
   watch,
   type ComponentPublicInstance,
 } from "vue";
-import { RouterLink } from "vue-router";
-import { setDirected } from "@/entities/graph";
-import { useUserStore } from "@/entities/user";
+import { RouterLink, useRoute, useRouter } from "vue-router";
+import { setDirected, type Graph } from "@/entities/graph";
+import { AUTHOR_ACCESS, checkAccess, useUserStore } from "@/entities/user";
 import {
   addCondition,
   conditionFromPlugin,
@@ -31,6 +31,7 @@ import {
   withDirection,
   type GraphDirection,
 } from "@/widgets/graph-editor";
+import { GraphLibraryPicker, loadLibraryGraph, type LibraryGraph } from "@/widgets/graph-library";
 import { GraphMiniature, TaskCondition } from "@/widgets/task-view";
 import {
   canPickAnswerDirection,
@@ -90,6 +91,12 @@ const isSaving = ref(storage !== null);
 const savePulse = ref(0);
 const isClearing = ref(false);
 const activeTab = ref<ConstructorTab>("main");
+const route = useRoute();
+const router = useRouter();
+const libraryOpen = ref(false);
+const pendingGraph = ref<LibraryGraph | null>(null);
+const graphImportError = ref("");
+const graphImportAttempt = ref(0);
 const loadCatalog = ref(false);
 const { plugins, loading: loadingPlugins, error: pluginsError, retry } = usePlugins(loadCatalog);
 const graphType = computed(() => graphTypeInput(draft.value.rules.direction));
@@ -178,6 +185,11 @@ for (const template of GRAPH_TEMPLATES) {
   templateGraphs.set(template.id, buildTemplate(template.id, false));
 }
 const templatesOpen = ref(draft.value.graph.vertices.length === 0);
+const canUseLibrary = computed(() => checkAccess(userStore.user, AUTHOR_ACCESS) === "allow");
+const libraryGraphId = computed(() => {
+  const id = route.query.graph;
+  return route.name === "constructor" && typeof id === "string" && id !== "" ? id : null;
+});
 
 const saveStatus = computed(() => {
   if (isSaving.value) {
@@ -319,6 +331,64 @@ watch(activeTab, (tab) => {
   nextTick(placeSlider);
 });
 
+watch(
+  [libraryGraphId, canUseLibrary, graphImportAttempt],
+  async (values, _previous, onCleanup) => {
+    const id = values[0];
+    pendingGraph.value = null;
+    graphImportError.value = "";
+    if (id === null || !values[1]) {
+      return;
+    }
+    let active = true;
+    onCleanup(() => {
+      active = false;
+    });
+    try {
+      const item = await loadLibraryGraph(id);
+      if (!active) {
+        return;
+      }
+      if (item === null) {
+        graphImportError.value = "Граф из библиотеки не найден.";
+        return;
+      }
+      if (draft.value.graph.vertices.length > 0) {
+        pendingGraph.value = item;
+        return;
+      }
+      acceptLibraryGraph(item);
+    } catch {
+      if (active) {
+        graphImportError.value = "Не получилось загрузить граф из библиотеки.";
+      }
+    }
+  },
+  { immediate: true },
+);
+
+function dismissLibraryGraph() {
+  if (libraryGraphId.value === null) {
+    return;
+  }
+  const query = Object.assign({}, route.query);
+  delete query.graph;
+  void router.replace({ path: route.path, query: query, hash: route.hash });
+}
+
+function acceptLibraryGraph(item: LibraryGraph) {
+  insertLibraryGraph(item);
+  dismissLibraryGraph();
+}
+
+function insertLibraryGraph(item: LibraryGraph) {
+  draft.value.hasGraph = true;
+  activeTab.value = "graph";
+  libraryOpen.value = false;
+  templatesOpen.value = false;
+  replaceDraftGraph(graphForRules(item.graph, draft.value.rules));
+}
+
 function addPlugin(plugin: Plugin) {
   draft.value.conditions = addCondition(draft.value.conditions, conditionFromPlugin(plugin));
   nextTick(() => {
@@ -340,6 +410,16 @@ function insertTemplate(id: TemplateId) {
     seenEggs.add(egg.id);
   }
   const hadGraph = draft.value.graph.vertices.length > 0;
+  replaceDraftGraph(graph);
+  const title = findTemplate(id).title;
+  if (hadGraph) {
+    showToast("«" + title + "» на месте прежнего графа. Ctrl+Z в редакторе вернёт как было.");
+  } else {
+    showToast("«" + title + "» готов: вершины можно двигать, рёбра менять.");
+  }
+}
+
+function replaceDraftGraph(graph: Graph) {
   if (editor.value !== null) {
     editor.value.replaceGraph(graph);
   } else {
@@ -350,12 +430,6 @@ function insertTemplate(id: TemplateId) {
       editor.value.fitView();
     }
   });
-  const title = findTemplate(id).title;
-  if (hadGraph) {
-    showToast("«" + title + "» на месте прежнего графа. Ctrl+Z в редакторе вернёт как было.");
-  } else {
-    showToast("«" + title + "» готов: вершины можно двигать, рёбра менять.");
-  }
 }
 
 async function openTarget(target: ReadinessTarget) {
@@ -640,6 +714,28 @@ onBeforeUnmount(() => {
       {{ errorMessage }}
     </p>
 
+    <div
+      v-if="pendingGraph !== null"
+      class="constructor__notice constructor__library-notice"
+      role="group"
+      aria-label="Замена графа"
+    >
+      <span>Заменить граф в черновике?</span>
+      <UiButton size="sm" variant="primary" @click="acceptLibraryGraph(pendingGraph)">
+        Заменить
+      </UiButton>
+      <UiButton size="sm" @click="dismissLibraryGraph">Отмена</UiButton>
+    </div>
+    <div
+      v-else-if="graphImportError"
+      class="constructor__notice constructor__library-notice"
+      role="alert"
+    >
+      <span>{{ graphImportError }}</span>
+      <UiButton size="sm" @click="graphImportAttempt += 1">Повторить</UiButton>
+      <UiButton size="sm" @click="dismissLibraryGraph">Закрыть</UiButton>
+    </div>
+
     <section
       v-if="activeTab === 'main'"
       id="constructor-panel-main"
@@ -889,7 +985,10 @@ onBeforeUnmount(() => {
           type="button"
           class="constructor__templates-toggle"
           :aria-expanded="templatesOpen"
-          @click="templatesOpen = !templatesOpen"
+          @click="
+            templatesOpen = !templatesOpen;
+            libraryOpen = false;
+          "
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <rect x="2" y="2" width="5" height="5" rx="1" />
@@ -899,7 +998,24 @@ onBeforeUnmount(() => {
           </svg>
           Шаблоны
         </button>
+        <button
+          v-if="canUseLibrary"
+          type="button"
+          class="constructor__templates-toggle"
+          :aria-expanded="libraryOpen"
+          @click="
+            libraryOpen = !libraryOpen;
+            templatesOpen = false;
+          "
+        >
+          Из библиотеки
+        </button>
       </div>
+      <GraphLibraryPicker
+        v-if="canUseLibrary && libraryOpen"
+        class="constructor__library-picker"
+        @select="insertLibraryGraph"
+      />
       <Transition name="constructor-drawer">
         <div
           v-if="templatesOpen"
@@ -1846,6 +1962,19 @@ onBeforeUnmount(() => {
   transition:
     border-color var(--duration-fast) var(--ease-out),
     background var(--duration-fast) var(--ease-out);
+}
+
+.constructor__library-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.constructor__library-picker {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .constructor__templates-toggle[aria-expanded="true"] {

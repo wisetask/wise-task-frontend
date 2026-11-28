@@ -11,7 +11,18 @@ export const useUserStore = defineStore("user", () => {
 
   const isLoggedIn = computed(() => user.value !== null);
 
-  async function loadProfile(): Promise<void> {
+  let loading: Promise<void> | null = null;
+
+  function loadProfile(): Promise<void> {
+    loading = fetchProfile();
+    return loading;
+  }
+
+  function whenReady(): Promise<void> {
+    return loading ?? Promise.resolve();
+  }
+
+  async function fetchProfile(): Promise<void> {
     const token = getToken();
     const tokenData = token ? parseToken(token) : null;
 
@@ -23,11 +34,11 @@ export const useUserStore = defineStore("user", () => {
 
     isLoading.value = true;
     try {
-      const { data } = await apolloClient.query({
+      const result = await apolloClient.query({
         query: MyProfileQuery,
         fetchPolicy: "network-only",
       });
-      const profile = data.getMyProfile;
+      const profile = result.data.getMyProfile;
       user.value = {
         id: profile.id,
         email: profile.email,
@@ -62,5 +73,5 @@ export const useUserStore = defineStore("user", () => {
     user.value = null;
   }
 
-  return { user, isLoading, isLoggedIn, loadProfile, logIn, logOut, clearUser };
+  return { user, isLoading, isLoggedIn, loadProfile, whenReady, logIn, logOut, clearUser };
 });

@@ -1,24 +1,58 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApolloClient, ApolloLink, InMemoryCache, Observable } from "@apollo/client/core";
 import { DefaultApolloClient } from "@vue/apollo-composable";
 import { enableAutoUnmount, flushPromises, mount, RouterLinkStub } from "@vue/test-utils";
 import { createPinia } from "pinia";
+import { createMemoryHistory, createRouter, type Router } from "vue-router";
+import { addVertex } from "@/entities/graph";
+import { useUserStore } from "@/entities/user";
+import { apolloClient, type Role } from "@/shared/api";
+import { GraphEditor } from "@/widgets/graph-editor";
 import { createTaskDraft } from "../model/taskDraft";
 import { browserStorage, saveDraft } from "../lib/savedDraft";
 import TaskConstructorPage from "./TaskConstructorPage.vue";
 
 enableAutoUnmount(afterEach);
-
-beforeEach(() => {
-  window.localStorage.clear();
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
-function mountPage(client?: ApolloClient) {
+beforeEach(() => {
+  const storage = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value),
+    removeItem: (key: string) => storage.delete(key),
+  });
+});
+
+function constructorRouter() {
+  return createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: "/", alias: "/constructor", name: "constructor", component: TaskConstructorPage },
+    ],
+  });
+}
+
+function mountPage(client?: ApolloClient, router: Router = constructorRouter(), role?: Role) {
+  const pinia = createPinia();
+  if (role !== undefined) {
+    useUserStore(pinia).user = {
+      id: "author-1",
+      email: "author@example.test",
+      role: role,
+      firstName: "Артём",
+      lastName: "Автор",
+      patronymic: null,
+    };
+  }
   return mount(TaskConstructorPage, {
     attachTo: document.body,
     global: {
-      plugins: [createPinia()],
+      plugins: [pinia, router],
       provide: client === undefined ? {} : { [DefaultApolloClient]: client },
       stubs: { RouterLink: RouterLinkStub },
     },
@@ -32,6 +66,101 @@ function tabTitles(wrapper: ReturnType<typeof mount>): string[] {
   }
   return titles;
 }
+
+function libraryGraph() {
+  return {
+    id: "library-1",
+    name: "Граф из каталога",
+    isDirect: true,
+    vertexCount: 2,
+    edgeCount: 0,
+    author: { id: "author-1", firstName: "Артём", lastName: "Автор" },
+    vertexList: [
+      { id: 1, weight: 0, label: "A", xCoordinate: 0, yCoordinate: 0, color: "GRAY" },
+      { id: 2, weight: 0, label: "B", xCoordinate: 150, yCoordinate: 0, color: "GRAY" },
+    ],
+    edgeList: [],
+  };
+}
+
+describe("library in the task constructor", () => {
+  it("imports the link, opens the graph tab and keeps unrelated query parameters", async () => {
+    vi.spyOn(apolloClient, "query").mockResolvedValue({
+      data: { getGraphById: libraryGraph() },
+      loading: false,
+      networkStatus: 7,
+    });
+    const router = constructorRouter();
+    await router.push("/constructor?graph=library-1&source=library#editor");
+    const wrapper = mountPage(undefined, router, "AUTHOR");
+    await flushPromises();
+
+    expect(wrapper.get("#constructor-tab-graph").attributes("aria-selected")).toBe("true");
+    expect(wrapper.getComponent(GraphEditor).props("graph").vertices).toHaveLength(2);
+    expect(router.currentRoute.value.fullPath).toBe("/constructor?source=library#editor");
+  });
+
+  it("asks before replacing a populated draft and keeps it on cancellation", async () => {
+    const draft = createTaskDraft();
+    draft.graph = addVertex(draft.graph, 20, 30);
+    saveDraft(browserStorage(), draft);
+    vi.spyOn(apolloClient, "query").mockResolvedValue({
+      data: { getGraphById: libraryGraph() },
+      loading: false,
+      networkStatus: 7,
+    });
+    const router = constructorRouter();
+    await router.push("/constructor?graph=library-1");
+    const wrapper = mountPage(undefined, router, "ADMIN");
+    await flushPromises();
+
+    const confirmation = wrapper.get('[aria-label="Замена графа"]');
+    expect(confirmation.text()).toContain("Заменить граф в черновике?");
+    await confirmation.get("button:last-child").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query.graph).toBeUndefined();
+    await wrapper.get('input[type="checkbox"]').setValue(true);
+    await wrapper.get("#constructor-tab-graph").trigger("click");
+    expect(wrapper.getComponent(GraphEditor).props("graph").vertices).toHaveLength(1);
+  });
+
+  it("inserts a card through the editor and restores the draft graph with Ctrl+Z", async () => {
+    const draft = createTaskDraft();
+    draft.hasGraph = true;
+    draft.graph = addVertex(draft.graph, 20, 30);
+    saveDraft(browserStorage(), draft);
+    const query = vi.spyOn(apolloClient, "query").mockResolvedValue({
+      data: { getAllGraphs: { items: [libraryGraph()], pagination: { hasNext: false } } },
+      loading: false,
+      networkStatus: 7,
+    });
+    const wrapper = mountPage(undefined, constructorRouter(), "AUTHOR");
+    await wrapper.get("#constructor-tab-graph").trigger("click");
+    const toggle = wrapper.findAll("button").find((button) => button.text() === "Из библиотеки");
+    await toggle?.trigger("click");
+    await flushPromises();
+    expect(query).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variables: {
+          request: {
+            pagination: { page: 0, pageSize: 24 },
+            filter: {
+              name: undefined,
+              authorId: undefined,
+              vertexCount: undefined,
+              isDirect: undefined,
+            },
+          },
+        },
+      }),
+    );
+    await wrapper.get("button.library-card").trigger("click");
+    expect(wrapper.getComponent(GraphEditor).props("graph").vertices).toHaveLength(2);
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyZ", ctrlKey: true }));
+    await flushPromises();
+    expect(wrapper.getComponent(GraphEditor).props("graph").vertices).toHaveLength(1);
+  });
+});
 
 describe("task constructor page", () => {
   it("adds the graph tab when the graph is given", async () => {

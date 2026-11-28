@@ -1,10 +1,18 @@
 import { createRouter, createWebHistory } from "vue-router";
 import type { RouteRecordRaw } from "vue-router";
+import { AUTHOR_ACCESS, checkAccess, useUserStore, type AccessRule } from "@/entities/user";
 import AppLayout from "./layouts/AppLayout.vue";
+
+declare module "vue-router" {
+  interface RouteMeta {
+    requiresAuth?: AccessRule["requiresAuth"];
+    roles?: AccessRule["roles"];
+  }
+}
 
 // Разделы, которых пока нет: на каждом заглушка. Когда страница появится,
 // маршрут заменяем на настоящий.
-const comingSoonPaths = ["tracks", "graphs", "plugins", "users", "profile"];
+const comingSoonPaths = ["tracks", "plugins", "users", "profile"];
 
 const comingSoonRoutes: RouteRecordRaw[] = [];
 for (const path of comingSoonPaths) {
@@ -55,6 +63,30 @@ export const router = createRouter({
           component: () => import("@/pages/task"),
         },
         {
+          path: "graphs",
+          name: "graphs",
+          meta: { requiresAuth: true },
+          component: () => import("@/pages/graphs").then((pages) => pages.GraphLibraryPage),
+        },
+        {
+          path: "graphs/new",
+          name: "graph-new",
+          meta: { roles: AUTHOR_ACCESS.roles },
+          component: () => import("@/pages/graphs").then((pages) => pages.NewGraphPage),
+        },
+        {
+          path: "graphs/:id",
+          name: "graph",
+          meta: { requiresAuth: true },
+          props: true,
+          component: () => import("@/pages/graphs").then((pages) => pages.GraphDetailsPage),
+        },
+        {
+          path: "forbidden",
+          name: "forbidden",
+          component: () => import("@/pages/forbidden"),
+        },
+        {
           path: "solutions",
           name: "solutions",
           component: () => import("@/pages/solutions"),
@@ -84,4 +116,20 @@ export const router = createRouter({
       ],
     },
   ],
+});
+
+router.beforeEach(async (to) => {
+  if (!to.meta.requiresAuth && !to.meta.roles?.length) {
+    return true;
+  }
+  const user = useUserStore();
+  await user.whenReady();
+  const access = checkAccess(user.user, to.meta);
+  if (access === "sign-in") {
+    return { name: "sign-in", query: { redirect: to.fullPath } };
+  }
+  if (access === "forbidden") {
+    return { name: "forbidden", query: { from: to.fullPath } };
+  }
+  return true;
 });

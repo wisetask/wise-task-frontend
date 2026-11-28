@@ -25,7 +25,6 @@ provideApolloClient(apolloClient);
 const app = createApp(App);
 
 app.use(pinia);
+void userStore.loadProfile();
 app.use(router);
 app.mount("#app");
-
-userStore.loadProfile();
