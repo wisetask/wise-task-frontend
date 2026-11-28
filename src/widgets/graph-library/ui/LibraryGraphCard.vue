@@ -1,20 +1,36 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import { pluralize } from "@/widgets/graph-editor";
 import { GraphMiniature } from "@/widgets/task-view";
 import type { LibraryGraph } from "../api/graphs";
 
-defineProps<{ item: LibraryGraph; picker: boolean }>();
-defineEmits<{ select: [item: LibraryGraph] }>();
+const props = defineProps<{ item: LibraryGraph; picker: boolean }>();
+const emit = defineEmits<{ select: [item: LibraryGraph] }>();
+
+const card = computed(() => {
+  if (props.picker) {
+    return { component: "button", attributes: { type: "button" } };
+  }
+  return {
+    component: RouterLink,
+    attributes: { to: { name: "graph", params: { id: props.item.id } } },
+  };
+});
+
+function selectGraph() {
+  if (props.picker) {
+    emit("select", props.item);
+  }
+}
 </script>
 
 <template>
   <component
-    :is="picker ? 'button' : RouterLink"
+    :is="card.component"
     class="library-card"
-    :type="picker ? 'button' : undefined"
-    :to="picker ? undefined : { name: 'graph', params: { id: item.id } }"
-    @click="picker && $emit('select', item)"
+    v-bind="card.attributes"
+    @click="selectGraph"
   >
     <GraphMiniature class="library-card__picture" :graph="item.graph" />
     <strong class="library-card__title">{{ item.title }}</strong>
@@ -22,7 +38,8 @@ defineEmits<{ select: [item: LibraryGraph] }>();
       {{ item.vertexCount }} {{ pluralize(item.vertexCount, "вершина", "вершины", "вершин") }},
       {{ item.edgeCount }} {{ pluralize(item.edgeCount, "ребро", "ребра", "рёбер") }}
     </span>
-    <span>{{ item.graph.isDirected ? "Ориентированный" : "Неориентированный" }}</span>
+    <span v-if="item.graph.isDirected">Ориентированный</span>
+    <span v-else>Неориентированный</span>
     <span>{{ item.authorName }}</span>
   </component>
 </template>

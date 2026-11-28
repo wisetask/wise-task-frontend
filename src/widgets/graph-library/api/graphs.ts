@@ -95,9 +95,10 @@ export interface LibraryGraph {
 export function readLibraryGraph(item: FragmentOf<typeof LibraryGraphFields>): LibraryGraph {
   const data = readFragment(LibraryGraphFields, item);
   const graph = readLibraryGraphStructure(data);
-  const authorName = data.author
-    ? [data.author.firstName, data.author.lastName].join(" ").trim()
-    : "";
+  let authorName = "";
+  if (data.author) {
+    authorName = [data.author.firstName, data.author.lastName].join(" ").trim();
+  }
   return {
     id: data.id,
     title: graph.name.trim() || "Без названия",
@@ -121,7 +122,11 @@ export async function loadLibraryGraph(id: string): Promise<LibraryGraph | null>
       variables: { id: id },
       fetchPolicy: "no-cache",
     });
-    return result.data.getGraphById ? readLibraryGraph(result.data.getGraphById) : null;
+    const graph = result.data.getGraphById;
+    if (!graph) {
+      return null;
+    }
+    return readLibraryGraph(graph);
   } catch (error) {
     if (
       error instanceof ApolloError &&

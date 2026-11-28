@@ -26,6 +26,14 @@ export function useLibraryList() {
     }
     failed.value = false;
     loading.value = true;
+    let authorId: string | undefined;
+    if (filters.mine) {
+      authorId = userId;
+    }
+    let isDirect: boolean | undefined;
+    if (filters.direction !== "all") {
+      isDirect = filters.direction === "directed";
+    }
     try {
       while (nextPage < filters.pages && hasNext.value) {
         const result = await apolloClient.query({
@@ -35,10 +43,9 @@ export function useLibraryList() {
               pagination: { page: nextPage, pageSize: LIBRARY_PAGE_SIZE },
               filter: {
                 name: filters.name || undefined,
-                authorId: filters.mine ? userId : undefined,
+                authorId: authorId,
                 vertexCount: filters.vertices ?? undefined,
-                isDirect:
-                  filters.direction === "all" ? undefined : filters.direction === "directed",
+                isDirect: isDirect,
               },
             },
           },

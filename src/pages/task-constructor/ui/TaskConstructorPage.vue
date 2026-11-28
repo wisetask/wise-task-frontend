@@ -188,7 +188,10 @@ const templatesOpen = ref(draft.value.graph.vertices.length === 0);
 const canUseLibrary = computed(() => checkAccess(userStore.user, AUTHOR_ACCESS) === "allow");
 const libraryGraphId = computed(() => {
   const id = route.query.graph;
-  return route.name === "constructor" && typeof id === "string" && id !== "" ? id : null;
+  if (route.name === "constructor" && typeof id === "string" && id !== "") {
+    return id;
+  }
+  return null;
 });
 
 const saveStatus = computed(() => {

@@ -6,8 +6,9 @@ import { GraphMiniature } from "@/widgets/task-view";
 import type { LibraryGraph } from "../api/graphs";
 import {
   emptyLibraryFilters,
+  GRAPHQL_INT_MAX,
   hasLibraryFilters,
-  integerFromQuery,
+  parseCount,
   type LibraryFilters,
 } from "../model/filters";
 import { LIBRARY_PAGE_SIZE, useLibraryList } from "../model/useLibraryList";
@@ -22,18 +23,28 @@ const inputName = ref(filters.value.name);
 const vertexId = useId();
 const directionId = useId();
 const filtered = computed(() => hasLibraryFilters(filters.value));
-const filterKey = computed(() =>
-  JSON.stringify([
+const filterKey = computed(() => {
+  let authorId: string | undefined;
+  if (filters.value.mine) {
+    authorId = props.userId;
+  }
+  return JSON.stringify([
     filters.value.name,
     filters.value.mine,
     filters.value.direction,
     filters.value.vertices,
-    filters.value.mine ? props.userId : null,
-  ]),
-);
-const skeletonCount = computed(() =>
-  props.picker || items.value.length > 0 ? 4 : LIBRARY_PAGE_SIZE,
-);
+    authorId,
+  ]);
+});
+const skeletonCount = computed(() => {
+  if (!loading.value) {
+    return 0;
+  }
+  if (props.picker || items.value.length > 0) {
+    return 4;
+  }
+  return LIBRARY_PAGE_SIZE;
+});
 let searchTimer = 0;
 
 watch(
@@ -73,16 +84,20 @@ function search(name: string) {
 
 function setDirection(event: Event) {
   const value = (event.target as HTMLSelectElement).value;
-  updateFilter({ direction: value === "directed" || value === "undirected" ? value : "all" });
+  if (value === "directed" || value === "undirected") {
+    updateFilter({ direction: value });
+  } else {
+    updateFilter({ direction: "all" });
+  }
 }
 
 function setVertices(event: Event) {
   const input = event.target as HTMLInputElement;
-  const vertices = integerFromQuery(input.value);
+  const vertices = parseCount(input.value);
   if (input.value === "" || vertices !== null) {
     updateFilter({ vertices: vertices });
   } else {
-    input.value = filters.value.vertices === null ? "" : String(filters.value.vertices);
+    input.value = String(filters.value.vertices ?? "");
   }
 }
 
@@ -119,7 +134,7 @@ function loadMore() {
           :id="vertexId"
           type="number"
           min="0"
-          max="2147483647"
+          :max="GRAPHQL_INT_MAX"
           step="1"
           :value="filters.vertices ?? ''"
           @change="setVertices"
@@ -142,7 +157,7 @@ function loadMore() {
         @select="emit('select', $event)"
       />
       <div
-        v-for="index in loading ? skeletonCount : 0"
+        v-for="index in skeletonCount"
         :key="'loading-' + index"
         class="library-catalog__skeleton"
       >

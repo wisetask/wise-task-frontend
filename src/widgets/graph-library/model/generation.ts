@@ -4,7 +4,11 @@ import { layoutCircle } from "@/features/graph-normalize";
 export const MAX_GENERATED_VERTICES = 100;
 
 export function maxGeneratedEdges(vertices: number, directed: boolean): number {
-  return (vertices * (vertices - 1)) / (directed ? 1 : 2);
+  const directedLimit = vertices * (vertices - 1);
+  if (directed) {
+    return directedLimit;
+  }
+  return directedLimit / 2;
 }
 
 export function generationError(vertices: number, edges: number, directed: boolean): string {

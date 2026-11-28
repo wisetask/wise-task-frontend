@@ -85,7 +85,8 @@ async function remove() {
           <dt>Рёбер</dt>
           <dd>{{ item.edgeCount }}</dd>
           <dt>Вид графа</dt>
-          <dd>{{ item.graph.isDirected ? "Ориентированный" : "Неориентированный" }}</dd>
+          <dd v-if="item.graph.isDirected">Ориентированный</dd>
+          <dd v-else>Неориентированный</dd>
         </dl>
         <div class="graph-details__actions">
           <RouterLink v-if="canUse" :to="{ name: 'constructor', query: { graph: item.id } }">

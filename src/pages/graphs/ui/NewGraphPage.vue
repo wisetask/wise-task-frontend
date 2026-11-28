@@ -91,7 +91,10 @@ async function generate() {
     return;
   }
   const vertexCount = Number(vertices.value);
-  const edgeCount = edges.value === "" ? NaN : Number(edges.value);
+  let edgeCount = NaN;
+  if (edges.value !== "") {
+    edgeCount = Number(edges.value);
+  }
   error.value = generationError(vertexCount, edgeCount, directed.value);
   if (error.value !== "") {
     return;
