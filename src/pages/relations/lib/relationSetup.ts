@@ -12,6 +12,7 @@ import type { UiSelectOption } from "@/shared/ui";
 export const DEFAULT_KIND: RelationKind = "any";
 export const DEFAULT_SIZE = 5;
 export const DEFAULT_PAIRS = 7;
+export const GENERATE_ATTEMPTS = 5;
 
 export const KIND_OPTIONS: UiSelectOption[] = [
   { value: "any", label: "Любое" },
@@ -20,7 +21,6 @@ export const KIND_OPTIONS: UiSelectOption[] = [
   { value: "asymmetric", label: "Асимметричное" },
 ];
 
-// Что просит страница у выбора отношения и что в итоге получилось
 export interface GeneratedRelation {
   matrix: Matrix;
   kind: RelationKind;
@@ -64,7 +64,6 @@ export function pairsOptions(size: number, kind: RelationKind): UiSelectOption[]
   return options;
 }
 
-// Число пар всегда в допустимых границах: слишком большое или малое прижимается к ближайшему.
 export function clampPairs(pairs: number, size: number, kind: RelationKind): number {
   const lowest = minPairs(size);
   const highest = maxPairs(size, kind);
@@ -77,8 +76,6 @@ export function clampPairs(pairs: number, size: number, kind: RelationKind): num
   return pairs;
 }
 
-// Отношение для первого открытия страницы: любое, 5 элементов, 7 пар.
-// Если случайно собрать не вышло, берём цикл 1 → 2 → … → 5 → 1.
 export function defaultRelation(): Matrix {
   const generated = generateRelation(DEFAULT_SIZE, DEFAULT_PAIRS, DEFAULT_KIND);
   if (generated !== null) {
@@ -93,4 +90,22 @@ export function defaultRelation(): Matrix {
     matrix.push(row);
   }
   return matrix;
+}
+
+export type RelationGenerator = (size: number, pairs: number, kind: RelationKind) => Matrix | null;
+
+export function generateWithRetries(
+  size: number,
+  pairs: number,
+  kind: RelationKind,
+  attempts: number = GENERATE_ATTEMPTS,
+  generate: RelationGenerator = generateRelation,
+): Matrix | null {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const matrix = generate(size, pairs, kind);
+    if (matrix !== null) {
+      return matrix;
+    }
+  }
+  return null;
 }

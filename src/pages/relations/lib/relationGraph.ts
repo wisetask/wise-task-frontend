@@ -1,7 +1,6 @@
 import type { Edge, Graph, Vertex } from "@/entities/graph";
 import type { Matrix, RelationKind } from "@/entities/relation";
 
-// Радиус круга, по которому расставляются вершины (как «Расположить по кругу»)
 export const CIRCLE_RADIUS = 140;
 
 export interface PathSelection {
@@ -13,8 +12,6 @@ export function vertexId(index: number): string {
   return "v" + index;
 }
 
-// Id ребра для пары (from, to). У симметричного отношения на пару одно ребро,
-// и меньший номер идёт первым: путь 1 → 0 использует ребро "e0-1".
 export function edgeId(from: number, to: number, kind: RelationKind): string {
   if (kind === "symmetric" && to < from) {
     return "e" + to + "-" + from;
@@ -23,7 +20,6 @@ export function edgeId(from: number, to: number, kind: RelationKind): string {
 }
 
 function makeVertex(index: number, size: number): Vertex {
-  // Первая вершина сверху, дальше по часовой стрелке
   const angle = (2 * Math.PI * index) / size - Math.PI / 2;
   return {
     id: vertexId(index),
@@ -46,8 +42,6 @@ function makeEdge(from: number, to: number, kind: RelationKind): Edge {
   };
 }
 
-// Граф отношения для показа: вершины 1..n по кругу, ребро на каждую пару матрицы.
-// Симметричное отношение — неориентированный граф с одним ребром на пару.
 export function relationToGraph(matrix: Matrix, kind: RelationKind): Graph {
   const size = matrix.length;
   const isSymmetric = kind === "symmetric";
@@ -83,7 +77,6 @@ function addUnique(list: string[], id: string) {
   }
 }
 
-// Какие вершины и рёбра подсветить для списка путей (из pathsOfLength).
 export function pathSelection(paths: number[][], kind: RelationKind): PathSelection {
   const vertexIds: string[] = [];
   const edgeIds: string[] = [];

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  checkText,
   describePaths,
   hoverHint,
   MAX_POWER,
@@ -91,7 +92,25 @@ describe("describePaths", () => {
 });
 
 describe("progressText", () => {
-  it("shows filled cells and mistakes", () => {
-    expect(progressText(12, 25, 2)).toBe("Заполнено 12 из 25, ошибок: 2");
+  it("shows only how many cells are filled", () => {
+    expect(progressText(12, 25)).toBe("Заполнено 12 из 25");
+  });
+});
+
+describe("checkText", () => {
+  it("says the matrix is right when nothing is wrong or empty", () => {
+    expect(checkText(0, 0)).toBe("Верно!");
+  });
+
+  it("counts mistakes", () => {
+    expect(checkText(2, 0)).toBe("Неверно: ошибок — 2.");
+  });
+
+  it("counts mistakes and empty cells together", () => {
+    expect(checkText(2, 3)).toBe("Неверно: ошибок — 2, не заполнено — 3.");
+  });
+
+  it("does not say «right» while cells are empty", () => {
+    expect(checkText(0, 4)).toBe("Ошибок нет, но не заполнено клеток: 4.");
   });
 });

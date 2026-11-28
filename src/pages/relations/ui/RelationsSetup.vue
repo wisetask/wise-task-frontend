@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { generateRelation, type RelationKind } from "@/entities/relation";
+import type { RelationKind } from "@/entities/relation";
 import { UiButton, UiSelect } from "@/shared/ui";
 import {
   clampPairs,
   DEFAULT_KIND,
   DEFAULT_PAIRS,
   DEFAULT_SIZE,
+  generateWithRetries,
   kindDescription,
   KIND_OPTIONS,
   pairsOptions,
@@ -29,14 +30,13 @@ const size = computed(() => Number(sizeValue.value));
 const pairs = computed(() => Number(pairsValue.value));
 const pairsList = computed(() => pairsOptions(size.value, kind.value));
 
-// Тип или размер сменились: число пар должно остаться в допустимых границах
 watch([kind, size], () => {
   pairsValue.value = String(clampPairs(pairs.value, size.value, kind.value));
   errorText.value = "";
 });
 
 function onGenerate() {
-  const matrix = generateRelation(size.value, pairs.value, kind.value);
+  const matrix = generateWithRetries(size.value, pairs.value, kind.value);
   if (matrix === null) {
     errorText.value =
       "Не получилось собрать связное отношение с такими параметрами. Попробуйте ещё раз.";

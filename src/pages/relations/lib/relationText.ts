@@ -4,7 +4,6 @@ import type { UiSegmentedOption } from "@/shared/ui";
 export const MIN_POWER = 2;
 export const MAX_POWER = 5;
 
-// Сколько путей показывать под матрицей, остальные сворачиваются в «и ещё N»
 const MAX_SHOWN_PATHS = 10;
 
 const SUPERSCRIPTS = ["", "", "²", "³", "⁴", "⁵"];
@@ -61,8 +60,6 @@ function pathText(path: number[], weight: number | null): string {
   return text + " (вес " + weight + ")";
 }
 
-// Пути под матрицей: «Из 1 в 4: 1 → 2 → 4, 1 → 3 → 4». Элементы на экране считаются с 1.
-// weights — вес каждого пути по порядку (для тропического умножения), иначе null.
 export function describePaths(
   from: number,
   to: number,
@@ -85,6 +82,19 @@ export function describePaths(
   return text;
 }
 
-export function progressText(filled: number, total: number, mistakes: number): string {
-  return "Заполнено " + filled + " из " + total + ", ошибок: " + mistakes;
+export function progressText(filled: number, total: number): string {
+  return "Заполнено " + filled + " из " + total;
+}
+
+export function checkText(mistakes: number, empty: number): string {
+  if (mistakes === 0 && empty === 0) {
+    return "Верно!";
+  }
+  if (mistakes > 0 && empty > 0) {
+    return "Неверно: ошибок — " + mistakes + ", не заполнено — " + empty + ".";
+  }
+  if (mistakes > 0) {
+    return "Неверно: ошибок — " + mistakes + ".";
+  }
+  return "Ошибок нет, но не заполнено клеток: " + empty + ".";
 }

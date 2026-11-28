@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { isConnected, MAX_SIZE, maxPairs, MIN_SIZE, minPairs } from "@/entities/relation";
+import {
+  isConnected,
+  MAX_SIZE,
+  maxPairs,
+  MIN_SIZE,
+  minPairs,
+  type Matrix,
+} from "@/entities/relation";
 import {
   clampPairs,
   defaultRelation,
   DEFAULT_SIZE,
+  generateWithRetries,
   kindDescription,
   KIND_OPTIONS,
   pairsOptions,
@@ -85,5 +93,47 @@ describe("defaultRelation", () => {
     const matrix = defaultRelation();
     expect(matrix).toHaveLength(DEFAULT_SIZE);
     expect(isConnected(matrix)).toBe(true);
+  });
+});
+
+describe("generateWithRetries", () => {
+  const matrix: Matrix = [
+    [0, 1],
+    [0, 0],
+  ];
+
+  it("returns the first relation that works without more calls", () => {
+    let calls = 0;
+    const result = generateWithRetries(2, 1, "any", 5, () => {
+      calls = calls + 1;
+      return matrix;
+    });
+    expect(result).toBe(matrix);
+    expect(calls).toBe(1);
+  });
+
+  it("tries again after a failure", () => {
+    let calls = 0;
+    const result = generateWithRetries(2, 1, "any", 5, () => {
+      calls = calls + 1;
+      return calls < 3 ? null : matrix;
+    });
+    expect(result).toBe(matrix);
+    expect(calls).toBe(3);
+  });
+
+  it("gives up after the given number of attempts", () => {
+    let calls = 0;
+    const result = generateWithRetries(2, 1, "any", 4, () => {
+      calls = calls + 1;
+      return null;
+    });
+    expect(result).toBeNull();
+    expect(calls).toBe(4);
+  });
+
+  it("makes a real relation with the default generator", () => {
+    const result = generateWithRetries(5, 7, "symmetric");
+    expect(result).not.toBeNull();
   });
 });
