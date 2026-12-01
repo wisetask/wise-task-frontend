@@ -22,7 +22,6 @@ const ADMINS: RouteMeta = { roles: ["ADMIN"] };
 const comingSoonPages: { path: string; meta?: RouteMeta }[] = [
   { path: "tracks" },
   { path: "graphs" },
-  { path: "plugins", meta: ADMINS },
   { path: "users", meta: ADMINS },
   { path: "profile", meta: SIGNED_IN },
 ];
@@ -84,11 +83,13 @@ export const router = createRouter({
         {
           path: "tasks",
           name: "tasks",
+          meta: SIGNED_IN,
           component: () => import("@/pages/tasks"),
         },
         {
           path: "tasks/:id",
           name: "task",
+          meta: SIGNED_IN,
           component: () => import("@/pages/task"),
         },
         {
@@ -108,6 +109,12 @@ export const router = createRouter({
           name: "constructor",
           meta: AUTHORS,
           component: () => import("@/pages/task-constructor"),
+        },
+        {
+          path: "plugins",
+          name: "plugins",
+          meta: AUTHORS,
+          component: () => import("@/pages/plugins"),
         },
         {
           path: "forbidden",

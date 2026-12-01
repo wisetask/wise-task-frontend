@@ -11,6 +11,7 @@ export const PREVIEW_RADIUS = 18;
 export const PREVIEW_PADDING = 44;
 export const PREVIEW_MIN_WIDTH = 260;
 export const PREVIEW_MIN_HEIGHT = 170;
+export const PREVIEW_LOOP_REACH = 54;
 export const CURVE_SHIFT = 26;
 
 export interface PreviewBox {
@@ -43,6 +44,16 @@ export function previewBox(graph: Graph): PreviewBox {
     right = Math.max(right, vertex.x);
     top = Math.min(top, vertex.y);
     bottom = Math.max(bottom, vertex.y);
+  }
+  for (const edge of graph.edges) {
+    if (edge.source !== edge.target) {
+      continue;
+    }
+    for (const vertex of graph.vertices) {
+      if (vertex.id === edge.source) {
+        top = Math.min(top, vertex.y - PREVIEW_LOOP_REACH);
+      }
+    }
   }
   const width = Math.max(right - left + PREVIEW_PADDING * 2, PREVIEW_MIN_WIDTH);
   const height = Math.max(bottom - top + PREVIEW_PADDING * 2, PREVIEW_MIN_HEIGHT);

@@ -27,10 +27,10 @@ export function visibleSections(role: string | null): HeaderSection[] {
 
   if (role === "AUTHOR" || role === "ADMIN") {
     sections.push({ title: "Конструктор задач", to: "/constructor" });
+    sections.push({ title: "Плагины", to: "/plugins" });
   }
 
   if (role === "ADMIN") {
-    sections.push({ title: "Плагины", to: "/plugins" });
     sections.push({ title: "Пользователи", to: "/users" });
   }
 

@@ -24,7 +24,7 @@ describe("visibleSections", () => {
     ]);
   });
 
-  it("adds «Конструктор задач» for an author", () => {
+  it("adds «Конструктор задач» and «Плагины» for an author", () => {
     expect(titles("AUTHOR")).toEqual([
       "Треки",
       "Задачи",
@@ -32,6 +32,7 @@ describe("visibleSections", () => {
       "Отношения",
       "Мои решения",
       "Конструктор задач",
+      "Плагины",
     ]);
   });
 
