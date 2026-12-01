@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { MotionToggle } from "@/features/motion-switch";
+import { BackdropToggle, MotionToggle } from "@/features/motion-switch";
 import { ThemeToggle } from "@/features/theme-switch";
 import { UiButton } from "@/shared/ui";
 import { isSectionActive, userInitials, visibleSections } from "../lib/sections";
@@ -113,6 +113,7 @@ onBeforeUnmount(() => {
     </nav>
 
     <div class="app-header__toggles">
+      <BackdropToggle />
       <MotionToggle />
       <ThemeToggle />
     </div>

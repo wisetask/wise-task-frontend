@@ -9,13 +9,10 @@ export function parseTheme(value: string | null | undefined): Theme | null {
   return null;
 }
 
-export function initialTheme(stored: string | null, prefersDark: boolean): Theme {
+export function initialTheme(stored: string | null): Theme {
   const theme = parseTheme(stored);
   if (theme !== null) {
     return theme;
-  }
-  if (prefersDark) {
-    return "night";
   }
   return "day";
 }
@@ -55,8 +52,7 @@ export function currentTheme(): Theme {
   if (fromPage !== null) {
     return fromPage;
   }
-  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  return initialTheme(readStoredTheme(), prefersDark);
+  return initialTheme(readStoredTheme());
 }
 
 export function applyTheme(theme: Theme) {

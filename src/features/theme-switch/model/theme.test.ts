@@ -10,14 +10,14 @@ describe("theme", () => {
     expect(parseTheme(undefined)).toBeNull();
   });
 
-  it("prefers the saved theme over the system one", () => {
-    expect(initialTheme("day", true)).toBe("day");
-    expect(initialTheme("night", false)).toBe("night");
+  it("uses the saved theme", () => {
+    expect(initialTheme("day")).toBe("day");
+    expect(initialTheme("night")).toBe("night");
   });
 
-  it("follows the system when nothing is saved", () => {
-    expect(initialTheme(null, true)).toBe("night");
-    expect(initialTheme("что-то", false)).toBe("day");
+  it("starts with the day theme when nothing is saved, whatever the system says", () => {
+    expect(initialTheme(null)).toBe("day");
+    expect(initialTheme("что-то")).toBe("day");
   });
 
   it("switches between day and night", () => {

@@ -18,8 +18,8 @@
         } catch (error) {
           theme = null;
         }
-        if (theme !== "day" && theme !== "night") {
-          theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day";
+        if (theme !== "night") {
+          theme = "day";
         }
         document.documentElement.dataset.theme = theme;
         var motion = null;
@@ -29,6 +29,13 @@
           motion = null;
         }
         document.documentElement.dataset.motion = motion === "off" ? "off" : "on";
+        var backdrops = null;
+        try {
+          backdrops = localStorage.getItem("wisetask.backdrops");
+        } catch (error) {
+          backdrops = null;
+        }
+        document.documentElement.dataset.backdrops = backdrops === "on" ? "on" : "off";
       })();
     </script>
   </head>
