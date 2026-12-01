@@ -13,7 +13,9 @@ const props = defineProps<{
   result: number;
 }>();
 
-const terms = computed(() => cellTerms(props.operand, props.base, props.row, props.col, props.kind));
+const terms = computed(() =>
+  cellTerms(props.operand, props.base, props.row, props.col, props.kind),
+);
 </script>
 
 <template>

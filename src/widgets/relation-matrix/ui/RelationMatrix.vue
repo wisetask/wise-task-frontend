@@ -146,7 +146,8 @@ function onKeyDown(row: number, col: number, event: KeyboardEvent) {
     <table
       class="relation-matrix__table"
       :class="{ 'relation-matrix__table--wave': wave }"
-      @mouseleave="emit('hover', null)">
+      @mouseleave="emit('hover', null)"
+    >
       <thead>
         <tr>
           <th class="relation-matrix__corner" />

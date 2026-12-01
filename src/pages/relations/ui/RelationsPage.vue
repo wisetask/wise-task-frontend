@@ -477,8 +477,8 @@ function confirmMultiply() {
 
         <p v-if="answerMarks.length > 0" class="relations__fresh">
           <span class="relations__fresh-swatch" aria-hidden="true" />
-          Выделены клетки, где путь длины {{ exponent }} есть, а в
-          {{ operandTitle(exponent) }} там был 0.
+          Выделены клетки, где путь длины {{ exponent }} есть, а в {{ operandTitle(exponent) }} там
+          был 0.
         </p>
 
         <div class="relations__progress">
