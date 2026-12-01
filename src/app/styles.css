@@ -66,13 +66,13 @@
 :root[data-theme="night"] {
   color-scheme: dark;
 
-  --color-page: #172242;
+  --color-page: #0b1430;
   --color-text: #eef3ff;
   --color-text-muted: #95a6cf;
-  --color-border: #2e4170;
-  --color-surface: #1d2a52;
-  --color-surface-muted: #1a264b;
-  --color-surface-hover: #263766;
+  --color-border: #22345f;
+  --color-surface: #111d40;
+  --color-surface-muted: #0f1a3a;
+  --color-surface-hover: #1a2a57;
   --color-accent: #62d0ff;
   --color-accent-hover: #8fdcff;
   --color-accent-muted: #16305e;
@@ -82,9 +82,9 @@
   --color-success: #46d99a;
   --color-focus: #62d0ff;
 
-  --graph-canvas-bg: #1a2548;
+  --graph-canvas-bg: #0e1836;
   --graph-edge: #8ea3d1;
-  --graph-vertex-fill: #213062;
+  --graph-vertex-fill: #16234a;
   --graph-vertex-stroke: #8ea3d1;
   --graph-vertex-text: #eef3ff;
   --graph-red-fill: #4a1f33;
