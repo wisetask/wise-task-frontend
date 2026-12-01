@@ -265,6 +265,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-lg);
   background: var(--color-surface-muted);
   overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .app-header__link {
@@ -273,7 +274,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   align-items: center;
   height: var(--control-height-sm);
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-3);
   border-radius: var(--radius-md);
   color: var(--color-text-muted);
   font-weight: 600;

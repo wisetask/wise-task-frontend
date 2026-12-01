@@ -3,6 +3,7 @@ import type { Graph } from "@/entities/graph";
 import {
   closeIds,
   graphSummary,
+  PREVIEW_LOOP_REACH,
   PREVIEW_MIN_HEIGHT,
   PREVIEW_MIN_WIDTH,
   PREVIEW_PADDING,
@@ -41,6 +42,18 @@ describe("graph preview", () => {
     expect(box.x).toBe(-PREVIEW_PADDING);
     expect(box.width).toBe(400 + PREVIEW_PADDING * 2);
     expect(box.height).toBe(300 + PREVIEW_PADDING * 2);
+  });
+
+  it("leaves room above a vertex with a loop", () => {
+    const looped: Graph = {
+      name: "",
+      isDirected: true,
+      vertices: [vertex("1", 0, 0), vertex("2", 400, 300)],
+      edges: [edge("e1", "1", "1", 0)],
+    };
+    const box = previewBox(looped);
+    expect(box.y).toBe(-PREVIEW_LOOP_REACH - PREVIEW_PADDING);
+    expect(box.height).toBe(300 + PREVIEW_LOOP_REACH + PREVIEW_PADDING * 2);
   });
 
   it("does not blow up a tiny graph", () => {
