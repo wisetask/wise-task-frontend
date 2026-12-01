@@ -1,5 +1,6 @@
 import { ref, shallowRef } from "vue";
 import { apolloClient } from "@/shared/api";
+import { rememberThumbGraph } from "@/widgets/task-view";
 import { GetMySolutionsQuery } from "../api/getSolutions";
 import { toSolutionItem, type SolutionListItem } from "./solutionList";
 
@@ -33,6 +34,10 @@ export function useSolutionList() {
         const response = data.getAllTaskSolutions;
         for (const item of response.items ?? []) {
           items.push(toSolutionItem(item));
+          const task = item.task;
+          if (task && task.__typename === "TaskGraph") {
+            rememberThumbGraph(task.id, task.graph);
+          }
         }
         solutions.value = items.slice();
         if (response.pagination?.hasNext !== true) {

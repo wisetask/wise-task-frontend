@@ -1,5 +1,6 @@
 import { ref, shallowRef } from "vue";
 import { apolloClient } from "@/shared/api";
+import { rememberThumbGraph } from "@/widgets/task-view";
 import { GetTasksQuery } from "../api/getTasks";
 import { filterValue, toListItem, type TaskFilter, type TaskListItem } from "./taskList";
 
@@ -37,6 +38,9 @@ export function useTaskList() {
       const items: TaskListItem[] = [];
       for (const item of data.getAllTasks.items ?? []) {
         items.push(toListItem(item));
+        if (item.__typename === "TaskGraph") {
+          rememberThumbGraph(item.id, item.graph);
+        }
       }
       if (page === 0) {
         tasks.value = items;
