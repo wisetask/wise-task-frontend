@@ -9,6 +9,7 @@ export const GetTasksQuery = graphql(`
       }
     ) {
       items {
+        __typename
         id
         name
         description
@@ -17,6 +18,27 @@ export const GetTasksQuery = graphql(`
         author {
           firstName
           lastName
+        }
+        ... on TaskGraph {
+          graph {
+            id
+            isDirect
+            vertexList {
+              id
+              weight
+              label
+              xCoordinate
+              yCoordinate
+              color
+            }
+            edgeList {
+              source
+              target
+              weight
+              label
+              color
+            }
+          }
         }
       }
       pagination {

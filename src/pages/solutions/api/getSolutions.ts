@@ -14,9 +14,31 @@ export const GetMySolutionsQuery = graphql(`
         id
         isCorrect
         task {
+          __typename
           id
           name
           category
+          ... on TaskGraph {
+            graph {
+              id
+              isDirect
+              vertexList {
+                id
+                weight
+                label
+                xCoordinate
+                yCoordinate
+                color
+              }
+              edgeList {
+                source
+                target
+                weight
+                label
+                color
+              }
+            }
+          }
         }
       }
       pagination {
