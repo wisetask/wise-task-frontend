@@ -90,3 +90,26 @@ export function pathSelection(paths: number[][], kind: RelationKind): PathSelect
   }
   return { vertexIds: vertexIds, edgeIds: edgeIds };
 }
+
+export function cutPaths(paths: number[][], edgeCount: number): number[][] {
+  const result: number[][] = [];
+  for (const path of paths) {
+    result.push(path.slice(0, edgeCount + 1));
+  }
+  return result;
+}
+
+export function pairSelection(
+  matrix: Matrix,
+  row: number,
+  col: number,
+  kind: RelationKind,
+): PathSelection {
+  const vertexIds = [vertexId(row)];
+  addUnique(vertexIds, vertexId(col));
+  const edgeIds: string[] = [];
+  if (matrix[row][col] !== 0) {
+    edgeIds.push(edgeId(row, col, kind));
+  }
+  return { vertexIds: vertexIds, edgeIds: edgeIds };
+}

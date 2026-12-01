@@ -5,5 +5,7 @@ export {
   emptyAnswers,
   isSolved,
   type Answers,
+  type CellMark,
+  type CellMarkKind,
   type CellPosition,
 } from "./lib/cells";
