@@ -236,8 +236,33 @@ onBeforeUnmount(() => {
             Все задачи
           </RouterLink>
         </template>
-        <template v-if="userId !== ''" #bottom>
-          <TaskAttempts :attempts="attempts" :total="attemptCount" @pick="onPickAttempt" />
+        <template #bottom>
+          <button
+            type="button"
+            class="task-page__side-check"
+            :class="{ 'task-page__side-check--solved': solved && !checking }"
+            :disabled="checking"
+            :aria-busy="checking"
+            title="Проверить решение (Ctrl+Enter)"
+            @click="onCheck"
+          >
+            <svg v-if="solved && !checking" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12.5 L10 17.5 L19 7" />
+            </svg>
+            <svg v-else viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="6" cy="17" r="2.5" />
+              <circle cx="12" cy="7" r="2.5" />
+              <circle cx="18" cy="17" r="2.5" />
+              <path d="M7.3 14.8 L10.7 9.2 M13.3 9.2 L16.7 14.8 M8.5 17 H15.5" />
+            </svg>
+            {{ checkLabel }}
+          </button>
+          <TaskAttempts
+            v-if="userId !== ''"
+            :attempts="attempts"
+            :total="attemptCount"
+            @pick="onPickAttempt"
+          />
         </template>
       </TaskCondition>
 
@@ -381,6 +406,59 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.task-page__side-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-height-md);
+  margin-bottom: var(--space-3);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.task-page__side-check:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.task-page__side-check:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.task-page__side-check:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.task-page__side-check:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.task-page__side-check--solved {
+  background: var(--color-success);
+}
+
+.task-page__side-check svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .task-page {
   display: flex;
   flex-direction: column;

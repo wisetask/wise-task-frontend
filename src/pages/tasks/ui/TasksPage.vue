@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useUserStore } from "@/entities/user";
 import { canExpand, expandGhost } from "@/shared/lib/expandGhost";
+import { backdropsAllowed } from "@/shared/lib/backdrops";
 import { motionAllowed } from "@/shared/lib/motion";
 import { forgetRecentTasks, readRecentTasks, type RecentTask } from "@/shared/lib/recentTasks";
 import { UiButton } from "@/shared/ui";
@@ -109,6 +110,7 @@ interface LinkScene {
   links: number[][];
 }
 const lively = computed(() => motionAllowed());
+const backdrops = computed(() => backdropsAllowed());
 let searchTimer = 0;
 let typeTimer = 0;
 let typeStep = BASE_PLACEHOLDER.length - 1;
@@ -580,7 +582,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="tasks-page">
-    <TasksBackdrop v-if="lively" :category="activeCategory" />
+    <TasksBackdrop v-if="backdrops" :category="activeCategory" />
     <aside class="tasks-side tasks-side--left" aria-label="Категории">
       <p class="tasks-side__title">Категории</p>
       <ul class="tasks-side__list">
@@ -651,12 +653,12 @@ onBeforeUnmount(() => {
 
     <main ref="page" class="tasks">
       <header class="tasks__header">
-        <TasksConstellation v-if="lively" class="tasks__sky" />
+        <TasksConstellation v-if="backdrops" class="tasks__sky" />
         <div class="tasks__heading">
           <h1 class="tasks__title">Задачи</h1>
           <p class="tasks__lead">Выберите задачу, постройте граф — и проверьте решение сразу.</p>
         </div>
-        <svg v-if="lively" class="tasks__art" viewBox="0 0 162 54" aria-hidden="true">
+        <svg v-if="backdrops" class="tasks__art" viewBox="0 0 162 54" aria-hidden="true">
           <path
             v-for="(edge, index) in ART_EDGES"
             :key="'edge-' + index"
@@ -2322,8 +2324,6 @@ onBeforeUnmount(() => {
   }
 
   .tasks-side {
-    position: sticky;
-    top: var(--space-4);
     display: flex;
     flex-direction: column;
     gap: var(--space-3);

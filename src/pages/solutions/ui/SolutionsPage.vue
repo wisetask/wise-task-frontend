@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { RouterLink, useRouter } from "vue-router";
 import { useUserStore } from "@/entities/user";
 import { categoryColor } from "@/shared/lib/categoryColor";
+import { backdropsAllowed } from "@/shared/lib/backdrops";
 import { motionAllowed } from "@/shared/lib/motion";
 import { popoverPlace } from "@/shared/lib/popoverPlace";
 import { UiButton, UiSegmented, type UiSegmentedOption } from "@/shared/ui";
@@ -68,6 +69,7 @@ let flashTimer = 0;
 let observer: IntersectionObserver | null = null;
 
 const lively = computed(() => motionAllowed());
+const backdrops = computed(() => backdropsAllowed());
 
 const authorId = computed(() => {
   if (userStore.user === null) {
@@ -320,7 +322,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="solutions-page">
-    <SolutionsBackdrop v-if="lively" />
+    <SolutionsBackdrop v-if="backdrops" />
     <aside class="solutions-side solutions-side--left" aria-label="Категории">
       <section v-if="groups.length > 0" class="solutions-side__card solutions-side__map">
         <p class="solutions-side__title">Карта задач</p>
@@ -1734,8 +1736,7 @@ onBeforeUnmount(() => {
   }
 
   .solutions-side {
-    position: sticky;
-    top: var(--space-4);
+    position: relative;
     z-index: 1;
     display: flex;
     flex-direction: column;

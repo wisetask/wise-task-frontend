@@ -21,6 +21,7 @@ import {
   type Plugin,
 } from "@/features/task-conditions";
 import { categoryColor } from "@/shared/lib/categoryColor";
+import { backdropsAllowed } from "@/shared/lib/backdrops";
 import { motionAllowed } from "@/shared/lib/motion";
 import { UiButton, UiCheckbox, UiTextArea, UiTextField } from "@/shared/ui";
 import {
@@ -127,6 +128,7 @@ const shownProblems = ref<string[]>([]);
 const needsSignIn = ref(false);
 const errorMessage = computed(() => createErrorMessage(createError.value));
 const lively = computed(() => motionAllowed());
+const backdrops = computed(() => backdropsAllowed());
 
 const tabs = computed(() => draftTabs(draft.value));
 const problems = computed(() => draftProblems(draft.value));
@@ -499,6 +501,7 @@ onBeforeUnmount(() => {
 <template>
   <main class="constructor">
     <ConstructorBackdrop
+      v-if="backdrops"
       :lively="lively"
       :title="pageTitle"
       :category="draft.category"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { motionAllowed } from "@/shared/lib/motion";
+import { backdropsAllowed } from "@/shared/lib/backdrops";
 import {
   approach,
   buildNodes,
@@ -184,7 +184,7 @@ function followPointer(dt: number) {
 function tick(now: number) {
   const dt = lastFrame === 0 ? 0 : Math.min((now - lastFrame) / 1000, 0.1);
   lastFrame = now;
-  if (motionAllowed()) {
+  if (backdropsAllowed()) {
     time.value = now / 1000;
   }
   followPointer(dt);

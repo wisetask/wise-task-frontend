@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RouterLink } from "vue-router";
 import AuthScene from "./AuthScene.vue";
 
 withDefaults(
@@ -29,6 +30,13 @@ const FEATURES: Feature[] = [
 <template>
   <main class="auth-layout">
     <AuthScene class="auth-layout__scene" :progress="progress" :state="state" />
+
+    <RouterLink class="auth-layout__home" to="/">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M14.5 6 L8.5 12 L14.5 18" />
+      </svg>
+      На главную
+    </RouterLink>
 
     <div class="auth-layout__content">
       <aside class="auth-layout__brand">
@@ -88,6 +96,47 @@ const FEATURES: Feature[] = [
   inset: 0;
 }
 
+.auth-layout__home {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-4);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.auth-layout__home:hover {
+  background: var(--color-surface-hover);
+  transform: translateX(-2px);
+}
+
+.auth-layout__home:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.auth-layout__home svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .auth-layout__content {
   position: relative;
   display: flex;
@@ -95,7 +144,7 @@ const FEATURES: Feature[] = [
   justify-content: space-between;
   gap: var(--space-6);
   min-height: 100vh;
-  padding: var(--space-6) clamp(24px, 7vw, 120px);
+  padding: calc(var(--space-6) + 40px) clamp(24px, 7vw, 120px) var(--space-6);
   pointer-events: none;
 }
 
