@@ -112,3 +112,21 @@ export function nextCell(cell: CellPosition, key: string, size: number): CellPos
   }
   return { row: row, col: col };
 }
+
+export type CellMarkKind = "present" | "missing" | "mirror" | "fresh";
+
+export interface CellMark {
+  row: number;
+  col: number;
+  kind: CellMarkKind;
+}
+
+export function marksAt(marks: CellMark[], row: number, col: number): CellMarkKind[] {
+  const kinds: CellMarkKind[] = [];
+  for (const mark of marks) {
+    if (mark.row === row && mark.col === col && !kinds.includes(mark.kind)) {
+      kinds.push(mark.kind);
+    }
+  }
+  return kinds;
+}

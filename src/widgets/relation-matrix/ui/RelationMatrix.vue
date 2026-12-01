@@ -3,10 +3,12 @@ import { computed, ref } from "vue";
 import type { Matrix } from "@/entities/relation";
 import {
   cellState,
+  marksAt,
   nextCell,
   parseCell,
   withAnswer,
   type Answers,
+  type CellMark,
   type CellPosition,
 } from "../lib/cells";
 
@@ -18,6 +20,11 @@ const props = withDefaults(
     expected?: Matrix | null;
     showResult?: boolean;
     highlight?: CellPosition | null;
+    focusRow?: number | null;
+    focusCol?: number | null;
+    marks?: CellMark[];
+    diagonal?: boolean;
+    wave?: boolean;
   }>(),
   {
     title: "",
@@ -26,6 +33,11 @@ const props = withDefaults(
     expected: null,
     showResult: false,
     highlight: null,
+    focusRow: null,
+    focusCol: null,
+    marks: () => [],
+    diagonal: false,
+    wave: false,
   },
 );
 
@@ -81,6 +93,15 @@ function cellClasses(row: number, col: number) {
   if (isHighlighted(row, col)) {
     classes.push("relation-matrix__cell--highlight");
   }
+  if (props.focusRow === row || props.focusCol === col) {
+    classes.push("relation-matrix__cell--focus");
+  }
+  if (props.diagonal && row === col) {
+    classes.push("relation-matrix__cell--diagonal");
+  }
+  for (const kind of marksAt(props.marks, row, col)) {
+    classes.push("relation-matrix__cell--" + kind);
+  }
   return classes;
 }
 
@@ -122,23 +143,39 @@ function onKeyDown(row: number, col: number, event: KeyboardEvent) {
 <template>
   <figure ref="root" class="relation-matrix">
     <figcaption v-if="title !== ''" class="relation-matrix__title">{{ title }}</figcaption>
-    <table class="relation-matrix__table" @mouseleave="emit('hover', null)">
+    <table
+      class="relation-matrix__table"
+      :class="{ 'relation-matrix__table--wave': wave }"
+      @mouseleave="emit('hover', null)">
       <thead>
         <tr>
           <th class="relation-matrix__corner" />
-          <th v-for="col in indices" :key="col" scope="col" class="relation-matrix__head">
+          <th
+            v-for="col in indices"
+            :key="col"
+            scope="col"
+            class="relation-matrix__head"
+            :class="{ 'relation-matrix__head--focus': focusCol === col }"
+          >
             {{ col + 1 }}
           </th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="row in indices" :key="row">
-          <th scope="row" class="relation-matrix__head">{{ row + 1 }}</th>
+          <th
+            scope="row"
+            class="relation-matrix__head"
+            :class="{ 'relation-matrix__head--focus': focusRow === row }"
+          >
+            {{ row + 1 }}
+          </th>
           <td
             v-for="col in indices"
             :key="col"
             class="relation-matrix__cell"
             :class="cellClasses(row, col)"
+            :style="{ '--cell-order': row + col }"
             @mouseenter="emit('hover', { row: row, col: col })"
           >
             <input
@@ -181,8 +218,8 @@ function onKeyDown(row: number, col: number, event: KeyboardEvent) {
 }
 
 .relation-matrix__head {
-  width: var(--control-height-md);
-  height: var(--control-height-md);
+  width: var(--matrix-cell, var(--control-height-md));
+  height: var(--matrix-cell, var(--control-height-md));
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   font-weight: 400;
@@ -190,8 +227,9 @@ function onKeyDown(row: number, col: number, event: KeyboardEvent) {
 }
 
 .relation-matrix__cell {
-  width: var(--control-height-md);
-  height: var(--control-height-md);
+  transition: background-color var(--duration-fast) var(--ease-out);
+  width: var(--matrix-cell, var(--control-height-md));
+  height: var(--matrix-cell, var(--control-height-md));
   padding: 0;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -215,9 +253,56 @@ function onKeyDown(row: number, col: number, event: KeyboardEvent) {
   color: var(--graph-red-stroke);
 }
 
+.relation-matrix__cell--focus {
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
+}
+
+.relation-matrix__head--focus {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
 .relation-matrix__cell--highlight {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
+}
+
+.relation-matrix__cell--diagonal {
+  box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--color-text) 5%, transparent);
+}
+
+.relation-matrix__cell--fresh {
+  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface));
+  font-weight: 700;
+}
+
+.relation-matrix__cell--present {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+
+.relation-matrix__cell--missing {
+  outline: 2px dashed var(--color-danger);
+  outline-offset: -3px;
+  background: var(--graph-red-fill);
+}
+
+.relation-matrix__cell--mirror {
+  outline: 2px dashed var(--color-accent);
+  outline-offset: -3px;
+}
+
+.relation-matrix__table--wave .relation-matrix__cell--correct {
+  animation: relation-matrix-wave 420ms var(--ease-out) backwards;
+  animation-delay: calc(var(--cell-order) * 45ms);
+}
+
+@keyframes relation-matrix-wave {
+  from {
+    background: var(--color-surface);
+    transform: scale(0.86);
+  }
 }
 
 .relation-matrix__input {
