@@ -17,6 +17,7 @@ export function visibleSections(role: string | null): HeaderSection[] {
     { title: "Задачи", to: "/tasks" },
     { title: "Библиотека графов", to: "/graphs" },
     { title: "Отношения", to: "/relations" },
+    { title: "Алгоритмы", to: "/algorithms" },
   ];
 
   if (role === null) {

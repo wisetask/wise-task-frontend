@@ -81,6 +81,11 @@ export const router = createRouter({
           component: () => import("@/pages/relations"),
         },
         {
+          path: "algorithms",
+          name: "algorithms",
+          component: () => import("@/pages/algorithms"),
+        },
+        {
           path: "tasks",
           name: "tasks",
           meta: SIGNED_IN,

@@ -10,8 +10,14 @@ function titles(role: string | null): string[] {
 }
 
 describe("visibleSections", () => {
-  it("shows four sections to a guest", () => {
-    expect(titles(null)).toEqual(["Треки", "Задачи", "Библиотека графов", "Отношения"]);
+  it("shows five sections to a guest", () => {
+    expect(titles(null)).toEqual([
+      "Треки",
+      "Задачи",
+      "Библиотека графов",
+      "Отношения",
+      "Алгоритмы",
+    ]);
   });
 
   it("adds «Мои решения» for a signed-in user", () => {
@@ -20,6 +26,7 @@ describe("visibleSections", () => {
       "Задачи",
       "Библиотека графов",
       "Отношения",
+      "Алгоритмы",
       "Мои решения",
     ]);
   });
@@ -30,6 +37,7 @@ describe("visibleSections", () => {
       "Задачи",
       "Библиотека графов",
       "Отношения",
+      "Алгоритмы",
       "Мои решения",
       "Конструктор задач",
       "Плагины",
@@ -42,6 +50,7 @@ describe("visibleSections", () => {
       "Задачи",
       "Библиотека графов",
       "Отношения",
+      "Алгоритмы",
       "Мои решения",
       "Конструктор задач",
       "Плагины",
@@ -55,6 +64,7 @@ describe("visibleSections", () => {
       "Задачи",
       "Библиотека графов",
       "Отношения",
+      "Алгоритмы",
       "Мои решения",
     ]);
   });
@@ -63,7 +73,8 @@ describe("visibleSections", () => {
     const sections = visibleSections("ADMIN");
     expect(sections[0]).toEqual({ title: "Треки", to: "/tracks" });
     expect(sections[3]).toEqual({ title: "Отношения", to: "/relations" });
-    expect(sections[7]).toEqual({ title: "Пользователи", to: "/users" });
+    expect(sections[4]).toEqual({ title: "Алгоритмы", to: "/algorithms" });
+    expect(sections[8]).toEqual({ title: "Пользователи", to: "/users" });
   });
 });
 
