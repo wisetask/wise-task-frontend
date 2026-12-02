@@ -7,6 +7,7 @@ import {
   type Matrix,
   type RelationKind,
 } from "@/entities/relation";
+import { GuidedTour, RELATIONS_TOUR, requestTour } from "@/features/guided-tour";
 import { motionAllowed } from "@/shared/lib/motion";
 import { UiButton, UiSegmented } from "@/shared/ui";
 import { GraphCanvas, makeSelection } from "@/widgets/graph-editor";
@@ -365,6 +366,9 @@ function confirmMultiply() {
         Возводите матрицу отношения в степень и разбирайтесь, что считает каждая клетка: пути по
         графу, их наличие или вес.
       </p>
+      <button type="button" class="relations__tour" @click="requestTour">
+        Как пользоваться страницей
+      </button>
     </header>
 
     <RelationsSetup @generate="onGenerate" @custom="onCustom" />
@@ -521,6 +525,7 @@ function confirmMultiply() {
         </div>
       </section>
     </div>
+    <GuidedTour id="relations" :steps="RELATIONS_TOUR" />
   </main>
 </template>
 
@@ -537,6 +542,24 @@ function confirmMultiply() {
 .relations__head {
   display: grid;
   gap: var(--space-1);
+}
+
+.relations__tour {
+  justify-self: start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.relations__tour:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .relations__title {
