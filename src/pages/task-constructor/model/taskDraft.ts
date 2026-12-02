@@ -74,10 +74,32 @@ export function pluralize(count: number, one: string, few: string, many: string)
   return count + " " + many;
 }
 
+export const FORBIDDEN_CHARS = ["$", "#", "^", "<", ">", "\\", "~", "`", "|"];
+
+export function forbiddenCharsIn(text: string): string[] {
+  const found: string[] = [];
+  for (const char of FORBIDDEN_CHARS) {
+    if (text.includes(char)) {
+      found.push(char);
+    }
+  }
+  return found;
+}
+
+export function forbiddenCharsError(text: string): string {
+  const found = forbiddenCharsIn(text);
+  if (found.length === 0) {
+    return "";
+  }
+  return "Сервер не примет символы " + found.join(" ") + " — уберите их";
+}
+
 export function draftReadiness(draft: TaskDraft): ReadinessItem[] {
   const items: ReadinessItem[] = [];
   if (draft.name.trim() === "") {
     items.push({ text: "Введите название задачи", isDone: false, target: "name" });
+  } else if (forbiddenCharsIn(draft.name).length > 0) {
+    items.push({ text: "Уберите лишние символы из названия", isDone: false, target: "name" });
   } else {
     items.push({ text: "Название", isDone: true, target: "name" });
   }
@@ -89,6 +111,12 @@ export function draftReadiness(draft: TaskDraft): ReadinessItem[] {
   if (draft.description.trim() === "") {
     items.push({
       text: "Опишите, что нужно сделать студенту",
+      isDone: false,
+      target: "description",
+    });
+  } else if (forbiddenCharsIn(draft.description).length > 0) {
+    items.push({
+      text: "Уберите лишние символы из описания",
       isDone: false,
       target: "description",
     });

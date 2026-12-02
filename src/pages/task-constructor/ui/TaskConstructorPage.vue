@@ -40,6 +40,7 @@ import {
   draftReadiness,
   draftTabs,
   draftTitle,
+  forbiddenCharsError,
   graphForRules,
   studentHints,
   studentRules,
@@ -657,7 +658,12 @@ onBeforeUnmount(() => {
             :class="{ 'constructor__field--ping': pinged === 'name' }"
             data-field="name"
           >
-            <UiTextField v-model="draft.name" label="Название" required />
+            <UiTextField
+              v-model="draft.name"
+              label="Название"
+              :error="forbiddenCharsError(draft.name)"
+              required
+            />
           </div>
           <div
             class="constructor__field"
@@ -697,6 +703,7 @@ onBeforeUnmount(() => {
               v-model="draft.description"
               label="Описание"
               hint="Что нужно сделать студенту. Это он увидит первым."
+              :error="forbiddenCharsError(draft.description)"
               :rows="5"
               required
             />

@@ -6,6 +6,7 @@ import { GetTaskQuery } from "../api/getTask";
 
 export function useTask() {
   const view = shallowRef<TaskView | null>(null);
+  const authorId = ref("");
   const isUnsupported = ref(false);
   const loading = ref(false);
   const error = shallowRef<unknown>(null);
@@ -17,6 +18,7 @@ export function useTask() {
     loading.value = true;
     error.value = null;
     view.value = null;
+    authorId.value = "";
     isUnsupported.value = false;
     try {
       const { data } = await apolloClient.query({
@@ -28,6 +30,7 @@ export function useTask() {
         return;
       }
       const task = data.getTask;
+      authorId.value = task.author ? task.author.id : "";
       let taskGraph: BackendGraph | null = null;
       if (task.__typename === "TaskGraph") {
         taskGraph = await loadFullGraph(task.graph);
@@ -52,5 +55,5 @@ export function useTask() {
     }
   }
 
-  return { view, isUnsupported, loading, error, load };
+  return { view, authorId, isUnsupported, loading, error, load };
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { RouterLink, useRoute } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { createEmptyGraph, setDirected, type Graph } from "@/entities/graph";
 import { useUserStore } from "@/entities/user";
 import { rememberRecentTask } from "@/shared/lib/recentTasks";
@@ -17,23 +17,37 @@ import {
 } from "@/widgets/task-view";
 import { burstSparks, emptyGraphNote, repeatJoke, successTitle } from "../model/checkMotion";
 import { isTaskMissing, loadTaskErrorText, solveErrorText } from "../model/errors";
+import { canDeleteTask } from "../model/taskDelete";
 import { useSolve } from "../model/useSolve";
 import { useTask } from "../model/useTask";
 import { useAttempts, useNextTask } from "../model/useTaskExtras";
 import TaskAttempts from "./TaskAttempts.vue";
+import TaskDeleteButton from "./TaskDeleteButton.vue";
 
 const SPARKS = burstSparks(18);
 const FLASH_TIME = 1400;
 const SPIN_TIME = 600;
 
 const route = useRoute();
-const { view, isUnsupported, loading, error, load } = useTask();
+const router = useRouter();
+const { view, authorId, isUnsupported, loading, error, load } = useTask();
 const { checking, result, error: checkError, check, clear } = useSolve();
 const userStore = useUserStore();
 const { attempts, total: attemptCount, load: loadAttempts } = useAttempts();
 const { next: nextTask, load: loadNextTask } = useNextTask();
 
 const userId = computed(() => (userStore.user === null ? "" : userStore.user.id));
+const canDelete = computed(() => {
+  const user = userStore.user;
+  if (user === null) {
+    return false;
+  }
+  return canDeleteTask(user.role, user.id, authorId.value);
+});
+
+function onDeleted() {
+  router.push({ name: "tasks" });
+}
 
 const answer = ref<Graph>(createEmptyGraph(false));
 const answerKey = ref(0);
@@ -262,6 +276,12 @@ onBeforeUnmount(() => {
             :attempts="attempts"
             :total="attemptCount"
             @pick="onPickAttempt"
+          />
+          <TaskDeleteButton
+            v-if="canDelete"
+            :task-id="view.id"
+            :task-name="view.name"
+            @deleted="onDeleted"
           />
         </template>
       </TaskCondition>
