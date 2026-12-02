@@ -9,7 +9,7 @@ import {
 } from "@/entities/relation";
 import { GuidedTour, RELATIONS_TOUR, requestTour } from "@/features/guided-tour";
 import { motionAllowed } from "@/shared/lib/motion";
-import { UiButton, UiSegmented } from "@/shared/ui";
+import { UiButton, UiCard, UiSegmented } from "@/shared/ui";
 import { GraphCanvas, makeSelection } from "@/widgets/graph-editor";
 import {
   countFilled,
@@ -375,28 +375,26 @@ function confirmMultiply() {
 
     <div class="relations__work">
       <div class="relations__left">
-        <section class="relations__card" aria-labelledby="relations-graph-title">
-          <div class="relations__card-head">
-            <h2 id="relations-graph-title" class="relations__card-title">Граф отношения</h2>
+        <UiCard class="relations__card" title="Граф отношения">
+          <template #actions>
             <span class="relations__legend">стрелка a → b — это пара (a, b)</span>
-          </div>
+          </template>
           <div class="relations__graph">
             <GraphCanvas :key="graphKey" :graph="graph" readonly :selection="highlight" />
           </div>
-        </section>
+        </UiCard>
         <RelationProperties :matrix="relation" @explain="violation = $event" />
       </div>
 
-      <section class="relations__card relations__board" aria-labelledby="relations-board-title">
-        <div class="relations__card-head">
-          <h2 id="relations-board-title" class="relations__card-title">Степени матрицы</h2>
+      <UiCard class="relations__card relations__board" title="Степени матрицы">
+        <template #actions>
           <UiSegmented
             :model-value="multiplyValue"
             :options="MULTIPLY_OPTIONS"
             label="Вид умножения"
             @update:model-value="requestMultiply"
           />
-        </div>
+        </template>
 
         <div v-if="pendingMultiply !== ''" class="relations__confirm" role="alert">
           <span>Ответы и пройденные степени сотрутся. Сменить умножение?</span>
@@ -523,7 +521,7 @@ function confirmMultiply() {
             {{ verdict }}
           </span>
         </div>
-      </section>
+      </UiCard>
     </div>
     <GuidedTour id="relations" :steps="RELATIONS_TOUR" />
   </main>
@@ -583,29 +581,6 @@ function confirmMultiply() {
 .relations__left {
   display: grid;
   gap: var(--space-4);
-}
-
-.relations__card {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
-}
-
-.relations__card-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-}
-
-.relations__card-title {
-  margin: 0;
-  font-size: var(--font-size-md);
 }
 
 .relations__legend {

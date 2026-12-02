@@ -12,11 +12,11 @@ export function useResetPassword() {
   // recoveryToken приходит в ссылке из письма. После смены пароля бэк сразу выдаёт токен входа.
   async function resetPassword(recoveryToken: string, newPassword: string): Promise<boolean> {
     const result = await mutate({ request: { recoveryToken, newPassword } });
-    const token = result?.data?.resetPassword.accessToken;
-    if (!token) {
+    const tokens = result?.data?.resetPassword;
+    if (!tokens) {
       return false;
     }
-    await userStore.logIn(token);
+    await userStore.logIn(tokens.accessToken, tokens.refreshToken);
     return true;
   }
 

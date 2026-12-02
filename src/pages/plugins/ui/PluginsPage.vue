@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref } from "vue";
 import { useUserStore } from "@/entities/user";
 import { pluginTypeTitle } from "@/features/task-conditions";
 import { motionAllowed } from "@/shared/lib/motion";
-import { UiButton, UiSegmented, UiTextField } from "@/shared/ui";
+import { UiBadge, UiButton, UiEmptyState, UiSegmented, UiTextField } from "@/shared/ui";
 import { graphTypeTitle, type AdminPlugin, type PluginInput } from "../lib/pluginForm";
 import {
   canManage,
@@ -165,11 +165,14 @@ function resetFilter() {
           <UiButton @click="list.load()">Повторить</UiButton>
         </div>
 
-        <div v-else-if="shown.length === 0" class="plugins__state">
-          <p v-if="filterIsEmpty">Плагинов пока нет. Загрузите первый.</p>
-          <p v-else>Ничего не нашли.</p>
-          <UiButton v-if="!filterIsEmpty" @click="resetFilter">Сбросить фильтры</UiButton>
-        </div>
+        <UiEmptyState
+          v-else-if="shown.length === 0"
+          :text="filterIsEmpty ? 'Плагинов пока нет. Загрузите первый.' : 'Ничего не нашли.'"
+        >
+          <template v-if="!filterIsEmpty" #actions>
+            <UiButton @click="resetFilter">Сбросить фильтры</UiButton>
+          </template>
+        </UiEmptyState>
 
         <ul v-else class="plugins__items plugins__items--scroll">
           <li v-for="plugin in shown" :key="plugin.id">
@@ -182,12 +185,9 @@ function resetFilter() {
             >
               <span class="plugins__item-top">
                 <span class="plugins__item-name">{{ plugin.name }}</span>
-                <span
-                  class="plugins__badge"
-                  :class="plugin.isValid ? 'plugins__badge--valid' : 'plugins__badge--waiting'"
-                >
+                <UiBadge :tone="plugin.isValid ? 'success' : 'accent'">
                   {{ plugin.isValid ? "Одобрен" : "Ждёт" }}
-                </span>
+                </UiBadge>
               </span>
               <span class="plugins__item-meta">
                 {{ plugin.category }}, {{ pluginTypeTitle(plugin.pluginType).toLowerCase() }},
@@ -383,24 +383,6 @@ function resetFilter() {
 .plugins__item-meta {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
-}
-
-.plugins__badge {
-  flex: none;
-  padding: 1px var(--space-2);
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.plugins__badge--valid {
-  background: var(--graph-green-fill);
-  color: var(--color-success);
-}
-
-.plugins__badge--waiting {
-  background: var(--color-accent-muted);
-  color: var(--color-accent);
 }
 
 .plugins__skeleton {

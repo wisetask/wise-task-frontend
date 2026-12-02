@@ -2,8 +2,11 @@
 import { computed, ref } from "vue";
 import { pathsOfLength, power } from "@/entities/relation";
 import {
+  UiBadge,
   UiButton,
+  UiCard,
   UiCheckbox,
+  UiEmptyState,
   UiIconButton,
   UiSegmented,
   UiSelect,
@@ -177,6 +180,32 @@ function fakeSave() {
     </section>
 
     <section class="ui-kit__section">
+      <h2 class="ui-kit__heading">Карточки, пустые списки и плашки</h2>
+      <div class="ui-kit__row">
+        <UiBadge>Ждёт</UiBadge>
+        <UiBadge tone="success">Одобрен</UiBadge>
+        <UiBadge tone="neutral">12</UiBadge>
+        <UiBadge size="md">Автор</UiBadge>
+      </div>
+      <div class="ui-kit__stack">
+        <UiCard title="Карточка" lead="Серая строка под заголовком.">
+          <template #actions>
+            <UiBadge tone="neutral">справа от заголовка</UiBadge>
+          </template>
+          <p>Содержимое карточки.</p>
+        </UiCard>
+        <UiCard title="Опасное действие" size="lg" tone="danger">
+          <UiButton variant="danger">Удалить</UiButton>
+        </UiCard>
+        <UiEmptyState text="Ничего не нашли.">
+          <template #actions>
+            <UiButton size="sm">Сбросить фильтры</UiButton>
+          </template>
+        </UiEmptyState>
+      </div>
+    </section>
+
+    <section class="ui-kit__section">
       <h2 class="ui-kit__heading">Матрица отношения</h2>
       <p class="ui-kit__note">
         Виджет из <code>widgets/relation-matrix</code>. Заполните A² — число путей длины 2.
@@ -223,6 +252,12 @@ function fakeSave() {
 
 .ui-kit__section {
   margin-bottom: var(--space-6);
+}
+
+.ui-kit__stack {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 }
 
 .ui-kit__heading {

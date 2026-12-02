@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { Matrix } from "@/entities/relation";
-import { UiButton } from "@/shared/ui";
+import { UiButton, UiCard } from "@/shared/ui";
 import { findViolation, type Violation } from "../lib/relationExplain";
 import {
   emptyGuesses,
@@ -84,11 +84,10 @@ function toggleExplain(id: PropertyId) {
 </script>
 
 <template>
-  <section class="properties" aria-labelledby="relation-properties-title">
-    <div class="properties__head">
-      <h2 id="relation-properties-title" class="properties__title">Свойства отношения</h2>
+  <UiCard class="properties" title="Свойства отношения">
+    <template #actions>
       <span class="properties__hint">Посмотрите на граф и матрицу A</span>
-    </div>
+    </template>
     <ul class="properties__list">
       <li
         v-for="property in PROPERTIES"
@@ -136,33 +135,10 @@ function toggleExplain(id: PropertyId) {
       <UiButton size="sm" :disabled="!hasGuess" @click="check">Проверить свойства</UiButton>
       <span v-if="summary !== ''" class="properties__summary" role="status">{{ summary }}</span>
     </div>
-  </section>
+  </UiCard>
 </template>
 
 <style scoped>
-.properties {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
-}
-
-.properties__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-}
-
-.properties__title {
-  margin: 0;
-  font-size: var(--font-size-md);
-}
-
 .properties__hint {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);

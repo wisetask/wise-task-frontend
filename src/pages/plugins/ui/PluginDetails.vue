@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { pluginTypeHint, pluginTypeTitle } from "@/features/task-conditions";
-import { UiButton } from "@/shared/ui";
+import { UiBadge, UiButton } from "@/shared/ui";
 import { graphTypeTitle, type AdminPlugin, type PickedJar } from "../lib/pluginForm";
 import {
   canCheckImplementation,
@@ -96,13 +96,13 @@ function onPick(picked: PickedJar) {
 <template>
   <article class="details" aria-labelledby="plugin-details-title">
     <header class="details__head">
-      <span class="details__status" :class="plugin.isValid ? 'details__status--valid' : ''">
+      <UiBadge class="details__status" size="md" :tone="plugin.isValid ? 'success' : 'accent'">
         {{
           plugin.isValid
             ? "Одобрен — доступен в конструкторе задач"
             : "Ждёт одобрения администратора — в конструкторе его пока нет"
         }}
-      </span>
+      </UiBadge>
       <h2 id="plugin-details-title" class="details__title">{{ plugin.name }}</h2>
       <p class="details__description">{{ plugin.description }}</p>
     </header>
@@ -246,17 +246,6 @@ function onPick(picked: PickedJar) {
 
 .details__status {
   justify-self: start;
-  padding: 2px var(--space-2);
-  border-radius: 999px;
-  background: var(--color-accent-muted);
-  color: var(--color-accent);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-}
-
-.details__status--valid {
-  background: var(--graph-green-fill);
-  color: var(--color-success);
 }
 
 .details__title {

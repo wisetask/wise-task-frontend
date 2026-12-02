@@ -6,7 +6,7 @@ import { categoryColor } from "@/shared/lib/categoryColor";
 import { backdropsAllowed } from "@/shared/lib/backdrops";
 import { motionAllowed } from "@/shared/lib/motion";
 import { popoverPlace } from "@/shared/lib/popoverPlace";
-import { UiButton, UiSegmented, type UiSegmentedOption } from "@/shared/ui";
+import { UiButton, UiEmptyState, UiSegmented, type UiSegmentedOption } from "@/shared/ui";
 import { handOffAnswer, loadSolutionGraph, TaskGraphThumb } from "@/widgets/task-view";
 import {
   attemptsText,
@@ -513,24 +513,28 @@ onBeforeUnmount(() => {
             </li>
           </ul>
 
-          <div
+          <UiEmptyState
             v-else-if="filtered.length === 0 && authorId !== ''"
             key="empty"
             class="solutions__empty"
+            :text="emptySolutionsText(filter, searching)"
           >
-            <svg class="solutions__empty-art" viewBox="0 0 140 70" aria-hidden="true">
-              <path d="M16 46 L52 22 L88 46" />
-              <path class="solutions__empty-gap" d="M88 46 L124 22" />
-              <circle cx="16" cy="46" r="8" />
-              <circle cx="52" cy="22" r="8" />
-              <circle cx="88" cy="46" r="8" />
-              <circle class="solutions__empty-goal" cx="124" cy="22" r="8" />
-            </svg>
-            <p class="solutions__empty-text">{{ emptySolutionsText(filter, searching) }}</p>
-            <RouterLink class="solutions__empty-link" :to="{ name: 'tasks' }">
-              К задачам
-            </RouterLink>
-          </div>
+            <template #art>
+              <svg class="solutions__empty-art" viewBox="0 0 140 70" aria-hidden="true">
+                <path d="M16 46 L52 22 L88 46" />
+                <path class="solutions__empty-gap" d="M88 46 L124 22" />
+                <circle cx="16" cy="46" r="8" />
+                <circle cx="52" cy="22" r="8" />
+                <circle cx="88" cy="46" r="8" />
+                <circle class="solutions__empty-goal" cx="124" cy="22" r="8" />
+              </svg>
+            </template>
+            <template #actions>
+              <RouterLink class="solutions__empty-link" :to="{ name: 'tasks' }">
+                К задачам
+              </RouterLink>
+            </template>
+          </UiEmptyState>
 
           <ul v-else :key="listKey" class="solutions__list">
             <li
@@ -1172,14 +1176,6 @@ onBeforeUnmount(() => {
 }
 
 .solutions__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-6) var(--space-4);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-lg);
-  text-align: center;
   animation: solutions-empty-in 420ms var(--ease-spring) backwards;
 }
 
@@ -1208,11 +1204,6 @@ onBeforeUnmount(() => {
   transform-box: fill-box;
   transform-origin: center;
   animation: solutions-breathe 2.4s ease-in-out infinite;
-}
-
-.solutions__empty-text {
-  margin: 0;
-  color: var(--color-text-muted);
 }
 
 .solutions__empty-link {

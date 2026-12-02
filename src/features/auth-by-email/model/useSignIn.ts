@@ -11,11 +11,11 @@ export function useSignIn() {
 
   async function signIn(email: string, password: string): Promise<boolean> {
     const result = await mutate({ request: { email, password } });
-    const token = result?.data?.signIn.accessToken;
-    if (!token) {
+    const tokens = result?.data?.signIn;
+    if (!tokens) {
       return false;
     }
-    await userStore.logIn(token);
+    await userStore.logIn(tokens.accessToken, tokens.refreshToken);
     return true;
   }
 

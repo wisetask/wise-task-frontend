@@ -29,11 +29,11 @@ export function useSignUp() {
         },
       },
     });
-    const token = result?.data?.signUp.accessToken;
-    if (!token) {
+    const tokens = result?.data?.signUp;
+    if (!tokens) {
       return false;
     }
-    await userStore.logIn(token);
+    await userStore.logIn(tokens.accessToken, tokens.refreshToken);
     return true;
   }
 

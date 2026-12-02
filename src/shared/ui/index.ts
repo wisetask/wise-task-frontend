@@ -1,5 +1,8 @@
+export { default as UiBadge } from "./UiBadge.vue";
 export { default as UiButton } from "./UiButton.vue";
+export { default as UiCard } from "./UiCard.vue";
 export { default as UiCheckbox } from "./UiCheckbox.vue";
+export { default as UiEmptyState } from "./UiEmptyState.vue";
 export { default as UiIconButton } from "./UiIconButton.vue";
 export { default as UiMenuButton } from "./UiMenuButton.vue";
 export { default as UiSegmented } from "./UiSegmented.vue";

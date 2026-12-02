@@ -6,7 +6,7 @@ import { ChangePasswordForm } from "@/features/change-password";
 import { DeleteAccountSection } from "@/features/delete-account";
 import { backdropsAllowed } from "@/shared/lib/backdrops";
 import { motionAllowed } from "@/shared/lib/motion";
-import { UiButton } from "@/shared/ui";
+import { UiBadge, UiButton, UiCard } from "@/shared/ui";
 import { useActivity } from "../model/useActivity";
 import ActivityCalendar from "./ActivityCalendar.vue";
 import ProfileBackdrop from "./ProfileBackdrop.vue";
@@ -79,63 +79,59 @@ function onDeleted() {
         <section ref="hero" class="profile__hero" aria-labelledby="profile-name">
           <ProfileWheel :first-name="user.firstName" :initials="initials" :breaking="breaking" />
           <div class="profile__who">
-            <span class="profile__role">{{ roleTitle(user.role) }}</span>
+            <UiBadge class="profile__role" size="md">{{ roleTitle(user.role) }}</UiBadge>
             <h1 id="profile-name" class="profile__name">{{ name !== "" ? name : user.email }}</h1>
             <p class="profile__email">{{ user.email }}</p>
           </div>
         </section>
 
-        <section class="profile__card profile__card--role" aria-labelledby="profile-role">
-          <header class="profile__card-head">
-            <h2 id="profile-role" class="profile__card-title">Что вам доступно</h2>
-            <p class="profile__card-lead">
-              Роль «{{ roleTitle(user.role) }}» открывает такие разделы.
-            </p>
-          </header>
+        <UiCard
+          class="profile__card profile__card--role"
+          size="lg"
+          title="Что вам доступно"
+          :lead="'Роль «' + roleTitle(user.role) + '» открывает такие разделы.'"
+        >
           <RoleCard :role="user.role" />
-        </section>
+        </UiCard>
       </aside>
 
       <div class="profile__main">
-        <section
+        <UiCard
           v-if="activity.available"
           class="profile__card profile__card--activity"
-          aria-labelledby="profile-activity"
+          size="lg"
+          title="Активность"
         >
-          <header class="profile__card-head">
-            <h2 id="profile-activity" class="profile__card-title">Активность</h2>
-          </header>
           <ActivityCalendar :days="activityDays" :available="activity.available" />
-        </section>
+        </UiCard>
 
-        <section class="profile__card profile__card--password" aria-labelledby="profile-password">
-          <header class="profile__card-head">
-            <h2 id="profile-password" class="profile__card-title">Пароль</h2>
-            <p class="profile__card-lead">
-              Новый пароль начнёт работать сразу, текущая сессия сохранится.
-            </p>
-          </header>
+        <UiCard
+          class="profile__card profile__card--password"
+          size="lg"
+          title="Пароль"
+          lead="Новый пароль начнёт работать сразу, текущая сессия сохранится."
+        >
           <ChangePasswordForm />
-        </section>
+        </UiCard>
 
         <div class="profile__account">
-          <section
+          <UiCard
             class="profile__card profile__card--row profile__card--sign-out"
-            aria-labelledby="profile-sign-out"
+            size="lg"
+            title="Выход"
+            lead="Выйти из аккаунта на этом устройстве."
           >
-            <header class="profile__card-head">
-              <h2 id="profile-sign-out" class="profile__card-title">Выход</h2>
-              <p class="profile__card-lead">Выйти из аккаунта на этом устройстве.</p>
-            </header>
             <UiButton :loading="breaking" @click="signOut">Выйти</UiButton>
-          </section>
+          </UiCard>
 
-          <section class="profile__card profile__card--danger" aria-labelledby="profile-delete">
-            <header class="profile__card-head">
-              <h2 id="profile-delete" class="profile__card-title">Удаление аккаунта</h2>
-            </header>
+          <UiCard
+            class="profile__card profile__card--danger"
+            size="lg"
+            tone="danger"
+            title="Удаление аккаунта"
+          >
             <DeleteAccountSection :email="user.email" @deleted="onDeleted" />
-          </section>
+          </UiCard>
         </div>
       </div>
     </main>
@@ -220,15 +216,6 @@ function onDeleted() {
   min-width: 0;
 }
 
-.profile__role {
-  padding: var(--space-1) var(--space-3);
-  border-radius: 999px;
-  background: var(--color-accent-muted);
-  color: var(--color-accent);
-  font-size: var(--font-size-sm);
-  font-weight: 700;
-}
-
 .profile__name {
   margin: 0;
   font-size: 26px;
@@ -244,20 +231,11 @@ function onDeleted() {
 }
 
 /* min-width: 0 — иначе широкий календарь растягивает карточку шире экрана на телефоне */
-.profile__hero,
-.profile__card {
+.profile__hero {
   min-width: 0;
 }
 
 .profile__card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
   animation: profile-rise 480ms var(--ease-out) backwards;
 }
 
@@ -286,32 +264,6 @@ function onDeleted() {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-}
-
-.profile__card--danger {
-  border-color: color-mix(in srgb, var(--color-danger) 30%, var(--color-border));
-}
-
-.profile__card-head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.profile__card-title {
-  margin: 0;
-  font-size: var(--font-size-xl);
-  font-weight: 800;
-}
-
-.profile__card--danger .profile__card-title {
-  color: var(--color-danger);
-}
-
-.profile__card-lead {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-md);
 }
 
 @keyframes profile-rise {
