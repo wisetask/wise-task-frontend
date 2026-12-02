@@ -1,4 +1,4 @@
-import type { Graph } from "@/entities/graph";
+import type { Graph } from "../model/types";
 import { arcsFrom, type Arc } from "./arcs";
 import {
   addOnce,

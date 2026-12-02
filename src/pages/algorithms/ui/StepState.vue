@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { TraceStep } from "../lib/trace";
+import type { TraceStep } from "@/entities/graph";
 
 const props = defineProps<{ step: TraceStep; index: number; resultTitle: string }>();
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { setDirected, type Graph } from "@/entities/graph";
+import { compareNames, setDirected, type Graph, type Trace } from "@/entities/graph";
 import {
   UiButton,
   UiSegmented,
@@ -17,7 +17,6 @@ import {
   GROUPS,
   type AlgorithmInfo,
 } from "../lib/catalog";
-import { compareNames, type Trace } from "../lib/trace";
 import { usePlayer } from "../model/usePlayer";
 import ChoicePrompt from "./ChoicePrompt.vue";
 import PseudoCode from "./PseudoCode.vue";

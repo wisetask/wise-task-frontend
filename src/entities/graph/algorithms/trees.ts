@@ -1,5 +1,5 @@
-import type { Edge, Graph } from "@/entities/graph";
-import { arcsFrom, weightOf } from "./arcs";
+import type { Edge, Graph } from "../model/types";
+import { arcsFrom, weightNote, weightOf } from "./arcs";
 import {
   compareNames,
   createRecorder,
@@ -80,6 +80,21 @@ function nearTreeOptions(graph: Graph, inTree: string[], treeEdges: string[]): C
   return options;
 }
 
+function edgesWord(count: number): string {
+  const lastTwo = count % 100;
+  const last = count % 10;
+  if (lastTwo >= 11 && lastTwo <= 14) {
+    return "рёбер";
+  }
+  if (last === 1) {
+    return "ребро";
+  }
+  if (last >= 2 && last <= 4) {
+    return "ребра";
+  }
+  return "рёбер";
+}
+
 export function runPrim(graph: Graph, startId: string): Trace {
   if (!hasVertex(graph, startId)) {
     return failed("Выберите вершину, с которой начать.");
@@ -88,7 +103,7 @@ export function runPrim(graph: Graph, startId: string): Trace {
   let total = 0;
   recorder.visited.push(startId);
   recorder.result = "Вес дерева: 0";
-  let intro = "Начинаем дерево с " + nameOf(graph, startId) + ".";
+  let intro = "Начинаем дерево с " + nameOf(graph, startId) + "." + weightNote(graph);
   if (graph.isDirected) {
     intro = intro + " Направление рёбер не учитываем: остов строят по неориентированному графу.";
   }
@@ -143,7 +158,13 @@ export function runPrim(graph: Graph, startId: string): Trace {
   recorder.frontier = [];
   recorder.structure = [];
   let ending =
-    "Остовное дерево готово: " + recorder.treeEdges.length + " рёбер, общий вес " + total + ".";
+    "Остовное дерево готово: " +
+    recorder.treeEdges.length +
+    " " +
+    edgesWord(recorder.treeEdges.length) +
+    ", общий вес " +
+    total +
+    ".";
   if (recorder.visited.length < graph.vertices.length) {
     ending =
       "Из дерева больше нет рёбер наружу, а вершины ещё остались: граф несвязный. Получился остов только одной компоненты, вес " +
@@ -284,7 +305,9 @@ export function runKruskal(graph: Graph): Trace {
           note:
             "Взяли " +
             needed +
-            " рёбер — для " +
+            " " +
+            edgesWord(needed) +
+            " — для " +
             graph.vertices.length +
             " вершин дерево готово, остальные рёбра можно не смотреть. Вес " +
             total +

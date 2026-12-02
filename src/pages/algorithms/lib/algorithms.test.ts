@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { ALGORITHMS, findAlgorithm, firstVertexId } from "./catalog";
 import { buildGraph, weightedExample } from "./examples";
-import { runBellmanFord, runDijkstra } from "./paths";
-import type { Trace } from "./trace";
-import { runBfs, runBipartite, runComponents, runDfs } from "./traversals";
-import { runKruskal, runPrim, runTopologicalSort } from "./trees";
+import {
+  runBellmanFord,
+  runBfs,
+  runBipartite,
+  runComponents,
+  runDfs,
+  runDijkstra,
+  runKruskal,
+  runPrim,
+  runTopologicalSort,
+  type Trace,
+} from "@/entities/graph";
 
 function lastStep(trace: Trace) {
   return trace.steps[trace.steps.length - 1];

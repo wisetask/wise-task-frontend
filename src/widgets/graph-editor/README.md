@@ -334,7 +334,7 @@ editor.value.replaceGraph(setDirected(graph.value, true));
 - `align.ts` — выравнивание группы (`alignVertices`) и точки для «Показать выделенное» (`focusPoints`);
 - `guides.ts` — направляющие при перетаскивании вершины (`snapToGuides`);
 - `motionMath.ts` — кадры движений: плавность (`easeOutCubic`, `easeInOutCubic`), промежуточный вид (`blendViewport`), переезд вершин (`blendGraph`), хоровод (`orbitGraph`), звездопад (`fallGraph`) и похож ли новый граф на старый (`sharesMostVertices`);
-- `algorithms.ts` — пошаговые алгоритмы: `runAlgorithm(kind, graph, startId)` возвращает название, шаги (`AlgorithmStep`: текущая вершина, обработанные, «в работе», рёбра дерева, текущее ребро, подписи, очередь или стек, пояснение) или текст ошибки;
+- `algorithms.ts` — переходник к алгоритмам из `entities/graph`: `runAlgorithm(kind, graph, startId)` возвращает название, шаги (`AlgorithmStep`: текущая вершина, обработанные, «в работе», рёбра дерева, текущее ребро, подписи, очередь или стек, пояснение) или текст ошибки. Своих реализаций здесь нет, те же шаги показывает страница «Алгоритмы»;
 - `graphShapes.ts` — поиск форм для пасхалок: эйлеров цикл, Кёнигсберг, «ГРАФ», звезда;
 - `graphFacts.ts` — свойства графа для панели (`graphFacts`) и распознавание K₅, K₃,₃ и графа Петерсена (`specialGraph`);
 - `celebrations.ts` — пасхалки: тексты, коды Konami и 666 (`createCodeWatcher`), что нашлось в графе (`discoverShapes`), порядок волны (`waveSteps`) и путь кометы (`cometPoints`, `cometDuration`);

@@ -54,7 +54,7 @@ describe("runAlgorithm", () => {
     const finish = lastStep(run.steps);
     expect(labelsByName(graph, finish)).toEqual(["0", "1", "1", "2", undefined]);
     expect(finish.treeEdges.length).toBe(3);
-    expect(finish.note).toContain("Не достали: 5.");
+    expect(finish.note).toContain("Не достигли: 5");
     expect(run.steps[0].structure).toEqual(["1"]);
   });
 
@@ -67,7 +67,7 @@ describe("runAlgorithm", () => {
     const run = runAlgorithm("dfs", graph, graph.vertices[0].id);
     const finish = lastStep(run.steps);
     expect(labelsByName(graph, finish)).toEqual(["1", "2", "3", "4"]);
-    expect(finish.note).toBe("Готово: порядок обхода — 1, 2, 3, 4.");
+    expect(finish.note).toContain("обход закончен");
     const notes = run.steps.map((step) => step.note).join(" ");
     expect(notes).toContain("возвращаемся в 2");
   });
@@ -92,7 +92,7 @@ describe("runAlgorithm", () => {
     const finish = lastStep(run.steps);
     expect(labelsByName(graph, finish)).toEqual(["0", "2", "5"]);
     const notes = run.steps.map((step) => step.note).join(" ");
-    expect(notes).toContain("нашли короче");
+    expect(notes).toContain("это меньше 10 — обновляем");
     expect(finish.treeEdges).not.toContain(graph.edges[0].id);
   });
 
@@ -109,7 +109,9 @@ describe("runAlgorithm", () => {
   it("refuses negative weights for Dijkstra and directed graphs for Prim", () => {
     let graph = connect(withVertices(2, false), [[0, 1]]);
     graph = weigh(graph, [-1]);
-    expect(runAlgorithm("dijkstra", graph, graph.vertices[0].id).error).toContain("отрицательными");
+    expect(runAlgorithm("dijkstra", graph, graph.vertices[0].id).error).toContain(
+      "отрицательным весом",
+    );
     const directed = connect(withVertices(2, true), [[0, 1]]);
     const primError = runAlgorithm("prim", directed, directed.vertices[0].id).error;
     expect(primError).toContain("неориентированного");
@@ -126,7 +128,7 @@ describe("runAlgorithm", () => {
     graph = weigh(graph, [1, 2, 3, 4, 5]);
     const run = runAlgorithm("prim", graph, graph.vertices[0].id);
     const finish = lastStep(run.steps);
-    expect(finish.note).toBe("Готово: вес остова — 6.");
+    expect(finish.note).toBe("Остовное дерево готово: 3 ребра, общий вес 6.");
     expect(finish.treeEdges.length).toBe(3);
     const heavy = findEdge(graph, graph.edges[4].id);
     expect(finish.treeEdges).not.toContain(heavy === undefined ? "" : heavy.id);

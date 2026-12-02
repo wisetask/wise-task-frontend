@@ -1,4 +1,4 @@
-import type { Graph } from "@/entities/graph";
+import type { Graph } from "../model/types";
 
 export interface ChoiceOption {
   id: string;

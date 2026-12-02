@@ -1,4 +1,16 @@
-import type { Graph } from "@/entities/graph";
+import {
+  runBellmanFord,
+  runBfs,
+  runBipartite,
+  runComponents,
+  runDfs,
+  runDijkstra,
+  runKruskal,
+  runPrim,
+  runTopologicalSort,
+  type Graph,
+  type Trace,
+} from "@/entities/graph";
 import {
   bipartiteExample,
   componentsExample,
@@ -7,10 +19,6 @@ import {
   traversalExample,
   weightedExample,
 } from "./examples";
-import { runBellmanFord, runDijkstra } from "./paths";
-import type { Trace } from "./trace";
-import { runBfs, runBipartite, runComponents, runDfs } from "./traversals";
-import { runKruskal, runPrim, runTopologicalSort } from "./trees";
 
 export type AlgorithmId =
   | "bfs"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { isRightAnswer, type Choice } from "../lib/trace";
+import { isRightAnswer, type Choice } from "@/entities/graph";
 
 const props = defineProps<{
   choice: Choice;
