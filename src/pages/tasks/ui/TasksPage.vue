@@ -6,7 +6,7 @@ import { canExpand, expandGhost } from "@/shared/lib/expandGhost";
 import { backdropsAllowed } from "@/shared/lib/backdrops";
 import { motionAllowed } from "@/shared/lib/motion";
 import { forgetRecentTasks, readRecentTasks, type RecentTask } from "@/shared/lib/recentTasks";
-import { UiButton } from "@/shared/ui";
+import { UiButton, UiEmptyState } from "@/shared/ui";
 import { TaskGraphThumb } from "@/widgets/task-view";
 import {
   BASE_PLACEHOLDER,
@@ -824,20 +824,26 @@ onBeforeUnmount(() => {
           </li>
         </ul>
 
-        <div v-else-if="tasks.length === 0" key="empty" class="tasks__empty">
-          <svg class="tasks__empty-art" viewBox="0 0 120 80" aria-hidden="true">
-            <path d="M20 60 L50 20 L85 45" />
-            <path class="tasks__empty-search" d="M85 45 L105 15" />
-            <circle class="tasks__empty-node" cx="20" cy="60" r="7" />
-            <circle class="tasks__empty-node" cx="50" cy="20" r="7" />
-            <circle class="tasks__empty-node" cx="85" cy="45" r="7" />
-            <circle cx="105" cy="15" r="7" class="tasks__empty-lost" />
-          </svg>
-          <p class="tasks__empty-text">{{ emptyListText(appliedFilter) }}</p>
-          <UiButton v-if="!isFilterEmpty(appliedFilter)" size="sm" @click="resetFilter">
-            Сбросить поиск
-          </UiButton>
-        </div>
+        <UiEmptyState
+          v-else-if="tasks.length === 0"
+          key="empty"
+          class="tasks__empty"
+          :text="emptyListText(appliedFilter)"
+        >
+          <template #art>
+            <svg class="tasks__empty-art" viewBox="0 0 120 80" aria-hidden="true">
+              <path d="M20 60 L50 20 L85 45" />
+              <path class="tasks__empty-search" d="M85 45 L105 15" />
+              <circle class="tasks__empty-node" cx="20" cy="60" r="7" />
+              <circle class="tasks__empty-node" cx="50" cy="20" r="7" />
+              <circle class="tasks__empty-node" cx="85" cy="45" r="7" />
+              <circle cx="105" cy="15" r="7" class="tasks__empty-lost" />
+            </svg>
+          </template>
+          <template v-if="!isFilterEmpty(appliedFilter)" #actions>
+            <UiButton size="sm" @click="resetFilter">Сбросить поиск</UiButton>
+          </template>
+        </UiEmptyState>
 
         <ul
           v-else
@@ -1743,14 +1749,6 @@ onBeforeUnmount(() => {
 }
 
 .tasks__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-6) var(--space-4);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-lg);
-  text-align: center;
   animation: tasks-empty-in 420ms var(--ease-spring) both;
 }
 
@@ -1795,11 +1793,6 @@ onBeforeUnmount(() => {
   animation:
     tasks-float 2.4s ease-in-out infinite,
     tasks-march 1.4s linear infinite;
-}
-
-.tasks__empty-text {
-  margin: 0;
-  color: var(--color-text-muted);
 }
 
 .tasks__sentinel {

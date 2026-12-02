@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, shallowRef, watch } from "vue";
 import type { Graph } from "@/entities/graph";
+import { UiBadge } from "@/shared/ui";
 import { GraphMiniature } from "@/widgets/task-view";
 import { attemptTitle, type Attempt } from "../model/nextTask";
 import { loadAttemptGraph } from "../model/useTaskExtras";
@@ -59,7 +60,7 @@ watch(() => props.attempts, loadGraphs);
   <section class="attempts" aria-labelledby="task-attempts-title">
     <h2 id="task-attempts-title" class="attempts__title">
       Мои попытки
-      <span class="attempts__count">{{ total }}</span>
+      <UiBadge tone="neutral">{{ total }}</UiBadge>
     </h2>
     <p v-if="attempts.length === 0" class="attempts__empty">
       Попыток пока нет. Каждая проверка появится здесь.
@@ -115,14 +116,6 @@ watch(() => props.attempts, loadGraphs);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   font-weight: 600;
-}
-
-.attempts__count {
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-  font-size: 12px;
 }
 
 .attempts__empty {

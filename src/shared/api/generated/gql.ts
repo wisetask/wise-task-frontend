@@ -15,10 +15,10 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  */
 type Documents = {
     "\n  query MyProfile {\n    getMyProfile {\n      id\n      email\n      firstName\n      lastName\n      patronymic\n      profileRole\n    }\n  }\n": typeof types.MyProfileDocument,
-    "\n  mutation SignIn($request: SignInRequest!) {\n    signIn(signInRequest: $request) {\n      accessToken\n    }\n  }\n": typeof types.SignInDocument,
+    "\n  mutation SignIn($request: SignInRequest!) {\n    signIn(signInRequest: $request) {\n      accessToken\n      refreshToken\n    }\n  }\n": typeof types.SignInDocument,
     "\n  mutation SendResetLink($email: String!) {\n    sendResetPasswordEmail(email: $email)\n  }\n": typeof types.SendResetLinkDocument,
-    "\n  mutation ResetPassword($request: ResetPasswordRequest!) {\n    resetPassword(resetPasswordRequest: $request) {\n      accessToken\n    }\n  }\n": typeof types.ResetPasswordDocument,
-    "\n  mutation SignUp($request: SignUpRequest!) {\n    signUp(signUpRequest: $request) {\n      accessToken\n    }\n  }\n": typeof types.SignUpDocument,
+    "\n  mutation ResetPassword($request: ResetPasswordRequest!) {\n    resetPassword(resetPasswordRequest: $request) {\n      accessToken\n      refreshToken\n    }\n  }\n": typeof types.ResetPasswordDocument,
+    "\n  mutation SignUp($request: SignUpRequest!) {\n    signUp(signUpRequest: $request) {\n      accessToken\n      refreshToken\n    }\n  }\n": typeof types.SignUpDocument,
     "\n  mutation ChangePassword($id: ID!, $oldPassword: String!, $newPassword: String!) {\n    changePassword(id: $id, oldPassword: $oldPassword, newPassword: $newPassword)\n  }\n": typeof types.ChangePasswordDocument,
     "\n  mutation DeleteProfile($id: ID!) {\n    deleteProfile(id: $id)\n  }\n": typeof types.DeleteProfileDocument,
     "\n  query GetTaskConditionPlugins($page: Int!, $pageSize: Int!) {\n    getAllPlugins(\n      request: { filter: { isValid: true }, pagination: { page: $page, pageSize: $pageSize } }\n    ) {\n      items {\n        id\n        name\n        description\n        category\n        pluginType\n        graphType\n        isValid\n      }\n      pagination {\n        hasNext\n      }\n    }\n  }\n": typeof types.GetTaskConditionPluginsDocument,
@@ -44,10 +44,10 @@ type Documents = {
 };
 const documents: Documents = {
     "\n  query MyProfile {\n    getMyProfile {\n      id\n      email\n      firstName\n      lastName\n      patronymic\n      profileRole\n    }\n  }\n": types.MyProfileDocument,
-    "\n  mutation SignIn($request: SignInRequest!) {\n    signIn(signInRequest: $request) {\n      accessToken\n    }\n  }\n": types.SignInDocument,
+    "\n  mutation SignIn($request: SignInRequest!) {\n    signIn(signInRequest: $request) {\n      accessToken\n      refreshToken\n    }\n  }\n": types.SignInDocument,
     "\n  mutation SendResetLink($email: String!) {\n    sendResetPasswordEmail(email: $email)\n  }\n": types.SendResetLinkDocument,
-    "\n  mutation ResetPassword($request: ResetPasswordRequest!) {\n    resetPassword(resetPasswordRequest: $request) {\n      accessToken\n    }\n  }\n": types.ResetPasswordDocument,
-    "\n  mutation SignUp($request: SignUpRequest!) {\n    signUp(signUpRequest: $request) {\n      accessToken\n    }\n  }\n": types.SignUpDocument,
+    "\n  mutation ResetPassword($request: ResetPasswordRequest!) {\n    resetPassword(resetPasswordRequest: $request) {\n      accessToken\n      refreshToken\n    }\n  }\n": types.ResetPasswordDocument,
+    "\n  mutation SignUp($request: SignUpRequest!) {\n    signUp(signUpRequest: $request) {\n      accessToken\n      refreshToken\n    }\n  }\n": types.SignUpDocument,
     "\n  mutation ChangePassword($id: ID!, $oldPassword: String!, $newPassword: String!) {\n    changePassword(id: $id, oldPassword: $oldPassword, newPassword: $newPassword)\n  }\n": types.ChangePasswordDocument,
     "\n  mutation DeleteProfile($id: ID!) {\n    deleteProfile(id: $id)\n  }\n": types.DeleteProfileDocument,
     "\n  query GetTaskConditionPlugins($page: Int!, $pageSize: Int!) {\n    getAllPlugins(\n      request: { filter: { isValid: true }, pagination: { page: $page, pageSize: $pageSize } }\n    ) {\n      items {\n        id\n        name\n        description\n        category\n        pluginType\n        graphType\n        isValid\n      }\n      pagination {\n        hasNext\n      }\n    }\n  }\n": types.GetTaskConditionPluginsDocument,
@@ -93,7 +93,7 @@ export function graphql(source: "\n  query MyProfile {\n    getMyProfile {\n    
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation SignIn($request: SignInRequest!) {\n    signIn(signInRequest: $request) {\n      accessToken\n    }\n  }\n"): (typeof documents)["\n  mutation SignIn($request: SignInRequest!) {\n    signIn(signInRequest: $request) {\n      accessToken\n    }\n  }\n"];
+export function graphql(source: "\n  mutation SignIn($request: SignInRequest!) {\n    signIn(signInRequest: $request) {\n      accessToken\n      refreshToken\n    }\n  }\n"): (typeof documents)["\n  mutation SignIn($request: SignInRequest!) {\n    signIn(signInRequest: $request) {\n      accessToken\n      refreshToken\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -101,11 +101,11 @@ export function graphql(source: "\n  mutation SendResetLink($email: String!) {\n
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation ResetPassword($request: ResetPasswordRequest!) {\n    resetPassword(resetPasswordRequest: $request) {\n      accessToken\n    }\n  }\n"): (typeof documents)["\n  mutation ResetPassword($request: ResetPasswordRequest!) {\n    resetPassword(resetPasswordRequest: $request) {\n      accessToken\n    }\n  }\n"];
+export function graphql(source: "\n  mutation ResetPassword($request: ResetPasswordRequest!) {\n    resetPassword(resetPasswordRequest: $request) {\n      accessToken\n      refreshToken\n    }\n  }\n"): (typeof documents)["\n  mutation ResetPassword($request: ResetPasswordRequest!) {\n    resetPassword(resetPasswordRequest: $request) {\n      accessToken\n      refreshToken\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation SignUp($request: SignUpRequest!) {\n    signUp(signUpRequest: $request) {\n      accessToken\n    }\n  }\n"): (typeof documents)["\n  mutation SignUp($request: SignUpRequest!) {\n    signUp(signUpRequest: $request) {\n      accessToken\n    }\n  }\n"];
+export function graphql(source: "\n  mutation SignUp($request: SignUpRequest!) {\n    signUp(signUpRequest: $request) {\n      accessToken\n      refreshToken\n    }\n  }\n"): (typeof documents)["\n  mutation SignUp($request: SignUpRequest!) {\n    signUp(signUpRequest: $request) {\n      accessToken\n      refreshToken\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

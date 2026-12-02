@@ -8,7 +8,7 @@ import {
   type Matrix,
   type RelationKind,
 } from "@/entities/relation";
-import { UiButton, UiSegmented, UiTextField } from "@/shared/ui";
+import { UiButton, UiCard, UiSegmented, UiTextField } from "@/shared/ui";
 import { parsePairs } from "../lib/relationExplain";
 import {
   clampPairs,
@@ -85,7 +85,7 @@ function onGenerate() {
 </script>
 
 <template>
-  <section class="setup" aria-label="Новое отношение">
+  <UiCard class="setup" aria-label="Новое отношение">
     <div class="setup__row">
       <UiSegmented
         v-model="kindValue"
@@ -169,18 +169,13 @@ function onGenerate() {
       />
       <UiButton type="submit">Построить</UiButton>
     </form>
-  </section>
+  </UiCard>
 </template>
 
 <style scoped>
 .setup {
-  display: grid;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
 }
 
 .setup__row {
