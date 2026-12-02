@@ -5,7 +5,6 @@ import {
   buildCalendar,
   cellTitle,
   dateKey,
-  solutionsWord,
   type CalendarCell,
   type DayActivity,
 } from "../lib/activityCalendar";
@@ -22,14 +21,6 @@ const props = withDefaults(
 
 const calendar = computed(() => buildCalendar(props.today, props.days));
 const todayKey = computed(() => dateKey(props.today));
-
-const heading = computed(() => {
-  if (!props.available) {
-    return "";
-  }
-  const total = calendar.value.total;
-  return total + " " + solutionsWord(total) + " за последний год";
-});
 
 const note = computed(() => {
   if (!props.available) {
@@ -88,13 +79,11 @@ const footerText = computed(() => {
 
 <template>
   <div class="activity" :class="{ 'activity--still': !lively }">
-    <p v-if="heading !== ''" class="activity__heading">{{ heading }}</p>
-
     <div class="activity__scroll">
       <div
         class="activity__grid"
         role="img"
-        :aria-label="heading !== '' ? heading : 'Календарь активности за год'"
+        aria-label="Календарь активности за год"
         @mouseover="onGridOver"
         @mouseleave="onGridLeave"
       >
@@ -163,11 +152,6 @@ const footerText = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-.activity__heading {
-  margin: 0;
-  font-weight: 700;
 }
 
 .activity__scroll {

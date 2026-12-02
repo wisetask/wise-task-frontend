@@ -4,6 +4,7 @@ import { useRouter } from "vue-router";
 import { fullName, roleTitle, userInitials, useUserStore } from "@/entities/user";
 import { ChangePasswordForm } from "@/features/change-password";
 import { DeleteAccountSection } from "@/features/delete-account";
+import { backdropsAllowed } from "@/shared/lib/backdrops";
 import { motionAllowed } from "@/shared/lib/motion";
 import { UiButton } from "@/shared/ui";
 import { useActivity } from "../model/useActivity";
@@ -16,6 +17,7 @@ const userStore = useUserStore();
 const router = useRouter();
 
 const user = computed(() => userStore.user);
+const backdrops = computed(() => backdropsAllowed());
 const activity = useActivity();
 const activityDays = activity.days;
 
@@ -69,7 +71,7 @@ function onDeleted() {
   <div class="profile-page">
     <!-- Один корневой элемент: AppLayout оборачивает страницы в <Transition>, а он анимирует
          только элемент. Комментарий внутри: снаружи Vue тоже посчитал бы его вторым корнем. -->
-    <ProfileBackdrop />
+    <ProfileBackdrop v-if="backdrops" />
     <main v-if="user !== null" class="profile">
       <!-- Широкий экран: слева «кто я» и всё про аккаунт, справа активность и настройки.
            Узкий: колонки исчезают (display: contents), карточки идут одна под другой по order. -->
@@ -95,7 +97,11 @@ function onDeleted() {
       </aside>
 
       <div class="profile__main">
-        <section class="profile__card profile__card--activity" aria-labelledby="profile-activity">
+        <section
+          v-if="activity.available"
+          class="profile__card profile__card--activity"
+          aria-labelledby="profile-activity"
+        >
           <header class="profile__card-head">
             <h2 id="profile-activity" class="profile__card-title">Активность</h2>
           </header>
