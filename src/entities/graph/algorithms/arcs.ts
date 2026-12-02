@@ -1,4 +1,4 @@
-import type { Edge, Graph } from "@/entities/graph";
+import type { Edge, Graph } from "../model/types";
 import { compareNames, nameOf } from "./trace";
 
 export interface Arc {
@@ -52,4 +52,11 @@ export function weightOf(graph: Graph, edge: Edge): number {
     return 1;
   }
   return edge.weight;
+}
+
+export function weightNote(graph: Graph): string {
+  if (hasWeights(graph)) {
+    return "";
+  }
+  return " Весов у рёбер нет — каждое ребро считаем за 1.";
 }

@@ -1,5 +1,5 @@
-import type { Graph } from "@/entities/graph";
-import { arcsFrom, hasNegativeWeight, weightOf } from "./arcs";
+import type { Graph } from "../model/types";
+import { arcsFrom, hasNegativeWeight, weightNote, weightOf } from "./arcs";
 import {
   createRecorder,
   failed,
@@ -114,7 +114,8 @@ export function runDijkstra(graph: Graph, startId: string): Trace {
   recorder.result = distancesSummary(graph, distance);
   snap(recorder, {
     line: 0,
-    note: "Расстояние до " + nameOf(graph, startId) + " — 0, до остальных пока ∞.",
+    note:
+      "Расстояние до " + nameOf(graph, startId) + " — 0, до остальных пока ∞." + weightNote(graph),
     current: startId,
   });
 

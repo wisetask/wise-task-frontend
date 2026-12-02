@@ -14,7 +14,6 @@ import { ALIGN_KINDS, ALIGN_TITLES, alignNeeds, alignVertices, type AlignKind } 
 import { colorClass } from "../lib/colors";
 import { vertexSummary } from "../lib/contextMenu";
 import { createEditSession } from "../lib/editSession";
-import { ALGORITHM_KINDS, ALGORITHM_TITLES, type AlgorithmKind } from "../lib/algorithms";
 import { graphFacts } from "../lib/graphFacts";
 import { describeEdge, describeGroup } from "../lib/labels";
 import {
@@ -54,7 +53,6 @@ const emit = defineEmits<{
   "update:showComponents": [value: boolean];
   arrange: [graph: Graph];
   help: [];
-  "run-algorithm": [kind: AlgorithmKind];
 }>();
 
 const editSession = createEditSession(() => emit("before-change", props.graph));
@@ -88,13 +86,6 @@ const selected = computed(() => {
   }
   return edge.value;
 });
-
-const ALGORITHM_NOTES: Record<AlgorithmKind, string> = {
-  bfs: "волной, по уровням",
-  dfs: "вглубь до упора и назад",
-  dijkstra: "кратчайшие пути по весам",
-  prim: "самый лёгкий остов",
-};
 
 const subtitle = computed(() => {
   if (vertex.value) {
@@ -145,13 +136,6 @@ const title = computed(() => {
   }
   return "Граф";
 });
-
-function algorithmHint(kind: AlgorithmKind): string {
-  if (kind === "prim" && props.graph.isDirected) {
-    return "Только для неориентированного графа";
-  }
-  return "";
-}
 
 const facts = computed(() => (props.analysis ? graphFacts(props.graph) : []));
 
@@ -304,29 +288,6 @@ function onDeleteClick() {
           </div>
         </div>
       </div>
-
-      <section v-if="analysis && vertex" class="graph-properties__section">
-        <h3 class="graph-properties__heading">Показать по шагам отсюда</h3>
-        <div class="graph-properties__algorithms">
-          <button
-            v-for="kind in ALGORITHM_KINDS"
-            :key="kind"
-            type="button"
-            class="graph-properties__algorithm"
-            :disabled="kind === 'prim' && graph.isDirected"
-            :title="algorithmHint(kind)"
-            @click="emit('run-algorithm', kind)"
-          >
-            <span class="graph-properties__algorithm-text">
-              <span class="graph-properties__algorithm-title">{{ ALGORITHM_TITLES[kind] }}</span>
-              <span class="graph-properties__algorithm-note">{{ ALGORITHM_NOTES[kind] }}</span>
-            </span>
-            <svg class="graph-properties__algorithm-play" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M9 6 L17 12 L9 18 Z" />
-            </svg>
-          </button>
-        </div>
-      </section>
 
       <button
         v-if="rules.canDelete"
@@ -761,74 +722,10 @@ function onDeleteClick() {
   cursor: not-allowed;
 }
 
-.graph-properties__algorithms {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.graph-properties__algorithm {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: none;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-out);
-}
-
-.graph-properties__algorithm:hover:not(:disabled) {
-  background: var(--color-surface-hover);
-}
-
-.graph-properties__algorithm:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.graph-properties__algorithm:focus-visible,
 .graph-properties__step:focus-visible,
 .graph-properties__delete:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
-}
-
-.graph-properties__algorithm-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-
-.graph-properties__algorithm-title {
-  font-size: var(--font-size-md);
-  font-weight: 600;
-}
-
-.graph-properties__algorithm-note {
-  color: var(--color-text-muted);
-  font-size: 12px;
-}
-
-.graph-properties__algorithm-play {
-  width: 16px;
-  height: 16px;
-  fill: var(--graph-active);
-  opacity: 0;
-  transform: translateX(-6px);
-  transition:
-    opacity var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
-
-.graph-properties__algorithm:hover:not(:disabled) .graph-properties__algorithm-play,
-.graph-properties__algorithm:focus-visible .graph-properties__algorithm-play {
-  opacity: 1;
-  transform: none;
 }
 
 .graph-properties__aligns {

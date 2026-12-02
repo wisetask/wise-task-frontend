@@ -1,5 +1,5 @@
 import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue";
-import { isRightAnswer, NONE_OPTION, type Choice, type TraceStep } from "../lib/trace";
+import { isRightAnswer, NONE_OPTION, type Choice, type TraceStep } from "@/entities/graph";
 
 export const RIGHT_PAUSE = 1400;
 export const WRONG_PAUSE = 2600;

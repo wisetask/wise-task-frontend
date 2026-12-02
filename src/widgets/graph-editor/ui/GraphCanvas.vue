@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
-import { findEdge, findVertex, type Graph, type GraphColor, type Vertex } from "@/entities/graph";
+import {
+  findEdge,
+  findVertex,
+  type Graph,
+  type GraphColor,
+  type TraceStep,
+  type Vertex,
+} from "@/entities/graph";
 import { motionAllowed } from "@/shared/lib/motion";
-import type { AlgorithmStep } from "../lib/algorithms";
 import { focusPoints } from "../lib/align";
 import { componentOf, emptyCanvasText, litParts, snapVertex } from "../lib/canvasLook";
 import {
@@ -56,7 +62,6 @@ const props = withDefaults(
     tool?: EditorTool;
     selection?: GraphSelection | null;
     readonly?: boolean;
-    locked?: boolean;
     panMode?: boolean;
     rules?: EditorRules;
     showDegrees?: boolean;
@@ -64,14 +69,13 @@ const props = withDefaults(
     mood?: CanvasMood;
     comet?: Comet | null;
     glowIds?: string[];
-    algorithmStep?: AlgorithmStep | null;
+    algorithmStep?: TraceStep | null;
     showComponents?: boolean;
   }>(),
   {
     tool: "select",
     selection: null,
     readonly: false,
-    locked: false,
     panMode: false,
     rules: () => allowEverything(),
     showDegrees: false,
@@ -92,7 +96,7 @@ const emit = defineEmits<{
 }>();
 
 const svgElement = ref<SVGSVGElement | null>(null);
-const viewOnly = computed(() => props.readonly || props.locked);
+const viewOnly = computed(() => props.readonly);
 const edgeSourceId = ref<string | null>(null);
 const hoveredVertexId = ref<string | null>(null);
 const snapTargetId = ref<string | null>(null);
@@ -1068,7 +1072,7 @@ watch(
     cancelEdge();
     closeMenu();
     cancelRename();
-    if (isReadonly && !props.locked) {
+    if (isReadonly) {
       fitView();
     }
   },
