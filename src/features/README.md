@@ -1,6 +1,6 @@
 # features
 
-Действия пользователя, которые что-то меняют: `graph-tools`, `graph-history`, `graph-normalize`, `auth-by-email`.
+Действия пользователя, которые что-то меняют: `graph-tools`, `graph-history`, `graph-normalize`, `auth-by-email`, `guided-tour` (обучение интерфейсу).
 
 Можно импортировать из `entities` и `shared`.
 

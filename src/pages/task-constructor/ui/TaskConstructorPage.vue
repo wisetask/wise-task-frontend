@@ -20,6 +20,7 @@ import {
   usePlugins,
   type Plugin,
 } from "@/features/task-conditions";
+import { CONSTRUCTOR_TOUR, GuidedTour, requestTour } from "@/features/guided-tour";
 import { categoryColor } from "@/shared/lib/categoryColor";
 import { backdropsAllowed } from "@/shared/lib/backdrops";
 import { motionAllowed } from "@/shared/lib/motion";
@@ -567,6 +568,9 @@ onBeforeUnmount(() => {
           {{ tab.title }}
         </button>
       </nav>
+      <UiButton size="sm" variant="ghost" class="constructor__help" @click="requestTour">
+        Как пользоваться
+      </UiButton>
       <div
         v-if="isClearing"
         class="constructor__actions"
@@ -1055,6 +1059,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
     </Transition>
+    <GuidedTour id="constructor" :steps="CONSTRUCTOR_TOUR" />
   </main>
 </template>
 
@@ -1128,6 +1133,14 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--space-2);
   margin-left: auto;
+}
+
+.constructor__help {
+  margin-left: auto;
+}
+
+.constructor__help + .constructor__actions {
+  margin-left: 0;
 }
 
 .constructor__confirm {

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { createEmptyGraph, setDirected, type Graph } from "@/entities/graph";
 import { useUserStore } from "@/entities/user";
+import { GuidedTour, TASK_TOUR } from "@/features/guided-tour";
 import { rememberRecentTask } from "@/shared/lib/recentTasks";
 import { UiButton, UiCheckbox } from "@/shared/ui";
 import { GraphEditor } from "@/widgets/graph-editor";
@@ -422,6 +423,7 @@ onBeforeUnmount(() => {
         <div v-if="checking" class="task-page__scan" aria-hidden="true" />
       </section>
     </div>
+    <GuidedTour v-if="view !== null" id="task" :steps="TASK_TOUR" :delay="1200" />
   </main>
 </template>
 

@@ -57,6 +57,14 @@ const graph = defineModel<Graph>("graph", { required: true });
 const tool = defineModel<EditorTool>("tool", { default: "vertex" });
 
 const selection = ref<GraphSelection | null>(null);
+
+const emit = defineEmits<{ pick: [kind: string] }>();
+
+watch(selection, (value) => {
+  if (value !== null) {
+    emit("pick", value.kind);
+  }
+});
 const panelOpen = ref(true);
 const helpOpen = ref(false);
 const showDegrees = ref(false);
@@ -771,7 +779,7 @@ defineExpose({
   bottom: var(--space-4);
   left: 50%;
   z-index: 5;
-  max-width: calc(100% - 420px);
+  max-width: max(calc(100% - 420px), 180px);
   transform: translateX(-50%);
 }
 
@@ -904,6 +912,12 @@ defineExpose({
   100% {
     opacity: 0;
     transform: rotate(var(--spark-angle)) translateX(26px) scale(0.2);
+  }
+}
+
+@media (max-width: 1100px) {
+  .graph-editor__stats {
+    bottom: calc(var(--space-4) + 52px);
   }
 }
 
