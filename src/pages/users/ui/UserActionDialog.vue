@@ -4,13 +4,25 @@ import { fullName, roleTitle } from "@/entities/user";
 import { UiButton } from "@/shared/ui";
 import type { UserAction } from "../lib/userActions";
 
-defineProps<{ action: UserAction; pending: boolean; failed: boolean; canConfirm: boolean }>();
+const props = defineProps<{
+  action: UserAction;
+  pending: boolean;
+  failed: boolean;
+  canConfirm: boolean;
+}>();
 const emit = defineEmits<{ cancel: []; confirm: [] }>();
 const dialog = ref<HTMLDialogElement | null>(null);
 const titleId = useId();
 const detailsId = useId();
 
 onMounted(() => dialog.value?.showModal());
+
+function cancel() {
+  if (!props.pending) {
+    dialog.value?.close();
+    emit("cancel");
+  }
+}
 </script>
 
 <template>
@@ -19,7 +31,7 @@ onMounted(() => dialog.value?.showModal());
     class="user-action"
     :aria-labelledby="titleId"
     :aria-describedby="detailsId"
-    @cancel.prevent="emit('cancel')"
+    @cancel.prevent="cancel"
   >
     <form class="user-action__content" @submit.prevent="emit('confirm')">
       <h2 :id="titleId">
@@ -41,7 +53,7 @@ onMounted(() => dialog.value?.showModal());
         Не удалось удалить аккаунт. Попробуйте ещё раз.
       </p>
       <div class="user-action__buttons">
-        <UiButton autofocus :disabled="pending" @click="emit('cancel')">Отмена</UiButton>
+        <UiButton autofocus :disabled="pending" @click="cancel">Отмена</UiButton>
         <UiButton
           type="submit"
           :variant="action.kind === 'delete' ? 'danger' : 'primary'"

@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 
+import { ApolloClient, ApolloLink, InMemoryCache, Observable } from "@apollo/client/core";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
+import { parse } from "graphql";
 import { createPinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
@@ -46,6 +48,10 @@ function response(page: number) {
       },
     },
   };
+}
+
+function emptyResponse(totalCount: number, totalPages: number) {
+  return { data: { getAllProfiles: { items: [], pagination: { totalCount, totalPages } } } };
 }
 
 async function openUsers(path = "/users", adminId = "admin") {
@@ -200,6 +206,120 @@ describe("UsersPage", () => {
     );
   });
 
+  it("replaces an out-of-range page with the last page and keeps all filters", async () => {
+    const lastPage = response(2);
+    lastPage.data.getAllProfiles.pagination = {
+      totalCount: 45,
+      totalPages: 3,
+      hasPrevious: true,
+      hasNext: false,
+    };
+    query.mockResolvedValueOnce(emptyResponse(45, 3)).mockResolvedValueOnce(lastPage);
+    const { router, wrapper } = await openUsers("/users?email=example.test&role=AUTHOR&page=99");
+    const replace = vi.spyOn(router, "replace");
+    await flushPromises();
+
+    expect(replace).toHaveBeenCalledOnce();
+    expect(router.currentRoute.value.query).toEqual({
+      email: "example.test",
+      role: ["AUTHOR"],
+      page: "3",
+    });
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(query.mock.calls.map(([options]) => options.variables.request.pagination.page)).toEqual([
+      98, 2,
+    ]);
+    expect(wrapper.text()).toContain("Страница 3 из 3");
+    expect(wrapper.text()).not.toContain("Никого не нашли");
+  });
+
+  it("keeps an empty search result without redirecting when there are no pages", async () => {
+    query.mockResolvedValueOnce(emptyResponse(0, 0));
+    const { router, wrapper } = await openUsers("/users?email=example.test&page=99");
+    await flushPromises();
+
+    expect(router.currentRoute.value.query.page).toBe("99");
+    expect(query).toHaveBeenCalledOnce();
+    expect(wrapper.text()).toContain("Никого не нашли");
+    expect(wrapper.find('nav[aria-label="Страницы пользователей"]').exists()).toBe(false);
+  });
+
+  it.each([
+    { action: "clear the field", page: 2 },
+    { action: "reset all filters", page: 1 },
+  ])("opens page $page when the user chooses to $action", async ({ action, page }) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let finishLoad!: () => void;
+    query
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishLoad = () => resolve(emptyResponse(21, 2));
+          }),
+      )
+      .mockResolvedValueOnce(response(page - 1));
+    const { router, wrapper } = await openUsers("/users?page=99");
+    const email = wrapper.get<HTMLInputElement>("input[inputmode=email]");
+
+    await email.setValue("draft@example.test");
+    finishLoad();
+    await flushPromises();
+    expect(router.currentRoute.value.query.page).toBe("99");
+    expect(wrapper.text()).not.toContain("Страница 99 из 2");
+    expect(wrapper.text()).not.toContain("Никого не нашли");
+    expect(query).toHaveBeenCalledOnce();
+
+    if (action === "clear the field") {
+      await email.setValue("");
+    } else {
+      await wrapper
+        .findAll("button")
+        .find((button) => button.text() === "Сбросить фильтры")!
+        .trigger("click");
+    }
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual(page === 1 ? {} : { page: "2" });
+    expect(wrapper.text()).toContain("Страница " + page + " из 2");
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a filter entered while an automatic page replacement is pending", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let finishLoad!: () => void;
+    query
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishLoad = () => resolve(emptyResponse(21, 2));
+          }),
+      )
+      .mockResolvedValueOnce(response(1))
+      .mockResolvedValueOnce(response(0));
+    const { router, wrapper } = await openUsers("/users?page=99");
+    let allowReplacement!: () => void;
+    router.beforeEach((to) => {
+      if (to.query.page === "2") {
+        return new Promise<void>((resolve) => {
+          allowReplacement = resolve;
+        });
+      }
+    });
+
+    finishLoad();
+    await flushPromises();
+    const email = wrapper.get<HTMLInputElement>("input[inputmode=email]");
+    await email.setValue("draft@example.test");
+    allowReplacement();
+    await flushPromises();
+    expect(router.currentRoute.value.query.page).toBe("2");
+    expect(email.element.value).toBe("draft@example.test");
+
+    await vi.advanceTimersByTimeAsync(300);
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({ email: "draft@example.test" });
+    expect(query).toHaveBeenCalledTimes(3);
+  });
+
   it("renders a single table row with complete long name and email values", async () => {
     const page = response(0);
     const profile = page.data.getAllProfiles.items[0];
@@ -270,6 +390,126 @@ describe("UsersPage", () => {
 });
 
 describe("administrative user actions", () => {
+  it("requests fresh data when returning to a list with a pre-deletion query still in flight", async () => {
+    let finishOldQuery!: () => void;
+    let removed = false;
+    const sentFilters: string[] = [];
+    const client = new ApolloClient({
+      cache: new InMemoryCache(),
+      link: new ApolloLink(
+        (operation) =>
+          new Observable((observer) => {
+            const email = operation.variables.request.filter.email;
+            sentFilters.push(email);
+            if (email === "example.test" && !removed) {
+              finishOldQuery = () => {
+                observer.next(response(0));
+                observer.complete();
+              };
+              return;
+            }
+            observer.next(removed ? emptyResponse(0, 0) : response(0));
+            observer.complete();
+          }),
+      ),
+    });
+    query.mockImplementation((options) =>
+      client.query({ ...options, query: parse(options.query) }),
+    );
+    mutate.mockImplementation(async () => {
+      removed = true;
+      return { data: { deleteProfile: "1" } };
+    });
+    const { router, wrapper } = await openUsers("/users?email=example.test");
+    await router.push("/users?email=student");
+    const dialog = await openDeletion(wrapper);
+    await dialog.get("form").trigger("submit");
+    await flushPromises();
+
+    router.back();
+    await flushPromises();
+    finishOldQuery();
+    await flushPromises();
+
+    expect(router.currentRoute.value.query.email).toBe("example.test");
+    expect(sentFilters).toEqual(["example.test", "student", "student", "example.test"]);
+    expect(mutate).toHaveBeenCalledOnce();
+    expect(wrapper.text()).toContain("Никого не нашли");
+    expect(wrapper.text()).not.toContain("student@example.test");
+  });
+
+  it("preserves the pending filter and its debounce when a post-deletion refresh empties the page", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let finishRefresh!: () => void;
+    query
+      .mockResolvedValueOnce(response(1))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishRefresh = () => resolve(emptyResponse(20, 1));
+          }),
+      )
+      .mockResolvedValueOnce(response(0));
+    mutate.mockResolvedValueOnce({ data: { deleteProfile: "1" } });
+    const { router, wrapper } = await openUsers("/users?role=USER&page=2");
+    const dialog = await openDeletion(wrapper);
+    await dialog.get("form").trigger("submit");
+    await flushPromises();
+
+    const email = wrapper.get<HTMLInputElement>("input[inputmode=email]");
+    await email.setValue("new@example.test");
+    await vi.advanceTimersByTimeAsync(100);
+    finishRefresh();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(199);
+    expect(email.element.value).toBe("new@example.test");
+    expect(router.currentRoute.value.query.page).toBe("2");
+    expect(query).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(1);
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({
+      email: "new@example.test",
+      role: ["USER"],
+    });
+    expect(query).toHaveBeenCalledTimes(3);
+    expect(query).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        variables: {
+          request: {
+            pagination: { page: 0, pageSize: 20 },
+            filter: { email: "new@example.test", profileRole: ["USER"] },
+          },
+        },
+      }),
+    );
+  });
+
+  it.each(["button", "cancel"])(
+    "closes the native dialog before unmounting on %s",
+    async (event) => {
+      query.mockResolvedValueOnce(response(0));
+      const { wrapper } = await openUsers();
+      const dialog = await openDeletion(wrapper);
+      const close = dialog.element.close.bind(dialog.element);
+      const closeSpy = vi.spyOn(dialog.element, "close").mockImplementation(() => {
+        expect(dialog.element.isConnected).toBe(true);
+        expect(dialog.element.open).toBe(true);
+        close();
+      });
+
+      if (event === "button") {
+        await dialog.get("button[autofocus]").trigger("click");
+      } else {
+        await dialog.trigger("cancel");
+      }
+
+      expect(closeSpy).toHaveBeenCalledOnce();
+      expect(wrapper.find("dialog").exists()).toBe(false);
+      expect(mutate).not.toHaveBeenCalled();
+    },
+  );
+
   it("confirms the identity, blocks duplicate mutations and refreshes the same slice", async () => {
     const refreshed = response(1);
     refreshed.data.getAllProfiles.items[0].id = "2";
@@ -300,6 +540,10 @@ describe("administrative user actions", () => {
       }),
     );
     expect(dialog.get('button[type="submit"]').attributes("disabled")).toBeDefined();
+    const close = vi.spyOn(dialog.element, "close");
+    await dialog.trigger("cancel");
+    expect(close).not.toHaveBeenCalled();
+    expect(dialog.element.open).toBe(true);
 
     succeed();
     await flushPromises();

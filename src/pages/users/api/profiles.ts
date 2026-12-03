@@ -25,12 +25,7 @@ const GetAllProfilesQuery = graphql(`
   }
 `);
 
-export async function getUsersPage(
-  page: number,
-  pageSize: number,
-  filters: UsersFilters,
-  queryDeduplication: boolean,
-) {
+export async function getUsersPage(page: number, pageSize: number, filters: UsersFilters) {
   const pagination = { page, pageSize };
   const filter: ReturnType<typeof nonEmptyTextFilters> & { profileRole?: UsersFilters["roles"] } =
     nonEmptyTextFilters(filters);
@@ -43,7 +38,7 @@ export async function getUsersPage(
     query: GetAllProfilesQuery,
     variables: { request },
     fetchPolicy: "no-cache",
-    context: { queryDeduplication },
+    context: { queryDeduplication: false },
   });
   return data.getAllProfiles;
 }

@@ -29,7 +29,7 @@ describe("users GraphQL operations", () => {
   it("requests only the profile and pagination fields needed by the list", async () => {
     query.mockResolvedValueOnce({ data: { getAllProfiles: { items: [], pagination: null } } });
 
-    await getUsersPage(0, 20, usersFromQuery({}).filters, true);
+    await getUsersPage(0, 20, usersFromQuery({}).filters);
 
     expect(query).toHaveBeenCalledOnce();
     expect(fieldsIn(query.mock.calls[0][0].query)).toEqual([

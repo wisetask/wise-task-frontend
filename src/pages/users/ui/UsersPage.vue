@@ -35,7 +35,9 @@ const deleting = ref(false);
 const deleteFailed = ref(false);
 const deleted = ref(false);
 let textTimer: ReturnType<typeof setTimeout> | undefined;
-let deletionRefresh: { key: string; moveBackIfEmpty: boolean } | null = null;
+let deletionRefreshKey: string | null = null;
+let pageCorrection: { key: string; page: number } | null = null;
+let pageReplacement: { fullPath: string } | null = null;
 let active = true;
 
 const filtersChanged = computed(
@@ -50,6 +52,10 @@ const canReset = computed(
 const canConfirm = computed(
   () => action.value?.kind === "delete" && canManageUser(userStore.user, action.value.user.id),
 );
+const pageOutOfRange = computed(() => {
+  const totalPages = pagination.value?.totalPages ?? 0;
+  return totalPages > 0 && applied.value.page > totalPages;
+});
 
 function cancelTextTimer() {
   clearTimeout(textTimer);
@@ -57,6 +63,7 @@ function cancelTextTimer() {
 }
 
 function navigate(page: number, filters: FilterValues = applied.value.filters) {
+  pageCorrection = null;
   void router.push({ query: queryFromUsers({ filters, page }) });
 }
 
@@ -108,27 +115,51 @@ function closeAction() {
   }
 }
 
-async function loadAppliedPage() {
-  const state = applied.value;
-  const key = appliedQueryKey.value;
-  if (deletionRefresh?.key !== key) {
-    deletionRefresh = null;
-  }
-  const refresh = deletionRefresh;
-  const result = await loadPage(state, { queryDeduplication: refresh === null });
+async function applyPageCorrection() {
   if (
-    result === undefined ||
-    refresh === null ||
-    deletionRefresh !== refresh ||
-    appliedQueryKey.value !== key
+    pageCorrection === null ||
+    pageCorrection.key !== appliedQueryKey.value ||
+    filtersChanged.value
   ) {
     return;
   }
-  deletionRefresh = null;
-  if (refresh.moveBackIfEmpty && state.page > 1 && (result.items?.length ?? 0) === 0) {
-    const query = queryFromUsers({ filters: state.filters, page: state.page - 1 });
-    deletionRefresh = { key: JSON.stringify(query), moveBackIfEmpty: false };
+  const query = queryFromUsers({ filters: applied.value.filters, page: pageCorrection.page });
+  pageCorrection = null;
+  const replacement = router.resolve({ query });
+  pageReplacement = replacement;
+  try {
     await router.replace({ query });
+  } finally {
+    if (pageReplacement === replacement) {
+      pageReplacement = null;
+    }
+  }
+}
+
+async function loadAppliedPage() {
+  const state = applied.value;
+  const key = appliedQueryKey.value;
+  const refreshAfterDeletion = deletionRefreshKey === key;
+  if (!refreshAfterDeletion) {
+    deletionRefreshKey = null;
+  }
+  pageCorrection = null;
+  const result = await loadPage(state);
+  if (result === undefined || appliedQueryKey.value !== key) {
+    return;
+  }
+  deletionRefreshKey = null;
+
+  const totalPages = result.pagination?.totalPages ?? 0;
+  let page = state.page;
+  if (totalPages > 0 && page > totalPages) {
+    page = totalPages;
+  } else if (refreshAfterDeletion && page > 1 && !result.items?.length) {
+    page -= 1;
+  }
+  if (page !== state.page) {
+    pageCorrection = { key, page };
+    await applyPageCorrection();
   }
 }
 
@@ -153,18 +184,22 @@ async function confirmAction() {
   }
   action.value = null;
   deleted.value = true;
-  deletionRefresh = { key: appliedQueryKey.value, moveBackIfEmpty: true };
+  deletionRefreshKey = appliedQueryKey.value;
   await loadAppliedPage();
 }
 
 watch(
   () => route.fullPath,
-  () => {
+  (fullPath) => {
+    if (fullPath === pageReplacement?.fullPath && filtersChanged.value) {
+      return;
+    }
     cancelTextTimer();
     draft.value = applied.value.filters;
   },
 );
 watch(appliedQueryKey, loadAppliedPage, { immediate: true });
+watch(filtersChanged, applyPageCorrection);
 onScopeDispose(() => {
   active = false;
   cancelTextTimer();
@@ -182,7 +217,12 @@ onScopeDispose(() => {
       @reset="resetFilters"
     />
 
-    <div v-if="loading" role="status" aria-label="Загружаем пользователей" class="users__list">
+    <div
+      v-if="loading || (!error && pageOutOfRange)"
+      role="status"
+      aria-label="Загружаем пользователей"
+      class="users__list"
+    >
       <div v-for="row in 6" :key="row" class="users__skeleton" aria-hidden="true">
         <span class="users__skeleton-avatar" />
         <span class="users__skeleton-text" />
@@ -221,7 +261,7 @@ onScopeDispose(() => {
       </tbody>
     </table>
 
-    <div v-if="!loading && !error && pagination" class="users__footer">
+    <div v-if="!loading && !error && !pageOutOfRange && pagination" class="users__footer">
       <p v-if="pagination.totalCount !== null" role="status">Найдено {{ pagination.totalCount }}</p>
       <nav
         v-if="pagination.totalPages !== 0"

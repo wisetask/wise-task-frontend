@@ -17,18 +17,13 @@ export function useUsersList() {
     lastRequest += 1;
   });
 
-  async function loadPage(query: UsersQuery = requestedQuery, { queryDeduplication = true } = {}) {
+  async function loadPage(query: UsersQuery = requestedQuery) {
     requestedQuery = query;
     const request = ++lastRequest;
     loading.value = true;
     error.value = false;
     try {
-      const response = await getUsersPage(
-        query.page - 1,
-        PAGE_SIZE,
-        query.filters,
-        queryDeduplication,
-      );
+      const response = await getUsersPage(query.page - 1, PAGE_SIZE, query.filters);
       if (request === lastRequest) {
         result.value = response;
         return response;
