@@ -5,7 +5,8 @@ import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { parse } from "graphql";
 import { createPinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createMemoryHistory, createRouter } from "vue-router";
+import { createMemoryHistory, createRouter, RouterView } from "vue-router";
+import type { Component } from "vue";
 import { useUserStore } from "@/entities/user";
 import UserRow from "./UserRow.vue";
 import UsersPage from "./UsersPage.vue";
@@ -70,7 +71,7 @@ async function openUsers(path = "/users", adminId = "admin") {
     routes: [{ path: "/users", component: UsersPage }],
   });
   await router.push(path);
-  const wrapper = mount(UsersPage, {
+  const wrapper = mount(RouterView, {
     attachTo: document.body,
     global: { plugins: [pinia, router] },
   });
@@ -233,6 +234,89 @@ describe("UsersPage", () => {
     expect(wrapper.text()).not.toContain("Никого не нашли");
   });
 
+  it("does not interrupt navigation while the destination component is loading", async () => {
+    let finishUsers!: () => void;
+    query.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishUsers = () => resolve(emptyResponse(21, 2));
+        }),
+    );
+    const { router } = await openUsers("/users?page=99");
+    let finishTasks!: () => void;
+    router.addRoute({
+      path: "/tasks",
+      component: () =>
+        new Promise<Component>((resolve) => {
+          finishTasks = () => resolve({ render: () => null });
+        }),
+    });
+
+    const transition = router.push("/tasks");
+    await flushPromises();
+    finishUsers();
+    await flushPromises();
+    finishTasks();
+    await transition;
+
+    expect(router.currentRoute.value.fullPath).toBe("/tasks");
+    expect(query).toHaveBeenCalledOnce();
+  });
+
+  it.each(["before", "after"] as const)(
+    "applies the page correction when navigation starts %s the correction and is aborted",
+    async (when) => {
+      let finishUsers!: () => void;
+      query
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              finishUsers = () => resolve(emptyResponse(21, 2));
+            }),
+        )
+        .mockResolvedValueOnce(response(1));
+      const { router, wrapper } = await openUsers("/users?email=example.test&page=99");
+      router.addRoute({ path: "/tasks", component: { render: () => null } });
+      let abortTransition!: () => void;
+      let allowFirstCorrection: (() => void) | undefined;
+      router.beforeEach((to) => {
+        if (to.path === "/tasks") {
+          return new Promise<false>((resolve) => {
+            abortTransition = () => resolve(false);
+          });
+        }
+        if (when === "after" && to.query.page === "2" && allowFirstCorrection === undefined) {
+          return new Promise<void>((resolve) => {
+            allowFirstCorrection = resolve;
+          });
+        }
+      });
+
+      if (when === "after") {
+        finishUsers();
+        await flushPromises();
+        expect(allowFirstCorrection).toBeDefined();
+      }
+      const transition = router.push("/tasks");
+      await flushPromises();
+      if (when === "before") {
+        finishUsers();
+      } else {
+        allowFirstCorrection?.();
+      }
+      await flushPromises();
+      const pageDuringTransition = router.currentRoute.value.query.page;
+      abortTransition();
+      await transition;
+      await flushPromises();
+
+      expect(pageDuringTransition).toBe("99");
+      expect(router.currentRoute.value.query).toEqual({ email: "example.test", page: "2" });
+      expect(wrapper.text()).toContain("Страница 2 из 2");
+      expect(query).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it("keeps an empty search result without redirecting when there are no pages", async () => {
     query.mockResolvedValueOnce(emptyResponse(0, 0));
     const { router, wrapper } = await openUsers("/users?email=example.test&page=99");
@@ -362,6 +446,49 @@ describe("UsersPage", () => {
     expect(query).toHaveBeenCalledTimes(2);
   });
 
+  it("reuses a pending request when returning to the same filters without deleting", async () => {
+    const sentFilters: string[] = [];
+    const finishQueries: { email: string; finish: () => void }[] = [];
+    const client = new ApolloClient({
+      cache: new InMemoryCache(),
+      link: new ApolloLink(
+        (operation) =>
+          new Observable((observer) => {
+            const email = operation.variables.request.filter.email;
+            sentFilters.push(email);
+            const finish = () => {
+              const page = response(0);
+              page.data.getAllProfiles.items[0].email = email;
+              observer.next(page);
+              observer.complete();
+            };
+            finishQueries.push({ email, finish });
+          }),
+      ),
+    });
+    query.mockImplementation((options) =>
+      client.query({ ...options, query: parse(options.query) }),
+    );
+    const { router, wrapper } = await openUsers("/users?email=a@example.test");
+    await router.push("/users?email=b@example.test");
+    router.back();
+    await flushPromises();
+
+    finishQueries
+      .filter(({ email }) => email === "a@example.test")
+      .forEach(({ finish }) => finish());
+    await flushPromises();
+    expect(wrapper.text()).toContain("a@example.test");
+
+    finishQueries
+      .filter(({ email }) => email === "b@example.test")
+      .forEach(({ finish }) => finish());
+    await flushPromises();
+    expect(sentFilters).toEqual(["a@example.test", "b@example.test"]);
+    expect(wrapper.text()).toContain("a@example.test");
+    expect(wrapper.text()).not.toContain("b@example.test");
+  });
+
   it("shows loading, failure, retry and an empty result", async () => {
     query.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({
       data: {
@@ -428,6 +555,7 @@ describe("administrative user actions", () => {
 
     router.back();
     await flushPromises();
+    expect(wrapper.text()).toContain("Никого не нашли");
     finishOldQuery();
     await flushPromises();
 
@@ -507,6 +635,66 @@ describe("administrative user actions", () => {
       expect(closeSpy).toHaveBeenCalledOnce();
       expect(wrapper.find("dialog").exists()).toBe(false);
       expect(mutate).not.toHaveBeenCalled();
+    },
+  );
+
+  it("closes the native dialog before unmounting and focuses the heading after deletion", async () => {
+    query.mockResolvedValueOnce(response(0)).mockResolvedValueOnce(emptyResponse(0, 0));
+    mutate.mockResolvedValueOnce({ data: { deleteProfile: "1" } });
+    const { wrapper } = await openUsers();
+    const dialog = await openDeletion(wrapper);
+    const close = dialog.element.close.bind(dialog.element);
+    const closeSpy = vi.spyOn(dialog.element, "close").mockImplementation(() => {
+      expect(dialog.element.isConnected).toBe(true);
+      expect(dialog.element.open).toBe(true);
+      close();
+    });
+
+    await dialog.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(closeSpy).toHaveBeenCalledOnce();
+    expect(wrapper.find("dialog").exists()).toBe(false);
+    expect(document.activeElement).toBe(wrapper.get("h1").element);
+  });
+
+  it.each([true, false])(
+    "focuses after a pending navigation only if the transition is aborted (%s)",
+    async (abort) => {
+      query.mockResolvedValueOnce(response(0)).mockResolvedValueOnce(emptyResponse(0, 0));
+      let finishDeletion!: () => void;
+      mutate.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishDeletion = () => resolve({ data: { deleteProfile: "1" } });
+          }),
+      );
+      const { router, wrapper } = await openUsers();
+      let finishTasks!: () => void;
+      router.addRoute({
+        path: "/tasks",
+        component: () =>
+          new Promise<Component>((resolve) => {
+            finishTasks = () => resolve({ render: () => null });
+          }),
+      });
+      if (abort) {
+        router.beforeResolve((to) => to.path !== "/tasks");
+      }
+      const dialog = await openDeletion(wrapper);
+      const headingFocus = vi.spyOn(wrapper.get<HTMLHeadingElement>("h1").element, "focus");
+      await dialog.get("form").trigger("submit");
+      const transition = router.push("/tasks");
+      await flushPromises();
+      finishDeletion();
+      await flushPromises();
+      expect(headingFocus).not.toHaveBeenCalled();
+      finishTasks();
+      await transition;
+      await flushPromises();
+
+      expect(router.currentRoute.value.path).toBe(abort ? "/users" : "/tasks");
+      expect(headingFocus).toHaveBeenCalledTimes(abort ? 1 : 0);
     },
   );
 

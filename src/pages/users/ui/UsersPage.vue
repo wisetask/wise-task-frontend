@@ -1,6 +1,13 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { computed, nextTick, onScopeDispose, ref, shallowRef, watch } from "vue";
+import {
+  isNavigationFailure,
+  NavigationFailureType,
+  onBeforeRouteLeave,
+  useRoute,
+  useRouter,
+  type RouteLocationNormalized,
+} from "vue-router";
 import { useUserStore } from "@/entities/user";
 import type { Role } from "@/shared/api";
 import { UiButton, UiCard, UiEmptyState } from "@/shared/ui";
@@ -26,7 +33,7 @@ const TEXT_DELAY = 300;
 const route = useRoute();
 const router = useRouter();
 const userStore = useUserStore();
-const { users, pagination, loading, error, loadPage } = useUsersList();
+const { users, pagination, loading, error, loadPage, invalidatePendingPages } = useUsersList();
 const applied = computed(() => usersFromQuery(route.query));
 const appliedQueryKey = computed(() => JSON.stringify(queryFromUsers(applied.value)));
 const draft = ref(applied.value.filters);
@@ -34,10 +41,13 @@ const action = shallowRef<UserAction | null>(null);
 const deleting = ref(false);
 const deleteFailed = ref(false);
 const deleted = ref(false);
+const heading = ref<HTMLHeadingElement | null>(null);
 let textTimer: ReturnType<typeof setTimeout> | undefined;
 let deletionRefreshKey: string | null = null;
 let pageCorrection: { key: string; page: number } | null = null;
-let pageReplacement: { fullPath: string } | null = null;
+let pageReplacement: { fullPath: string; interruptedByLeave: boolean } | null = null;
+let leavingTo: RouteLocationNormalized | null = null;
+let deletionFocusPending = false;
 let active = true;
 
 const filtersChanged = computed(
@@ -115,24 +125,57 @@ function closeAction() {
   }
 }
 
+function restoreDeletionFocus() {
+  if (deletionFocusPending && active && leavingTo === null) {
+    deletionFocusPending = false;
+    heading.value?.focus();
+  }
+}
+
 async function applyPageCorrection() {
+  const correction = pageCorrection;
   if (
-    pageCorrection === null ||
-    pageCorrection.key !== appliedQueryKey.value ||
+    !active ||
+    leavingTo !== null ||
+    pageReplacement !== null ||
+    correction === null ||
+    correction.key !== appliedQueryKey.value ||
     filtersChanged.value
   ) {
     return;
   }
-  const query = queryFromUsers({ filters: applied.value.filters, page: pageCorrection.page });
-  pageCorrection = null;
-  const replacement = router.resolve({ query });
+  const query = queryFromUsers({ filters: applied.value.filters, page: correction.page });
+  const replacement = { fullPath: router.resolve({ query }).fullPath, interruptedByLeave: false };
   pageReplacement = replacement;
+  let retryAfterLeave = false;
   try {
-    await router.replace({ query });
+    const failure = await router.replace({ query });
+    retryAfterLeave =
+      replacement.interruptedByLeave &&
+      isNavigationFailure(failure, NavigationFailureType.cancelled);
   } finally {
-    if (pageReplacement === replacement) {
-      pageReplacement = null;
+    pageReplacement = null;
+    if (!retryAfterLeave && pageCorrection === correction) {
+      pageCorrection = null;
     }
+  }
+  if (retryAfterLeave) {
+    await applyPageCorrection();
+  }
+}
+
+function resumeAfterNavigation(to: RouteLocationNormalized, from: RouteLocationNormalized) {
+  const usersRoute = from.matched.at(-1);
+  if (
+    leavingTo !== null &&
+    (to === leavingTo || to.matched.at(-1) === usersRoute) &&
+    router.currentRoute.value.matched.at(-1) === usersRoute
+  ) {
+    leavingTo = null;
+    void nextTick(() => {
+      restoreDeletionFocus();
+      return applyPageCorrection();
+    });
   }
 }
 
@@ -185,8 +228,24 @@ async function confirmAction() {
   action.value = null;
   deleted.value = true;
   deletionRefreshKey = appliedQueryKey.value;
+  invalidatePendingPages();
+  deletionFocusPending = true;
+  void nextTick(restoreDeletionFocus);
   await loadAppliedPage();
 }
+
+onBeforeRouteLeave((to) => {
+  leavingTo = to;
+  if (pageReplacement !== null) {
+    pageReplacement.interruptedByLeave = true;
+  }
+});
+const stopAfterNavigation = router.afterEach((to, from, failure) => {
+  if (!isNavigationFailure(failure, NavigationFailureType.cancelled)) {
+    resumeAfterNavigation(to, from);
+  }
+});
+const stopNavigationErrors = router.onError((_, to, from) => resumeAfterNavigation(to, from));
 
 watch(
   () => route.fullPath,
@@ -203,12 +262,14 @@ watch(filtersChanged, applyPageCorrection);
 onScopeDispose(() => {
   active = false;
   cancelTextTimer();
+  stopAfterNavigation();
+  stopNavigationErrors();
 });
 </script>
 
 <template>
   <section class="users">
-    <h1>Пользователи</h1>
+    <h1 ref="heading" tabindex="-1">Пользователи</h1>
     <UsersFilters
       :filters="draft"
       :can-reset="canReset"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, useId } from "vue";
+import { onBeforeUnmount, onMounted, ref, useId } from "vue";
 import { fullName, roleTitle } from "@/entities/user";
 import { UiButton } from "@/shared/ui";
 import type { UserAction } from "../lib/userActions";
@@ -16,10 +16,17 @@ const titleId = useId();
 const detailsId = useId();
 
 onMounted(() => dialog.value?.showModal());
+onBeforeUnmount(close);
+
+function close() {
+  if (dialog.value?.open) {
+    dialog.value.close();
+  }
+}
 
 function cancel() {
   if (!props.pending) {
-    dialog.value?.close();
+    close();
     emit("cancel");
   }
 }
