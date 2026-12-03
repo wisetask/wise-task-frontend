@@ -1,5 +1,5 @@
-import { DeleteProfileMutation } from "@/entities/user";
-import { apolloClient, graphql } from "@/shared/api";
+import { DeleteProfileMutation, GetProfileQuery, UpdateProfileMutation } from "@/entities/user";
+import { apolloClient, graphql, type Role } from "@/shared/api";
 import { nonEmptyTextFilters, type UsersFilters } from "../lib/usersQuery";
 
 const GetAllProfilesQuery = graphql(`
@@ -50,5 +50,39 @@ export async function deleteUserProfile(id: string) {
   });
   if (!data?.deleteProfile) {
     throw new Error("Missing deleteProfile result");
+  }
+}
+
+export async function changeUserRole(id: string, role: Role) {
+  const { data } = await apolloClient.query({
+    query: GetProfileQuery,
+    variables: { id },
+    fetchPolicy: "no-cache",
+    context: { queryDeduplication: false },
+  });
+  const profile = data?.getProfile;
+  if (!profile) {
+    throw new Error("Missing getProfile result");
+  }
+  if (profile.profileRole === role) {
+    return;
+  }
+
+  const result = await apolloClient.mutate({
+    mutation: UpdateProfileMutation,
+    variables: {
+      profile: {
+        id,
+        email: profile.email,
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        patronymic: profile.patronymic,
+        profileRole: role,
+        profilePassword: "",
+      },
+    },
+  });
+  if (result.data?.updateProfile?.id !== id) {
+    throw new Error("Missing updateProfile result for the target profile");
   }
 }

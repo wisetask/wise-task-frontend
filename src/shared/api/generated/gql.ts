@@ -15,7 +15,9 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  */
 type Documents = {
     "\n  mutation DeleteProfile($id: ID!) {\n    deleteProfile(id: $id)\n  }\n": typeof types.DeleteProfileDocument,
+    "\n  query GetProfile($id: ID!) {\n    getProfile(id: $id) {\n      email\n      firstName\n      lastName\n      patronymic\n      profileRole\n    }\n  }\n": typeof types.GetProfileDocument,
     "\n  query MyProfile {\n    getMyProfile {\n      id\n      email\n      firstName\n      lastName\n      patronymic\n      profileRole\n    }\n  }\n": typeof types.MyProfileDocument,
+    "\n  mutation UpdateProfile($profile: ProfileInput!) {\n    updateProfile(profile: $profile) {\n      id\n    }\n  }\n": typeof types.UpdateProfileDocument,
     "\n  mutation SignIn($request: SignInRequest!) {\n    signIn(signInRequest: $request) {\n      accessToken\n      refreshToken\n    }\n  }\n": typeof types.SignInDocument,
     "\n  mutation SendResetLink($email: String!) {\n    sendResetPasswordEmail(email: $email)\n  }\n": typeof types.SendResetLinkDocument,
     "\n  mutation ResetPassword($request: ResetPasswordRequest!) {\n    resetPassword(resetPasswordRequest: $request) {\n      accessToken\n      refreshToken\n    }\n  }\n": typeof types.ResetPasswordDocument,
@@ -45,7 +47,9 @@ type Documents = {
 };
 const documents: Documents = {
     "\n  mutation DeleteProfile($id: ID!) {\n    deleteProfile(id: $id)\n  }\n": types.DeleteProfileDocument,
+    "\n  query GetProfile($id: ID!) {\n    getProfile(id: $id) {\n      email\n      firstName\n      lastName\n      patronymic\n      profileRole\n    }\n  }\n": types.GetProfileDocument,
     "\n  query MyProfile {\n    getMyProfile {\n      id\n      email\n      firstName\n      lastName\n      patronymic\n      profileRole\n    }\n  }\n": types.MyProfileDocument,
+    "\n  mutation UpdateProfile($profile: ProfileInput!) {\n    updateProfile(profile: $profile) {\n      id\n    }\n  }\n": types.UpdateProfileDocument,
     "\n  mutation SignIn($request: SignInRequest!) {\n    signIn(signInRequest: $request) {\n      accessToken\n      refreshToken\n    }\n  }\n": types.SignInDocument,
     "\n  mutation SendResetLink($email: String!) {\n    sendResetPasswordEmail(email: $email)\n  }\n": types.SendResetLinkDocument,
     "\n  mutation ResetPassword($request: ResetPasswordRequest!) {\n    resetPassword(resetPasswordRequest: $request) {\n      accessToken\n      refreshToken\n    }\n  }\n": types.ResetPasswordDocument,
@@ -95,7 +99,15 @@ export function graphql(source: "\n  mutation DeleteProfile($id: ID!) {\n    del
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  query GetProfile($id: ID!) {\n    getProfile(id: $id) {\n      email\n      firstName\n      lastName\n      patronymic\n      profileRole\n    }\n  }\n"): (typeof documents)["\n  query GetProfile($id: ID!) {\n    getProfile(id: $id) {\n      email\n      firstName\n      lastName\n      patronymic\n      profileRole\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  query MyProfile {\n    getMyProfile {\n      id\n      email\n      firstName\n      lastName\n      patronymic\n      profileRole\n    }\n  }\n"): (typeof documents)["\n  query MyProfile {\n    getMyProfile {\n      id\n      email\n      firstName\n      lastName\n      patronymic\n      profileRole\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateProfile($profile: ProfileInput!) {\n    updateProfile(profile: $profile) {\n      id\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateProfile($profile: ProfileInput!) {\n    updateProfile(profile: $profile) {\n      id\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -52,12 +52,16 @@ function cancel() {
           <span>{{ action.user.email }}</span>
         </p>
         <p v-if="action.kind === 'delete'">
-          Связанные решения могут быть удалены. Отменить удаление аккаунта нельзя.
+          Решения пользователя сохранятся. Отменить удаление аккаунта нельзя
         </p>
         <p v-else>Назначить роль «{{ roleTitle(action.role) }}» этому пользователю?</p>
       </div>
       <p v-if="failed" class="user-action__error" role="alert">
-        Не удалось удалить аккаунт. Попробуйте ещё раз.
+        {{
+          action.kind === "delete"
+            ? "Не удалось удалить аккаунт. Попробуйте ещё раз."
+            : "Не удалось изменить роль. Попробуйте ещё раз."
+        }}
       </p>
       <div class="user-action__buttons">
         <UiButton autofocus :disabled="pending" @click="cancel">Отмена</UiButton>

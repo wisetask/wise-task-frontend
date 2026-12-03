@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter, RouterView } from "vue-router";
 import type { Component } from "vue";
 import { useUserStore } from "@/entities/user";
+import type { Role } from "@/shared/api";
 import UserRow from "./UserRow.vue";
 import UsersPage from "./UsersPage.vue";
 
@@ -26,7 +27,7 @@ afterEach(() => {
   mutate.mockReset();
 });
 
-function response(page: number) {
+function response(page: number, role: Role = "USER") {
   return {
     data: {
       getAllProfiles: {
@@ -37,7 +38,7 @@ function response(page: number) {
             firstName: "Иван",
             patronymic: "Иванович",
             email: "student@example.test",
-            profileRole: "USER",
+            profileRole: role,
           },
         ],
         pagination: {
@@ -49,6 +50,10 @@ function response(page: number) {
       },
     },
   };
+}
+
+function currentProfile() {
+  return { data: { getProfile: response(0).data.getAllProfiles.items[0] } };
 }
 
 function emptyResponse(totalCount: number, totalPages: number) {
@@ -82,6 +87,12 @@ async function openDeletion(wrapper: Awaited<ReturnType<typeof openUsers>>["wrap
   await flushPromises();
   await wrapper.get('button[aria-haspopup="menu"]').trigger("click");
   await wrapper.get('[role="menuitem"]').trigger("click");
+  return wrapper.get("dialog");
+}
+
+async function openRoleChange(wrapper: Awaited<ReturnType<typeof openUsers>>["wrapper"]) {
+  await flushPromises();
+  await wrapper.get("select").setValue("AUTHOR");
   return wrapper.get("dialog");
 }
 describe("UsersPage", () => {
@@ -714,6 +725,9 @@ describe("administrative user actions", () => {
     const firstDialog = await openDeletion(wrapper);
     expect(firstDialog.text()).toContain("Петров Иван Иванович");
     expect(firstDialog.text()).toContain("student@example.test");
+    expect(firstDialog.text()).toContain(
+      "Решения пользователя сохранятся. Отменить удаление аккаунта нельзя",
+    );
     await firstDialog.get("button[autofocus]").trigger("click");
     expect(wrapper.find("dialog").exists()).toBe(false);
     expect(mutate).not.toHaveBeenCalled();
@@ -829,19 +843,322 @@ describe("administrative user actions", () => {
     expect(mutate).not.toHaveBeenCalled();
   });
 
-  it("keeps role selection disabled and prepares a confirmation without a mutation", async () => {
-    query.mockResolvedValue(response(0));
+  it("keeps the existing role and does not send requests after cancellation", async () => {
+    query.mockResolvedValueOnce(response(0));
+    const { wrapper } = await openUsers();
+    const dialog = await openRoleChange(wrapper);
+    expect(wrapper.get("select").attributes("disabled")).toBeUndefined();
+    expect(wrapper.text()).not.toContain("Скоро");
+    expect(dialog.text()).toContain("Назначить роль «Автор»");
+    expect(dialog.get('button[type="submit"]').attributes("disabled")).toBeUndefined();
+
+    await dialog.get("button[autofocus]").trigger("click");
+
+    expect(dialog.element.open).toBe(false);
+    expect(wrapper.find("dialog").exists()).toBe(false);
+    expect(wrapper.get("select").element.value).toBe("USER");
+    expect(query).toHaveBeenCalledOnce();
+    expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it("does not ask for confirmation or send requests for the current role", async () => {
+    query.mockResolvedValueOnce(response(0));
     const { wrapper } = await openUsers();
     await flushPromises();
-    expect(wrapper.get("select").attributes("disabled")).toBeDefined();
-    expect(wrapper.text()).toContain("Скоро");
 
-    wrapper.getComponent(UserRow).vm.$emit("roleChange", "AUTHOR");
-    await flushPromises();
-    const dialog = wrapper.get("dialog");
-    expect(dialog.text()).toContain("Назначить роль «Автор»");
-    expect(dialog.get('button[type="submit"]').attributes("disabled")).toBeDefined();
-    await dialog.get("form").trigger("submit");
+    await wrapper.get("select").setValue("USER");
+
+    expect(wrapper.find("dialog").exists()).toBe(false);
+    expect(query).toHaveBeenCalledOnce();
     expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it("confirms the new role once, refreshes the list and restores focus", async () => {
+    let finishProfile!: () => void;
+    let finishMutation!: () => void;
+    query
+      .mockResolvedValueOnce(response(0))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishProfile = () => resolve(currentProfile());
+          }),
+      )
+      .mockResolvedValueOnce(response(0, "AUTHOR"));
+    mutate.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishMutation = () => resolve({ data: { updateProfile: { id: "1" } } });
+        }),
+    );
+    const { wrapper } = await openUsers();
+    const dialog = await openRoleChange(wrapper);
+    const form = dialog.get("form");
+    expect(dialog.text()).toContain("Петров Иван Иванович");
+    expect(dialog.text()).toContain("Назначить роль «Автор»");
+    expect(query).toHaveBeenCalledOnce();
+    expect(mutate).not.toHaveBeenCalled();
+
+    await form.trigger("submit");
+    await form.trigger("submit");
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(mutate).not.toHaveBeenCalled();
+    expect(dialog.get('button[type="submit"]').attributes("disabled")).toBeDefined();
+    finishProfile();
+    await flushPromises();
+    await form.trigger("submit");
+    expect(mutate).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ mutation: expect.stringContaining("updateProfile") }),
+    );
+
+    const close = dialog.element.close.bind(dialog.element);
+    const closeSpy = vi.spyOn(dialog.element, "close").mockImplementation(() => {
+      expect(dialog.element.isConnected).toBe(true);
+      close();
+    });
+    finishMutation();
+    await flushPromises();
+
+    expect(closeSpy).toHaveBeenCalledOnce();
+    expect(wrapper.find("dialog").exists()).toBe(false);
+    expect(document.activeElement).toBe(wrapper.get("h1").element);
+    expect(wrapper.text()).toContain("Роль изменена");
+    expect(wrapper.get("select").element.value).toBe("AUTHOR");
+    expect(query).toHaveBeenCalledTimes(3);
+    expect(query.mock.calls[2]).toEqual(query.mock.calls[0]);
+  });
+
+  it.each(["profile", "mutation"])("allows a retry after a %s request fails", async (failure) => {
+    query.mockResolvedValueOnce(response(0));
+    if (failure === "profile") {
+      query.mockRejectedValueOnce(new Error("offline"));
+    } else {
+      query.mockResolvedValueOnce(currentProfile());
+      mutate.mockRejectedValueOnce(new Error("offline"));
+    }
+    query.mockResolvedValueOnce(currentProfile()).mockResolvedValueOnce(response(0, "AUTHOR"));
+    mutate.mockResolvedValueOnce({ data: { updateProfile: { id: "1" } } });
+    const { wrapper } = await openUsers();
+    const dialog = await openRoleChange(wrapper);
+
+    await dialog.get("form").trigger("submit");
+    await flushPromises();
+    expect(dialog.element.open).toBe(true);
+    expect(dialog.get('[role="alert"]').text()).toBe(
+      "Не удалось изменить роль. Попробуйте ещё раз.",
+    );
+    expect(dialog.get('button[type="submit"]').attributes("disabled")).toBeUndefined();
+    expect(wrapper.text()).not.toContain("Роль изменена");
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(mutate).toHaveBeenCalledTimes(failure === "profile" ? 0 : 1);
+
+    await dialog.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.find("dialog").exists()).toBe(false);
+    expect(wrapper.text()).toContain("Роль изменена");
+    expect(query).toHaveBeenCalledTimes(4);
+    expect(query.mock.calls[2]).toEqual(query.mock.calls[1]);
+    expect(mutate).toHaveBeenCalledTimes(failure === "profile" ? 1 : 2);
+  });
+
+  it("removes the user from the active role filter and corrects the empty page", async () => {
+    const remaining = response(0);
+    remaining.data.getAllProfiles.items[0].id = "2";
+    remaining.data.getAllProfiles.items[0].email = "remaining@example.test";
+    remaining.data.getAllProfiles.pagination = {
+      totalCount: 20,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    };
+    query
+      .mockResolvedValueOnce(response(1))
+      .mockResolvedValueOnce(currentProfile())
+      .mockResolvedValueOnce(emptyResponse(20, 1))
+      .mockResolvedValueOnce(remaining);
+    mutate.mockResolvedValueOnce({ data: { updateProfile: { id: "1" } } });
+    const { router, wrapper } = await openUsers("/users?role=USER&page=2");
+    const dialog = await openRoleChange(wrapper);
+
+    await dialog.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(router.currentRoute.value.query).toEqual({ role: ["USER"] });
+    expect(wrapper.text()).toContain("Страница 1 из 1");
+    expect(wrapper.text()).toContain("remaining@example.test");
+    expect(wrapper.text()).not.toContain("student@example.test");
+    expect(query).toHaveBeenCalledTimes(4);
+    expect(query.mock.calls[2][0].variables).toEqual(query.mock.calls[0][0].variables);
+    expect(query.mock.calls[3][0].variables).toEqual({
+      request: { pagination: { page: 0, pageSize: 20 }, filter: { profileRole: ["USER"] } },
+    });
+  });
+
+  it("keeps a filter draft while refreshing a page emptied by a role change", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let finishRefresh!: () => void;
+    query
+      .mockResolvedValueOnce(response(1))
+      .mockResolvedValueOnce(currentProfile())
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishRefresh = () => resolve(emptyResponse(20, 1));
+          }),
+      )
+      .mockResolvedValueOnce(emptyResponse(0, 0));
+    mutate.mockResolvedValueOnce({ data: { updateProfile: { id: "1" } } });
+    const { router, wrapper } = await openUsers("/users?role=USER&page=2");
+    const dialog = await openRoleChange(wrapper);
+    await dialog.get("form").trigger("submit");
+    await flushPromises();
+
+    const email = wrapper.get<HTMLInputElement>("input[inputmode=email]");
+    await email.setValue("draft@example.test");
+    finishRefresh();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(299);
+    expect(email.element.value).toBe("draft@example.test");
+    expect(router.currentRoute.value.query.page).toBe("2");
+    expect(query).toHaveBeenCalledTimes(3);
+
+    await vi.advanceTimersByTimeAsync(1);
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({
+      email: "draft@example.test",
+      role: ["USER"],
+    });
+    expect(query).toHaveBeenCalledTimes(4);
+  });
+
+  it("does not interrupt navigation when the role change empties the page", async () => {
+    let finishRefresh!: () => void;
+    query
+      .mockResolvedValueOnce(response(1))
+      .mockResolvedValueOnce(currentProfile())
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishRefresh = () => resolve(emptyResponse(20, 1));
+          }),
+      );
+    mutate.mockResolvedValueOnce({ data: { updateProfile: { id: "1" } } });
+    const { router, wrapper } = await openUsers("/users?role=USER&page=2");
+    let finishTasks!: () => void;
+    router.addRoute({
+      path: "/tasks",
+      component: () =>
+        new Promise<Component>((resolve) => {
+          finishTasks = () => resolve({ render: () => null });
+        }),
+    });
+    const dialog = await openRoleChange(wrapper);
+    await dialog.get("form").trigger("submit");
+    await flushPromises();
+    const transition = router.push("/tasks");
+    await flushPromises();
+
+    finishRefresh();
+    await flushPromises();
+    finishTasks();
+    await transition;
+
+    expect(router.currentRoute.value.fullPath).toBe("/tasks");
+    expect(query).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not replace the page while query navigation is pending", async () => {
+    let finishRefresh!: () => void;
+    query
+      .mockResolvedValueOnce(response(1))
+      .mockResolvedValueOnce(currentProfile())
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishRefresh = () => resolve(emptyResponse(20, 1));
+          }),
+      )
+      .mockResolvedValueOnce(response(0, "AUTHOR"));
+    mutate.mockResolvedValueOnce({ data: { updateProfile: { id: "1" } } });
+    const { router, wrapper } = await openUsers("/users?role=USER&page=2");
+    let allowNavigation!: () => void;
+    router.beforeEach((to) => {
+      if (to.query.role === "AUTHOR") {
+        return new Promise<void>((resolve) => {
+          allowNavigation = resolve;
+        });
+      }
+    });
+    const dialog = await openRoleChange(wrapper);
+    await dialog.get("form").trigger("submit");
+    await flushPromises();
+    const transition = router.push("/users?role=AUTHOR");
+    await flushPromises();
+
+    finishRefresh();
+    await flushPromises();
+    allowNavigation();
+    await transition;
+    await flushPromises();
+
+    expect(router.currentRoute.value.query).toEqual({ role: "AUTHOR" });
+    expect(wrapper.get("select").element.value).toBe("AUTHOR");
+    expect(query).toHaveBeenCalledTimes(4);
+  });
+
+  it("uses fresh list data after a role change when revisiting a pending filter", async () => {
+    let finishOldQuery!: () => void;
+    let role: Role = "USER";
+    const sentFilters: string[] = [];
+    const client = new ApolloClient({
+      cache: new InMemoryCache(),
+      link: new ApolloLink(
+        (operation) =>
+          new Observable((observer) => {
+            if (operation.operationName === "GetProfile") {
+              observer.next(currentProfile());
+            } else if (operation.operationName === "UpdateProfile") {
+              role = operation.variables.profile.profileRole;
+              observer.next({ data: { updateProfile: { id: "1" } } });
+            } else {
+              const email = operation.variables.request.filter.email;
+              sentFilters.push(email);
+              if (email === "example.test" && role === "USER") {
+                finishOldQuery = () => {
+                  observer.next(response(0));
+                  observer.complete();
+                };
+                return;
+              }
+              observer.next(response(0, role));
+            }
+            observer.complete();
+          }),
+      ),
+    });
+    query.mockImplementation((options) =>
+      client.query({ ...options, query: parse(options.query) }),
+    );
+    mutate.mockImplementation((options) =>
+      client.mutate({ ...options, mutation: parse(options.mutation) }),
+    );
+    const { router, wrapper } = await openUsers("/users?email=example.test");
+    await router.push("/users?email=student");
+    const dialog = await openRoleChange(wrapper);
+    await dialog.get("form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.get("select").element.value).toBe("AUTHOR");
+
+    router.back();
+    await flushPromises();
+    expect(router.currentRoute.value.query.email).toBe("example.test");
+    expect(wrapper.get("select").element.value).toBe("AUTHOR");
+    finishOldQuery();
+    await flushPromises();
+
+    expect(sentFilters).toEqual(["example.test", "student", "student", "example.test"]);
+    expect(mutate).toHaveBeenCalledOnce();
+    expect(wrapper.get("select").element.value).toBe("AUTHOR");
   });
 });

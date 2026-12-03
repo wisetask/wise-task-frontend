@@ -11,7 +11,7 @@ import {
 import { useUserStore } from "@/entities/user";
 import type { Role } from "@/shared/api";
 import { UiButton, UiCard, UiEmptyState } from "@/shared/ui";
-import { deleteUserProfile } from "../api/profiles";
+import { changeUserRole, deleteUserProfile } from "../api/profiles";
 import {
   canManageUser,
   canPrepareRoleChange,
@@ -38,16 +38,16 @@ const applied = computed(() => usersFromQuery(route.query));
 const appliedQueryKey = computed(() => JSON.stringify(queryFromUsers(applied.value)));
 const draft = ref(applied.value.filters);
 const action = shallowRef<UserAction | null>(null);
-const deleting = ref(false);
-const deleteFailed = ref(false);
-const deleted = ref(false);
+const actionPending = ref(false);
+const actionFailed = ref(false);
+const completedAction = ref<UserAction["kind"] | null>(null);
 const heading = ref<HTMLHeadingElement | null>(null);
 let textTimer: ReturnType<typeof setTimeout> | undefined;
-let deletionRefreshKey: string | null = null;
+let actionRefreshKey: string | null = null;
 let pageCorrection: { key: string; page: number } | null = null;
-let pageReplacement: { fullPath: string; interruptedByLeave: boolean } | null = null;
-let leavingTo: RouteLocationNormalized | null = null;
-let deletionFocusPending = false;
+let pageReplacement: { fullPath: string; interruptedByNavigation: boolean } | null = null;
+let navigatingTo: RouteLocationNormalized | null = null;
+let actionFocusPending = false;
 let active = true;
 
 const filtersChanged = computed(
@@ -59,9 +59,12 @@ const canReset = computed(
   () =>
     appliedQueryKey.value !== "{}" || Object.values(draft.value).some((value) => value.length > 0),
 );
-const canConfirm = computed(
-  () => action.value?.kind === "delete" && canManageUser(userStore.user, action.value.user.id),
-);
+const canConfirm = computed(() => {
+  const selected = action.value;
+  return selected?.kind === "role"
+    ? canPrepareRoleChange(userStore.user, selected.user, selected.role)
+    : selected !== null && canManageUser(userStore.user, selected.user.id);
+});
 const pageOutOfRange = computed(() => {
   const totalPages = pagination.value?.totalPages ?? 0;
   return totalPages > 0 && applied.value.page > totalPages;
@@ -106,28 +109,28 @@ function resetFilters() {
 }
 
 function openDelete(user: ManagedUser) {
-  if (!deleting.value && canManageUser(userStore.user, user.id)) {
-    deleteFailed.value = false;
+  if (!actionPending.value && canManageUser(userStore.user, user.id)) {
+    actionFailed.value = false;
     action.value = { kind: "delete", user };
   }
 }
 
 function openRoleChange(user: ManagedUser, role: Role) {
-  if (!deleting.value && canPrepareRoleChange(userStore.user, user, role)) {
-    deleteFailed.value = false;
+  if (!actionPending.value && canPrepareRoleChange(userStore.user, user, role)) {
+    actionFailed.value = false;
     action.value = { kind: "role", user, role };
   }
 }
 
 function closeAction() {
-  if (!deleting.value) {
+  if (!actionPending.value) {
     action.value = null;
   }
 }
 
-function restoreDeletionFocus() {
-  if (deletionFocusPending && active && leavingTo === null) {
-    deletionFocusPending = false;
+function restoreActionFocus() {
+  if (actionFocusPending && active && navigatingTo === null) {
+    actionFocusPending = false;
     heading.value?.focus();
   }
 }
@@ -136,7 +139,7 @@ async function applyPageCorrection() {
   const correction = pageCorrection;
   if (
     !active ||
-    leavingTo !== null ||
+    navigatingTo !== null ||
     pageReplacement !== null ||
     correction === null ||
     correction.key !== appliedQueryKey.value ||
@@ -145,35 +148,45 @@ async function applyPageCorrection() {
     return;
   }
   const query = queryFromUsers({ filters: applied.value.filters, page: correction.page });
-  const replacement = { fullPath: router.resolve({ query }).fullPath, interruptedByLeave: false };
+  const replacement = {
+    fullPath: router.resolve({ query }).fullPath,
+    interruptedByNavigation: false,
+  };
   pageReplacement = replacement;
-  let retryAfterLeave = false;
+  let retryAfterNavigation = false;
   try {
     const failure = await router.replace({ query });
-    retryAfterLeave =
-      replacement.interruptedByLeave &&
+    retryAfterNavigation =
+      replacement.interruptedByNavigation &&
       isNavigationFailure(failure, NavigationFailureType.cancelled);
   } finally {
     pageReplacement = null;
-    if (!retryAfterLeave && pageCorrection === correction) {
+    if (!retryAfterNavigation && pageCorrection === correction) {
       pageCorrection = null;
     }
   }
-  if (retryAfterLeave) {
+  if (retryAfterNavigation) {
     await applyPageCorrection();
+  }
+}
+
+function trackNavigation(to: RouteLocationNormalized) {
+  navigatingTo = to;
+  if (pageReplacement !== null) {
+    pageReplacement.interruptedByNavigation = true;
   }
 }
 
 function resumeAfterNavigation(to: RouteLocationNormalized, from: RouteLocationNormalized) {
   const usersRoute = from.matched.at(-1);
   if (
-    leavingTo !== null &&
-    (to === leavingTo || to.matched.at(-1) === usersRoute) &&
+    navigatingTo !== null &&
+    (to === navigatingTo || to.matched.at(-1) === usersRoute) &&
     router.currentRoute.value.matched.at(-1) === usersRoute
   ) {
-    leavingTo = null;
+    navigatingTo = null;
     void nextTick(() => {
-      restoreDeletionFocus();
+      restoreActionFocus();
       return applyPageCorrection();
     });
   }
@@ -182,23 +195,23 @@ function resumeAfterNavigation(to: RouteLocationNormalized, from: RouteLocationN
 async function loadAppliedPage() {
   const state = applied.value;
   const key = appliedQueryKey.value;
-  const refreshAfterDeletion = deletionRefreshKey === key;
-  if (!refreshAfterDeletion) {
-    deletionRefreshKey = null;
+  const refreshAfterAction = actionRefreshKey === key;
+  if (!refreshAfterAction) {
+    actionRefreshKey = null;
   }
   pageCorrection = null;
   const result = await loadPage(state);
   if (result === undefined || appliedQueryKey.value !== key) {
     return;
   }
-  deletionRefreshKey = null;
+  actionRefreshKey = null;
 
-  const totalPages = result.pagination?.totalPages ?? 0;
+  const totalPages = result.pagination?.totalPages ?? null;
   let page = state.page;
-  if (totalPages > 0 && page > totalPages) {
+  if (totalPages !== null && totalPages > 0 && page > totalPages) {
     page = totalPages;
-  } else if (refreshAfterDeletion && page > 1 && !result.items?.length) {
-    page -= 1;
+  } else if (refreshAfterAction && page > 1 && !result.items?.length) {
+    page = totalPages === 0 ? 1 : page - 1;
   }
   if (page !== state.page) {
     pageCorrection = { key, page };
@@ -208,36 +221,40 @@ async function loadAppliedPage() {
 
 async function confirmAction() {
   const selected = action.value;
-  if (deleting.value || selected === null || !canConfirm.value) {
+  if (actionPending.value || selected === null || !canConfirm.value) {
     return;
   }
-  deleting.value = true;
-  deleteFailed.value = false;
-  deleted.value = false;
+  actionPending.value = true;
+  actionFailed.value = false;
+  completedAction.value = null;
   try {
-    await deleteUserProfile(selected.user.id);
+    if (selected.kind === "delete") {
+      await deleteUserProfile(selected.user.id);
+    } else {
+      await changeUserRole(selected.user.id, selected.role);
+    }
   } catch {
-    deleteFailed.value = true;
+    actionFailed.value = true;
     return;
   } finally {
-    deleting.value = false;
+    actionPending.value = false;
   }
   if (!active) {
     return;
   }
   action.value = null;
-  deleted.value = true;
-  deletionRefreshKey = appliedQueryKey.value;
+  completedAction.value = selected.kind;
+  actionRefreshKey = appliedQueryKey.value;
   invalidatePendingPages();
-  deletionFocusPending = true;
-  void nextTick(restoreDeletionFocus);
+  actionFocusPending = true;
+  void nextTick(restoreActionFocus);
   await loadAppliedPage();
 }
 
-onBeforeRouteLeave((to) => {
-  leavingTo = to;
-  if (pageReplacement !== null) {
-    pageReplacement.interruptedByLeave = true;
+onBeforeRouteLeave((to) => trackNavigation(to));
+const stopBeforeNavigation = router.beforeEach((to, from) => {
+  if (to.matched.at(-1) === from.matched.at(-1) && to.fullPath !== pageReplacement?.fullPath) {
+    trackNavigation(to);
   }
 });
 const stopAfterNavigation = router.afterEach((to, from, failure) => {
@@ -262,6 +279,7 @@ watch(filtersChanged, applyPageCorrection);
 onScopeDispose(() => {
   active = false;
   cancelTextTimer();
+  stopBeforeNavigation();
   stopAfterNavigation();
   stopNavigationErrors();
 });
@@ -315,7 +333,10 @@ onScopeDispose(() => {
           :key="user.id"
           :user="user"
           :is-self="userStore.user?.id === user.id"
-          :can-delete="canManageUser(userStore.user, user.id)"
+          :can-manage="canManageUser(userStore.user, user.id)"
+          :requested-role="
+            action?.kind === 'role' && action.user.id === user.id ? action.role : undefined
+          "
           @delete="openDelete(user)"
           @role-change="openRoleChange(user, $event)"
         />
@@ -349,12 +370,14 @@ onScopeDispose(() => {
         </UiButton>
       </nav>
     </div>
-    <p v-if="deleted" class="users__success" role="status">Аккаунт удалён</p>
+    <p v-if="completedAction" class="users__success" role="status">
+      {{ completedAction === "delete" ? "Аккаунт удалён" : "Роль изменена" }}
+    </p>
     <UserActionDialog
       v-if="action"
       :action="action"
-      :pending="deleting"
-      :failed="deleteFailed"
+      :pending="actionPending"
+      :failed="actionFailed"
       :can-confirm="canConfirm"
       @cancel="closeAction"
       @confirm="confirmAction"

@@ -6,7 +6,12 @@ import { UiMenuButton, UiSelect, type UiMenuItem } from "@/shared/ui";
 import type { ManagedUser } from "../lib/userActions";
 import { USER_ROLES } from "../lib/usersQuery";
 
-const props = defineProps<{ user: ManagedUser; isSelf: boolean; canDelete: boolean }>();
+const props = defineProps<{
+  user: ManagedUser;
+  isSelf: boolean;
+  canManage: boolean;
+  requestedRole?: Role;
+}>();
 const emit = defineEmits<{
   delete: [];
   roleChange: [role: Role];
@@ -18,7 +23,7 @@ const menuItems = computed<UiMenuItem[]>(() => [
     id: "delete",
     label: "Удалить аккаунт",
     hint: props.isSelf ? "Свой аккаунт удалить нельзя" : undefined,
-    disabled: !props.canDelete,
+    disabled: !props.canManage,
   },
 ]);
 
@@ -44,10 +49,10 @@ function selectRole(value: string) {
     <td role="cell">
       <UiSelect
         label="Роль"
-        :model-value="user.profileRole"
+        :model-value="requestedRole ?? user.profileRole"
         :options="roleOptions"
-        :hint="isSelf ? 'Свою роль изменить нельзя' : 'Скоро'"
-        disabled
+        :hint="isSelf ? 'Свою роль изменить нельзя' : undefined"
+        :disabled="!canManage"
         @update:model-value="selectRole"
       />
     </td>
