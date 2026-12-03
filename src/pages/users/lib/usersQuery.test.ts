@@ -43,6 +43,14 @@ describe("users query", () => {
     expect(usersFromQuery({ page: "2147483648" }).page).toBe(2147483648);
   });
 
+  it.each([2.5, Infinity, NaN, 2147483649])(
+    "omits an invalid page %j when building a URL",
+    (page) => {
+      const state = usersFromQuery({ role: "ADMIN" });
+      expect(queryFromUsers({ ...state, page })).toEqual({ role: ["ADMIN"] });
+    },
+  );
+
   it("trims text and omits the default page and empty filters", () => {
     const { filters, page } = usersFromQuery({});
     filters.firstName = "  Иван ";

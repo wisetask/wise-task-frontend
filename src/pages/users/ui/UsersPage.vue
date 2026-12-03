@@ -199,17 +199,27 @@ onScopeDispose(() => {
         <UiButton size="sm" @click="resetFilters">Сбросить фильтры</UiButton>
       </template>
     </UiEmptyState>
-    <ul v-else class="users__list">
-      <UserRow
-        v-for="user in users"
-        :key="user.id"
-        :user="user"
-        :is-self="userStore.user?.id === user.id"
-        :can-delete="canManageUser(userStore.user, user.id)"
-        @delete="openDelete(user)"
-        @role-change="openRoleChange(user, $event)"
-      />
-    </ul>
+    <table v-else class="users__table" role="table" aria-label="Список пользователей">
+      <thead class="users__table-head" role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">ФИО</th>
+          <th scope="col" role="columnheader" class="users__email-column">Почта</th>
+          <th scope="col" role="columnheader" class="users__role-column">Роль</th>
+          <th scope="col" role="columnheader" class="users__actions-column">Действия</th>
+        </tr>
+      </thead>
+      <tbody class="users__table-body" role="rowgroup">
+        <UserRow
+          v-for="user in users"
+          :key="user.id"
+          :user="user"
+          :is-self="userStore.user?.id === user.id"
+          :can-delete="canManageUser(userStore.user, user.id)"
+          @delete="openDelete(user)"
+          @role-change="openRoleChange(user, $event)"
+        />
+      </tbody>
+    </table>
 
     <div v-if="!loading && !error && pagination" class="users__footer">
       <p v-if="pagination.totalCount !== null" role="status">Найдено {{ pagination.totalCount }}</p>
@@ -265,13 +275,37 @@ onScopeDispose(() => {
   margin: 0;
 }
 
-.users__list {
-  margin: 0;
-  padding: 0;
+.users__list,
+.users__table {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  list-style: none;
+  box-shadow: var(--shadow-card);
+}
+
+.users__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.users__table-head th {
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text-muted);
+  text-align: left;
+}
+
+.users__email-column {
+  width: 28%;
+}
+
+.users__role-column {
+  width: 13.5rem;
+}
+
+.users__actions-column {
+  width: 11rem;
 }
 
 .users__list > * + * {
@@ -317,5 +351,27 @@ onScopeDispose(() => {
 
 .users__success {
   color: var(--color-success);
+}
+
+@media (max-width: 48rem) {
+  .users__table {
+    display: block;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .users__table-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .users__table-body {
+    display: grid;
+    gap: var(--space-3);
+  }
 }
 </style>

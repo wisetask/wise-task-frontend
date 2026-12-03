@@ -180,6 +180,68 @@ describe("UsersPage", () => {
     expect(query).toHaveBeenCalledTimes(1);
   });
 
+  it("ignores malformed URL parameters while preserving a known role", async () => {
+    query.mockResolvedValueOnce(response(0));
+    const { wrapper } = await openUsers(
+      "/users?page=1e2&lastName=A&lastName=B&role=UNKNOWN&role=ADMIN",
+    );
+    await flushPromises();
+
+    expect(wrapper.findAll<HTMLInputElement>("input[type=text]")[0].element.value).toBe("");
+    expect(
+      wrapper.findAll<HTMLInputElement>("input[type=checkbox]").map((role) => role.element.checked),
+    ).toEqual([false, false, true]);
+    expect(query).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        variables: {
+          request: { pagination: { page: 0, pageSize: 20 }, filter: { profileRole: ["ADMIN"] } },
+        },
+      }),
+    );
+  });
+
+  it("renders a single table row with complete long name and email values", async () => {
+    const page = response(0);
+    const profile = page.data.getAllProfiles.items[0];
+    profile.lastName = "ДлиннаяФамилия".repeat(12);
+    profile.email = "long-address".repeat(18) + "@example.test";
+    query.mockResolvedValueOnce(page);
+    const { wrapper } = await openUsers();
+    await flushPromises();
+
+    const table = wrapper.get('table[aria-label="Список пользователей"]');
+    expect(table.findAll("thead th").map((cell) => cell.text())).toEqual([
+      "ФИО",
+      "Почта",
+      "Роль",
+      "Действия",
+    ]);
+    expect(table.findAll("tbody tr")).toHaveLength(1);
+    const cells = table.findAll("tbody td");
+    expect(cells[0].text()).toContain(profile.lastName + " Иван Иванович");
+    expect(cells[1].text()).toBe(profile.email);
+  });
+
+  it("keeps the newest URL results when an old request finishes last", async () => {
+    let resolveOlder!: (page: ReturnType<typeof response>) => void;
+    const older = new Promise<ReturnType<typeof response>>((resolve) => {
+      resolveOlder = resolve;
+    });
+    const currentPage = response(0);
+    currentPage.data.getAllProfiles.items[0].email = "current@example.test";
+    query.mockReturnValueOnce(older).mockResolvedValueOnce(currentPage);
+    const { router, wrapper } = await openUsers("/users?email=old");
+
+    await router.push("/users?email=current");
+    await flushPromises();
+    resolveOlder(response(0));
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("current@example.test");
+    expect(wrapper.text()).not.toContain("student@example.test");
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
   it("shows loading, failure, retry and an empty result", async () => {
     query.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({
       data: {

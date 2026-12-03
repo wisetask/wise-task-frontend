@@ -21,6 +21,10 @@ function readText(value: LocationQuery[string] | undefined): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function isValidPage(page: number): boolean {
+  return Number.isInteger(page) && page >= 1 && page <= MAX_PAGE;
+}
+
 export function usersFromQuery(query: LocationQuery): UsersQuery {
   const rawPage = readText(query.page);
   const page = /^\d+$/.test(rawPage) ? Number(rawPage) : 1;
@@ -33,7 +37,7 @@ export function usersFromQuery(query: LocationQuery): UsersQuery {
       email: readText(query.email),
       roles: USER_ROLES.filter((role) => roles.includes(role)),
     },
-    page: page >= 1 && page <= MAX_PAGE ? page : 1,
+    page: isValidPage(page) ? page : 1,
   };
 }
 
@@ -54,7 +58,7 @@ export function queryFromUsers({ filters, page }: UsersQuery): LocationQueryRaw 
   if (roles.length > 0) {
     query.role = roles;
   }
-  if (page > 1) {
+  if (page > 1 && isValidPage(page)) {
     query.page = String(page);
   }
   return query;

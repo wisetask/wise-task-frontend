@@ -31,40 +31,45 @@ function selectRole(value: string) {
 </script>
 
 <template>
-  <li class="user-row">
-    <span class="user-row__initials" aria-hidden="true">
-      {{ userInitials(user.firstName, user.lastName, user.email) }}
-    </span>
-    <div class="user-row__details">
-      <strong>{{ fullName(user.lastName, user.firstName, user.patronymic) }}</strong>
-      <span>{{ user.email }}</span>
-    </div>
-    <UiSelect
-      class="user-row__role"
-      label="Роль"
-      :model-value="user.profileRole"
-      :options="roleOptions"
-      :hint="isSelf ? 'Свою роль изменить нельзя' : 'Скоро'"
-      disabled
-      @update:model-value="selectRole"
-    />
-    <UiMenuButton
-      class="user-row__actions"
-      label="Действия"
-      size="sm"
-      :items="menuItems"
-      @select="emit('delete')"
-    />
-  </li>
+  <tr class="user-row" role="row">
+    <td class="user-row__name" role="cell">
+      <div class="user-row__identity">
+        <span class="user-row__initials" aria-hidden="true">
+          {{ userInitials(user.firstName, user.lastName, user.email) }}
+        </span>
+        <strong>{{ fullName(user.lastName, user.firstName, user.patronymic) }}</strong>
+      </div>
+    </td>
+    <td class="user-row__email" role="cell">{{ user.email }}</td>
+    <td role="cell">
+      <UiSelect
+        label="Роль"
+        :model-value="user.profileRole"
+        :options="roleOptions"
+        :hint="isSelf ? 'Свою роль изменить нельзя' : 'Скоро'"
+        disabled
+        @update:model-value="selectRole"
+      />
+    </td>
+    <td role="cell">
+      <UiMenuButton label="Действия" size="sm" :items="menuItems" @select="emit('delete')" />
+    </td>
+  </tr>
 </template>
 
 <style scoped>
-.user-row {
-  display: flex;
-  flex-wrap: wrap;
+.user-row td {
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+
+.user-row__identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
 }
 
 .user-row__initials {
@@ -76,23 +81,31 @@ function selectRole(value: string) {
   background: var(--color-surface-muted);
 }
 
-.user-row__details {
-  display: grid;
-  flex: 1 1 12rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.user-row__details span {
+.user-row__email {
   color: var(--color-text-muted);
 }
 
-.user-row__role {
-  flex: 0 1 11rem;
-  min-width: 0;
-}
+@media (max-width: 48rem) {
+  .user-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
 
-.user-row__actions {
-  margin-inline-start: auto;
+  .user-row td {
+    padding: 0;
+    border: 0;
+  }
+
+  .user-row__name,
+  .user-row__email {
+    grid-column: 1 / -1;
+  }
 }
 </style>
