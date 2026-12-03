@@ -52,4 +52,20 @@ describe("UiMenuButton", () => {
     expect(wrapper.find('[role="menu"]').exists()).toBe(false);
     wrapper.unmount();
   });
+
+  it("keeps a disabled item focusable without selecting it", async () => {
+    const wrapper = mount(UiMenuButton, {
+      props: { label: "Действия", items: [{ id: "delete", label: "Удалить", disabled: true }] },
+      attachTo: document.body,
+    });
+    await wrapper.find("button").trigger("keydown", { key: "ArrowDown" });
+    await flushPromises();
+    const item = wrapper.get('[role="menuitem"]');
+    expect(item.attributes("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(item.element);
+    await item.trigger("click");
+    expect(wrapper.emitted("select")).toBeUndefined();
+    expect(item.isVisible()).toBe(true);
+    wrapper.unmount();
+  });
 });

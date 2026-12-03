@@ -1,14 +1,17 @@
 // @vitest-environment happy-dom
 
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
+import { createPinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
+import { useUserStore } from "@/entities/user";
+import UserRow from "./UserRow.vue";
 import UsersPage from "./UsersPage.vue";
 
-const query = vi.hoisted(() => vi.fn());
+const { query, mutate } = vi.hoisted(() => ({ query: vi.fn(), mutate: vi.fn() }));
 
 vi.mock("@/shared/api", () => ({
-  apolloClient: { query },
+  apolloClient: { query, mutate },
   graphql: (source: string) => source,
 }));
 
@@ -17,6 +20,7 @@ enableAutoUnmount(afterEach);
 afterEach(() => {
   vi.useRealTimers();
   query.mockReset();
+  mutate.mockReset();
 });
 
 function response(page: number) {
@@ -44,16 +48,35 @@ function response(page: number) {
   };
 }
 
-async function openUsers(path = "/users") {
+async function openUsers(path = "/users", adminId = "admin") {
+  const pinia = createPinia();
+  const userStore = useUserStore(pinia);
+  userStore.user = {
+    id: adminId,
+    role: "ADMIN",
+    email: "admin@example.test",
+    firstName: "Ирина",
+    lastName: "Орлова",
+    patronymic: null,
+  };
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: "/users", component: UsersPage }],
   });
   await router.push(path);
-  const wrapper = mount(UsersPage, { global: { plugins: [router] } });
-  return { router, wrapper };
+  const wrapper = mount(UsersPage, {
+    attachTo: document.body,
+    global: { plugins: [pinia, router] },
+  });
+  return { router, wrapper, userStore };
 }
 
+async function openDeletion(wrapper: Awaited<ReturnType<typeof openUsers>>["wrapper"]) {
+  await flushPromises();
+  await wrapper.get('button[aria-haspopup="menu"]').trigger("click");
+  await wrapper.get('[role="menuitem"]').trigger("click");
+  return wrapper.get("dialog");
+}
 describe("UsersPage", () => {
   it("applies text and roles together using one debounce and resets the page", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -181,5 +204,150 @@ describe("UsersPage", () => {
     expect(wrapper.text()).toContain("Найдено 0");
     expect(query).toHaveBeenCalledTimes(2);
     expect(query.mock.calls[0]).toEqual(query.mock.calls[1]);
+  });
+});
+
+describe("administrative user actions", () => {
+  it("confirms the identity, blocks duplicate mutations and refreshes the same slice", async () => {
+    const refreshed = response(1);
+    refreshed.data.getAllProfiles.items[0].id = "2";
+    refreshed.data.getAllProfiles.items[0].email = "another@example.test";
+    query.mockResolvedValueOnce(response(1)).mockResolvedValueOnce(refreshed);
+    let succeed!: () => void;
+    mutate.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          succeed = () => resolve({ data: { deleteProfile: "1" } });
+        }),
+    );
+    const { router, wrapper } = await openUsers("/users?email=example.test&page=2");
+    const firstDialog = await openDeletion(wrapper);
+    expect(firstDialog.text()).toContain("Петров Иван Иванович");
+    expect(firstDialog.text()).toContain("student@example.test");
+    await firstDialog.get("button[autofocus]").trigger("click");
+    expect(wrapper.find("dialog").exists()).toBe(false);
+    expect(mutate).not.toHaveBeenCalled();
+
+    const dialog = await openDeletion(wrapper);
+    await dialog.get("form").trigger("submit");
+    await dialog.get("form").trigger("submit");
+    expect(mutate).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        variables: { id: "1" },
+        mutation: expect.stringContaining("deleteProfile"),
+      }),
+    );
+    expect(dialog.get('button[type="submit"]').attributes("disabled")).toBeDefined();
+
+    succeed();
+    await flushPromises();
+    expect(wrapper.find("dialog").exists()).toBe(false);
+    expect(wrapper.text()).toContain("Аккаунт удалён");
+    expect(wrapper.text()).toContain("another@example.test");
+    expect(wrapper.text()).not.toContain("student@example.test");
+    expect(router.currentRoute.value.query).toEqual({ email: "example.test", page: "2" });
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(query).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        variables: query.mock.calls[0][0].variables,
+        context: { queryDeduplication: false },
+      }),
+    );
+  });
+
+  it("retries a failed refresh and moves to the previous page when the deleted row was the last", async () => {
+    query
+      .mockResolvedValueOnce(response(1))
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({
+        data: { getAllProfiles: { items: [], pagination: { totalCount: 20, totalPages: 1 } } },
+      })
+      .mockResolvedValueOnce(response(0));
+    mutate.mockResolvedValueOnce({ data: { deleteProfile: "1" } });
+    const { router, wrapper } = await openUsers("/users?role=USER&page=2");
+    const dialog = await openDeletion(wrapper);
+
+    await dialog.get("form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.get('[role="alert"]').text()).toContain("Не удалось загрузить пользователей");
+    expect(wrapper.text()).toContain("Аккаунт удалён");
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text() === "Повторить")!
+      .trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({ role: ["USER"] });
+    expect(mutate).toHaveBeenCalledTimes(1);
+    expect(query).toHaveBeenCalledTimes(4);
+    expect(query.mock.calls.map(([options]) => options.variables.request.pagination.page)).toEqual([
+      1, 1, 1, 0,
+    ]);
+    expect(
+      query.mock.calls.slice(1).map(([options]) => options.context.queryDeduplication),
+    ).toEqual([false, false, false]);
+    expect(wrapper.text()).toContain("Аккаунт удалён");
+  });
+
+  it("keeps the confirmation open after a mutation error and allows a retry", async () => {
+    query.mockResolvedValue(response(0));
+    mutate
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({ data: { deleteProfile: "1" } });
+    const { wrapper } = await openUsers();
+    const dialog = await openDeletion(wrapper);
+
+    await dialog.get("form").trigger("submit");
+    await flushPromises();
+    expect(dialog.get('[role="alert"]').text()).toContain("Не удалось удалить аккаунт");
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(wrapper.text()).not.toContain("Аккаунт удалён");
+    await dialog.get("form").trigger("submit");
+    await flushPromises();
+    expect(mutate).toHaveBeenCalledTimes(2);
+    expect(wrapper.text()).toContain("Аккаунт удалён");
+  });
+
+  it("blocks both actions for the current administrator", async () => {
+    query.mockResolvedValue(response(0));
+    const { wrapper } = await openUsers("/users", "1");
+    await flushPromises();
+    await wrapper.get('button[aria-haspopup="menu"]').trigger("click");
+    const item = wrapper.get('[role="menuitem"]');
+    expect(item.attributes("aria-disabled")).toBe("true");
+    expect(item.text()).toContain("Свой аккаунт удалить нельзя");
+    await item.trigger("click");
+
+    expect(wrapper.get("select").attributes("disabled")).toBeDefined();
+    expect(wrapper.text()).toContain("Свою роль изменить нельзя");
+    wrapper.getComponent(UserRow).vm.$emit("roleChange", "AUTHOR");
+    wrapper.getComponent(UserRow).vm.$emit("delete");
+    await flushPromises();
+    expect(wrapper.find("dialog").exists()).toBe(false);
+    expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it("rechecks the current administrator at submission time", async () => {
+    query.mockResolvedValue(response(0));
+    const { wrapper, userStore } = await openUsers();
+    const dialog = await openDeletion(wrapper);
+    userStore.user = null;
+    await dialog.get("form").trigger("submit");
+    expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it("keeps role selection disabled and prepares a confirmation without a mutation", async () => {
+    query.mockResolvedValue(response(0));
+    const { wrapper } = await openUsers();
+    await flushPromises();
+    expect(wrapper.get("select").attributes("disabled")).toBeDefined();
+    expect(wrapper.text()).toContain("Скоро");
+
+    wrapper.getComponent(UserRow).vm.$emit("roleChange", "AUTHOR");
+    await flushPromises();
+    const dialog = wrapper.get("dialog");
+    expect(dialog.text()).toContain("Назначить роль «Автор»");
+    expect(dialog.get('button[type="submit"]').attributes("disabled")).toBeDefined();
+    await dialog.get("form").trigger("submit");
+    expect(mutate).not.toHaveBeenCalled();
   });
 });

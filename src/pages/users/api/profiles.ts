@@ -1,3 +1,4 @@
+import { DeleteProfileMutation } from "@/entities/user";
 import { apolloClient, graphql } from "@/shared/api";
 import { nonEmptyTextFilters, type UsersFilters } from "../lib/usersQuery";
 
@@ -24,7 +25,12 @@ const GetAllProfilesQuery = graphql(`
   }
 `);
 
-export async function getUsersPage(page: number, pageSize: number, filters: UsersFilters) {
+export async function getUsersPage(
+  page: number,
+  pageSize: number,
+  filters: UsersFilters,
+  queryDeduplication: boolean,
+) {
   const pagination = { page, pageSize };
   const filter: ReturnType<typeof nonEmptyTextFilters> & { profileRole?: UsersFilters["roles"] } =
     nonEmptyTextFilters(filters);
@@ -37,6 +43,17 @@ export async function getUsersPage(page: number, pageSize: number, filters: User
     query: GetAllProfilesQuery,
     variables: { request },
     fetchPolicy: "no-cache",
+    context: { queryDeduplication },
   });
   return data.getAllProfiles;
+}
+
+export async function deleteUserProfile(id: string) {
+  const { data } = await apolloClient.mutate({
+    mutation: DeleteProfileMutation,
+    variables: { id },
+  });
+  if (!data?.deleteProfile) {
+    throw new Error("Missing deleteProfile result");
+  }
 }

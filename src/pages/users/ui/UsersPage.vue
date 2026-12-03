@@ -1,8 +1,16 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, ref, watch } from "vue";
+import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useUserStore } from "@/entities/user";
 import type { Role } from "@/shared/api";
 import { UiButton, UiCard, UiEmptyState } from "@/shared/ui";
+import { deleteUserProfile } from "../api/profiles";
+import {
+  canManageUser,
+  canPrepareRoleChange,
+  type ManagedUser,
+  type UserAction,
+} from "../lib/userActions";
 import {
   queryFromUsers,
   usersFromQuery,
@@ -10,17 +18,25 @@ import {
   type UsersTextField,
 } from "../lib/usersQuery";
 import { useUsersList } from "../model/useUsersList";
+import UserActionDialog from "./UserActionDialog.vue";
 import UserRow from "./UserRow.vue";
 import UsersFilters from "./UsersFilters.vue";
 
 const TEXT_DELAY = 300;
 const route = useRoute();
 const router = useRouter();
+const userStore = useUserStore();
 const { users, pagination, loading, error, loadPage } = useUsersList();
 const applied = computed(() => usersFromQuery(route.query));
 const appliedQueryKey = computed(() => JSON.stringify(queryFromUsers(applied.value)));
 const draft = ref(applied.value.filters);
+const action = shallowRef<UserAction | null>(null);
+const deleting = ref(false);
+const deleteFailed = ref(false);
+const deleted = ref(false);
 let textTimer: ReturnType<typeof setTimeout> | undefined;
+let deletionRefresh: { key: string; moveBackIfEmpty: boolean } | null = null;
+let active = true;
 
 const filtersChanged = computed(
   () =>
@@ -30,6 +46,9 @@ const filtersChanged = computed(
 const canReset = computed(
   () =>
     appliedQueryKey.value !== "{}" || Object.values(draft.value).some((value) => value.length > 0),
+);
+const canConfirm = computed(
+  () => action.value?.kind === "delete" && canManageUser(userStore.user, action.value.user.id),
 );
 
 function cancelTextTimer() {
@@ -69,6 +88,75 @@ function resetFilters() {
   navigate(1, draft.value);
 }
 
+function openDelete(user: ManagedUser) {
+  if (!deleting.value && canManageUser(userStore.user, user.id)) {
+    deleteFailed.value = false;
+    action.value = { kind: "delete", user };
+  }
+}
+
+function openRoleChange(user: ManagedUser, role: Role) {
+  if (!deleting.value && canPrepareRoleChange(userStore.user, user, role)) {
+    deleteFailed.value = false;
+    action.value = { kind: "role", user, role };
+  }
+}
+
+function closeAction() {
+  if (!deleting.value) {
+    action.value = null;
+  }
+}
+
+async function loadAppliedPage() {
+  const state = applied.value;
+  const key = appliedQueryKey.value;
+  if (deletionRefresh?.key !== key) {
+    deletionRefresh = null;
+  }
+  const refresh = deletionRefresh;
+  const result = await loadPage(state, { queryDeduplication: refresh === null });
+  if (
+    result === undefined ||
+    refresh === null ||
+    deletionRefresh !== refresh ||
+    appliedQueryKey.value !== key
+  ) {
+    return;
+  }
+  deletionRefresh = null;
+  if (refresh.moveBackIfEmpty && state.page > 1 && (result.items?.length ?? 0) === 0) {
+    const query = queryFromUsers({ filters: state.filters, page: state.page - 1 });
+    deletionRefresh = { key: JSON.stringify(query), moveBackIfEmpty: false };
+    await router.replace({ query });
+  }
+}
+
+async function confirmAction() {
+  const selected = action.value;
+  if (deleting.value || selected === null || !canConfirm.value) {
+    return;
+  }
+  deleting.value = true;
+  deleteFailed.value = false;
+  deleted.value = false;
+  try {
+    await deleteUserProfile(selected.user.id);
+  } catch {
+    deleteFailed.value = true;
+    return;
+  } finally {
+    deleting.value = false;
+  }
+  if (!active) {
+    return;
+  }
+  action.value = null;
+  deleted.value = true;
+  deletionRefresh = { key: appliedQueryKey.value, moveBackIfEmpty: true };
+  await loadAppliedPage();
+}
+
 watch(
   () => route.fullPath,
   () => {
@@ -76,8 +164,11 @@ watch(
     draft.value = applied.value.filters;
   },
 );
-watch(appliedQueryKey, () => void loadPage(applied.value), { immediate: true });
-onScopeDispose(cancelTextTimer);
+watch(appliedQueryKey, loadAppliedPage, { immediate: true });
+onScopeDispose(() => {
+  active = false;
+  cancelTextTimer();
+});
 </script>
 
 <template>
@@ -100,7 +191,7 @@ onScopeDispose(cancelTextTimer);
     <UiCard v-else-if="error" tone="danger">
       <p role="alert">Не удалось загрузить пользователей.</p>
       <div>
-        <UiButton size="sm" @click="loadPage()">Повторить</UiButton>
+        <UiButton size="sm" @click="loadAppliedPage">Повторить</UiButton>
       </div>
     </UiCard>
     <UiEmptyState v-else-if="users.length === 0" text="Никого не нашли">
@@ -109,7 +200,15 @@ onScopeDispose(cancelTextTimer);
       </template>
     </UiEmptyState>
     <ul v-else class="users__list">
-      <UserRow v-for="user in users" :key="user.id" :user="user" />
+      <UserRow
+        v-for="user in users"
+        :key="user.id"
+        :user="user"
+        :is-self="userStore.user?.id === user.id"
+        :can-delete="canManageUser(userStore.user, user.id)"
+        @delete="openDelete(user)"
+        @role-change="openRoleChange(user, $event)"
+      />
     </ul>
 
     <div v-if="!loading && !error && pagination" class="users__footer">
@@ -139,6 +238,16 @@ onScopeDispose(cancelTextTimer);
         </UiButton>
       </nav>
     </div>
+    <p v-if="deleted" class="users__success" role="status">Аккаунт удалён</p>
+    <UserActionDialog
+      v-if="action"
+      :action="action"
+      :pending="deleting"
+      :failed="deleteFailed"
+      :can-confirm="canConfirm"
+      @cancel="closeAction"
+      @confirm="confirmAction"
+    />
   </section>
 </template>
 
@@ -159,7 +268,6 @@ onScopeDispose(cancelTextTimer);
 .users__list {
   margin: 0;
   padding: 0;
-  overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -205,5 +313,9 @@ onScopeDispose(cancelTextTimer);
 .users__footer {
   justify-content: space-between;
   color: var(--color-text-muted);
+}
+
+.users__success {
+  color: var(--color-success);
 }
 </style>
