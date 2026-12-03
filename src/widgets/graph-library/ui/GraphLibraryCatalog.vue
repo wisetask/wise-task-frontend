@@ -18,7 +18,7 @@ const props = defineProps<{ userId?: string; picker?: boolean; canCreate?: boole
 const emit = defineEmits<{ select: [item: LibraryGraph] }>();
 const filters = defineModel<LibraryFilters>({ required: true });
 
-const { items, loading, failed, hasNext, load } = useLibraryList();
+const list = useLibraryList();
 const inputName = ref(filters.value.name);
 const vertexId = useId();
 const directionId = useId();
@@ -37,10 +37,10 @@ const filterKey = computed(() => {
   ]);
 });
 const skeletonCount = computed(() => {
-  if (!loading.value) {
+  if (!list.loading) {
     return 0;
   }
-  if (props.picker || items.value.length > 0) {
+  if (props.picker || list.items.length > 0) {
     return 4;
   }
   return LIBRARY_PAGE_SIZE;
@@ -59,7 +59,7 @@ watch(
   [filterKey, () => filters.value.pages],
   (current, previous) => {
     const reset = current[0] !== previous[0] || current[1] < (previous[1] ?? 1);
-    void load(filters.value, props.userId, reset);
+    void list.load(filters.value, props.userId, reset);
   },
   { immediate: true },
 );
@@ -148,9 +148,13 @@ function loadMore() {
       />
     </div>
 
-    <div v-if="items.length || loading" class="library-catalog__grid" :aria-busy="loading">
+    <div
+      v-if="list.items.length || list.loading"
+      class="library-catalog__grid"
+      :aria-busy="list.loading"
+    >
       <LibraryGraphCard
-        v-for="item in items"
+        v-for="item in list.items"
         :key="item.id"
         :item="item"
         :picker="picker === true"
@@ -165,11 +169,15 @@ function loadMore() {
       </div>
     </div>
 
-    <div v-if="failed" class="library-catalog__status">
+    <div v-if="list.failed" class="library-catalog__status">
       <p role="alert">Не получилось загрузить графы.</p>
-      <UiButton @click="load(filters, userId, false)">Повторить</UiButton>
+      <UiButton @click="list.load(filters, userId, false)">Повторить</UiButton>
     </div>
-    <div v-else-if="!loading && items.length === 0" class="library-catalog__status" role="status">
+    <div
+      v-else-if="!list.loading && list.items.length === 0"
+      class="library-catalog__status"
+      role="status"
+    >
       <template v-if="filtered">
         <p>Ничего не нашлось</p>
         <UiButton @click="resetFilters">Сбросить фильтры</UiButton>
@@ -181,7 +189,11 @@ function loadMore() {
         >
       </template>
     </div>
-    <UiButton v-else-if="hasNext && !loading" class="library-catalog__more" @click="loadMore">
+    <UiButton
+      v-else-if="list.hasNext && !list.loading"
+      class="library-catalog__more"
+      @click="loadMore"
+    >
       Показать ещё
     </UiButton>
   </section>

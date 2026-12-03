@@ -1,9 +1,18 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
-import { apolloClient, getToken, removeToken, setToken } from "@/shared/api";
+import { apolloClient, getToken, refreshTokens, removeTokens, setTokens } from "@/shared/api";
 import { MyProfileQuery } from "../api/myProfile";
 import { parseToken } from "../lib/parseToken";
 import type { User } from "./types";
+
+function hasFreshToken(): boolean {
+  const token = getToken();
+  if (token === null) {
+    return false;
+  }
+  const tokenData = parseToken(token);
+  return tokenData !== null && tokenData.exp * 1000 > Date.now();
+}
 
 export const useUserStore = defineStore("user", () => {
   const user = ref<User | null>(null);
@@ -18,27 +27,28 @@ export const useUserStore = defineStore("user", () => {
     return loading;
   }
 
+  // ждем текущей загрузки профиля. пока профиль грузится, роль неизвестна
   function whenReady(): Promise<void> {
     return loading ?? Promise.resolve();
   }
 
   async function fetchProfile(): Promise<void> {
-    const token = getToken();
-    const tokenData = token ? parseToken(token) : null;
-
-    if (!tokenData || tokenData.exp * 1000 <= Date.now()) {
-      removeToken();
-      user.value = null;
-      return;
+    if (!hasFreshToken()) {
+      const refreshed = await refreshTokens();
+      if (!refreshed) {
+        removeTokens();
+        user.value = null;
+        return;
+      }
     }
 
     isLoading.value = true;
     try {
-      const result = await apolloClient.query({
+      const { data } = await apolloClient.query({
         query: MyProfileQuery,
         fetchPolicy: "network-only",
       });
-      const profile = result.data.getMyProfile;
+      const profile = data.getMyProfile;
       user.value = {
         id: profile.id,
         email: profile.email,
@@ -54,15 +64,15 @@ export const useUserStore = defineStore("user", () => {
     }
   }
 
-  async function logIn(token: string): Promise<void> {
+  async function logIn(token: string, refreshToken: string): Promise<void> {
     // Если до этого был вошедший пользователь, его данные не должны остаться в кэше.
     await apolloClient.clearStore();
-    setToken(token);
+    setTokens(token, refreshToken);
     await loadProfile();
   }
 
   async function logOut(): Promise<void> {
-    removeToken();
+    removeTokens();
     user.value = null;
     await apolloClient.clearStore();
   }

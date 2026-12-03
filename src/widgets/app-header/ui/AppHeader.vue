@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { MotionToggle } from "@/features/motion-switch";
+import { BackdropToggle, MotionToggle } from "@/features/motion-switch";
 import { ThemeToggle } from "@/features/theme-switch";
+import { userInitials } from "@/entities/user";
 import { UiButton } from "@/shared/ui";
-import { isSectionActive, userInitials, visibleSections } from "../lib/sections";
+import { isSectionActive, visibleSections } from "../lib/sections";
 import type { HeaderUser } from "../lib/sections";
 import UserMenu from "./UserMenu.vue";
 
@@ -113,6 +114,7 @@ onBeforeUnmount(() => {
     </nav>
 
     <div class="app-header__toggles">
+      <BackdropToggle />
       <MotionToggle />
       <ThemeToggle />
     </div>
@@ -264,6 +266,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-lg);
   background: var(--color-surface-muted);
   overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .app-header__link {
@@ -272,7 +275,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   align-items: center;
   height: var(--control-height-sm);
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-3);
   border-radius: var(--radius-md);
   color: var(--color-text-muted);
   font-weight: 600;
@@ -342,5 +345,36 @@ onBeforeUnmount(() => {
 .app-header__avatar:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/* Телефон: в одну строку разделы сжимались в узкую полоску. Делим шапку на две строки:
+   сверху логотип, переключатели и аватар, снизу разделы на всю ширину с прокруткой вбок.
+   Высоту шапки меняем и в общей переменной — по ней отступают фоны страниц и полоска загрузки. */
+@media (max-width: 720px) {
+  :global(:root) {
+    --header-height: 108px;
+  }
+
+  .app-header {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .app-header__logo {
+    margin-right: auto;
+  }
+
+  .app-header__nav {
+    flex-basis: 100%;
+    order: 1;
+    margin-right: 0;
+    scrollbar-width: none;
+  }
+
+  .app-header__nav::-webkit-scrollbar {
+    display: none;
+  }
 }
 </style>

@@ -1,24 +1,32 @@
 import { createRouter, createWebHistory } from "vue-router";
-import type { RouteRecordRaw } from "vue-router";
-import { AUTHOR_ACCESS, checkAccess, useUserStore, type AccessRule } from "@/entities/user";
+import type { RouteMeta, RouteRecordRaw } from "vue-router";
+import { checkAccess, useUserStore } from "@/entities/user";
+import type { Role } from "@/shared/api";
 import AppLayout from "./layouts/AppLayout.vue";
 
 declare module "vue-router" {
   interface RouteMeta {
-    requiresAuth?: AccessRule["requiresAuth"];
-    roles?: AccessRule["roles"];
+    requiresAuth?: boolean;
+    roles?: Role[];
+    samePage?: boolean;
   }
 }
 
-// Разделы, которых пока нет: на каждом заглушка. Когда страница появится,
-// маршрут заменяем на настоящий.
-const comingSoonPaths = ["tracks", "plugins", "users", "profile"];
+const SIGNED_IN: RouteMeta = { requiresAuth: true };
+const AUTHORS: RouteMeta = { roles: ["AUTHOR", "ADMIN"] };
+const ADMINS: RouteMeta = { roles: ["ADMIN"] };
+
+const comingSoonPages: { path: string; meta?: RouteMeta }[] = [
+  { path: "tracks" },
+  { path: "users", meta: ADMINS },
+];
 
 const comingSoonRoutes: RouteRecordRaw[] = [];
-for (const path of comingSoonPaths) {
+for (const page of comingSoonPages) {
   comingSoonRoutes.push({
-    path: path,
-    name: path,
+    path: page.path,
+    name: page.path,
+    meta: page.meta,
     component: () => import("@/pages/coming-soon"),
   });
 }
@@ -26,8 +34,6 @@ for (const path of comingSoonPaths) {
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    // Вход и регистрация: снаружи AppLayout, шапки на них нет.
-    // Имя "sign-in" нужно app/main.ts: туда ведёт перенаправление при 401.
     {
       path: "/sign-in",
       name: "sign-in",
@@ -38,7 +44,16 @@ export const router = createRouter({
       name: "sign-up",
       component: () => import("@/pages/sign-up"),
     },
-    // Страницы с шапкой
+    {
+      path: "/forgot-password",
+      name: "forgot-password",
+      component: () => import("@/pages/forgot-password"),
+    },
+    {
+      path: "/profile/reset_password",
+      name: "reset-password",
+      component: () => import("@/pages/reset-password"),
+    },
     {
       path: "/",
       component: AppLayout,
@@ -53,54 +68,80 @@ export const router = createRouter({
           component: () => import("@/pages/sandbox"),
         },
         {
+          path: "relations",
+          name: "relations",
+          component: () => import("@/pages/relations"),
+        },
+        {
+          path: "algorithms",
+          name: "algorithms",
+          component: () => import("@/pages/algorithms"),
+        },
+        {
           path: "tasks",
           name: "tasks",
+          meta: SIGNED_IN,
           component: () => import("@/pages/tasks"),
         },
         {
           path: "tasks/:id",
           name: "task",
+          meta: SIGNED_IN,
           component: () => import("@/pages/task"),
+        },
+        {
+          path: "solutions",
+          name: "solutions",
+          meta: SIGNED_IN,
+          component: () => import("@/pages/solutions"),
         },
         {
           path: "graphs",
           name: "graphs",
-          meta: { requiresAuth: true },
+          meta: SIGNED_IN,
           component: () => import("@/pages/graphs").then((pages) => pages.GraphLibraryPage),
         },
         {
           path: "graphs/new",
           name: "graph-new",
-          meta: { roles: AUTHOR_ACCESS.roles },
+          meta: AUTHORS,
           component: () => import("@/pages/graphs").then((pages) => pages.NewGraphPage),
         },
         {
           path: "graphs/:id",
           name: "graph",
-          meta: { requiresAuth: true },
+          meta: SIGNED_IN,
           props: true,
           component: () => import("@/pages/graphs").then((pages) => pages.GraphDetailsPage),
+        },
+        {
+          path: "solutions/:id",
+          name: "solution",
+          meta: { requiresAuth: true, samePage: true },
+          component: () => import("@/pages/solution"),
+        },
+        {
+          path: "constructor",
+          name: "constructor",
+          meta: AUTHORS,
+          component: () => import("@/pages/task-constructor"),
+        },
+        {
+          path: "plugins",
+          name: "plugins",
+          meta: AUTHORS,
+          component: () => import("@/pages/plugins"),
+        },
+        {
+          path: "profile",
+          name: "profile",
+          meta: SIGNED_IN,
+          component: () => import("@/pages/profile"),
         },
         {
           path: "forbidden",
           name: "forbidden",
           component: () => import("@/pages/forbidden"),
-        },
-        {
-          path: "solutions",
-          name: "solutions",
-          component: () => import("@/pages/solutions"),
-        },
-        {
-          path: "solutions/:id",
-          name: "solution",
-          component: () => import("@/pages/solution"),
-          meta: { samePage: true },
-        },
-        {
-          path: "constructor",
-          name: "constructor",
-          component: () => import("@/pages/task-constructor"),
         },
         {
           path: "ui-kit",
@@ -119,12 +160,10 @@ export const router = createRouter({
 });
 
 router.beforeEach(async (to) => {
-  if (!to.meta.requiresAuth && !to.meta.roles?.length) {
-    return true;
-  }
-  const user = useUserStore();
-  await user.whenReady();
-  const access = checkAccess(user.user, to.meta);
+  const userStore = useUserStore();
+  await userStore.whenReady();
+
+  const access = checkAccess(userStore.user, to.meta);
   if (access === "sign-in") {
     return { name: "sign-in", query: { redirect: to.fullPath } };
   }

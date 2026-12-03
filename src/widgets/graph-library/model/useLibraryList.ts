@@ -1,4 +1,4 @@
-import { onScopeDispose, ref, shallowRef } from "vue";
+import { onScopeDispose, reactive, ref, shallowRef } from "vue";
 import { apolloClient } from "@/shared/api";
 import { GetLibraryGraphs, readLibraryGraph, type LibraryGraph } from "../api/graphs";
 import type { LibraryFilters } from "./filters";
@@ -14,11 +14,12 @@ export function useLibraryList() {
   let request = 0;
 
   onScopeDispose(() => {
-    request += 1;
+    request = request + 1;
   });
 
   async function load(filters: LibraryFilters, userId: string | undefined, reset: boolean) {
-    const current = ++request;
+    request = request + 1;
+    const current = request;
     if (reset) {
       items.value = [];
       nextPage = 0;
@@ -57,7 +58,7 @@ export function useLibraryList() {
         const response = result.data.getAllGraphs;
         items.value = items.value.concat((response.items ?? []).map(readLibraryGraph));
         hasNext.value = response.pagination?.hasNext === true;
-        nextPage += 1;
+        nextPage = nextPage + 1;
       }
     } catch {
       if (current === request) {
@@ -70,5 +71,5 @@ export function useLibraryList() {
     }
   }
 
-  return { items, loading, failed, hasNext, load };
+  return reactive({ items, loading, failed, hasNext, load });
 }

@@ -8,8 +8,6 @@ export interface AccessRule {
 
 export type AccessResult = "allow" | "sign-in" | "forbidden";
 
-export const AUTHOR_ACCESS: AccessRule = { roles: ["AUTHOR", "ADMIN"] };
-
 export function checkAccess(user: User | null, rule: AccessRule): AccessResult {
   const roles = rule.roles ?? [];
   const needsAuth = rule.requiresAuth === true || roles.length > 0;

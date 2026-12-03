@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { RouterLink, useRoute } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { createEmptyGraph, setDirected, type Graph } from "@/entities/graph";
 import { useUserStore } from "@/entities/user";
+import { GuidedTour, TASK_TOUR } from "@/features/guided-tour";
 import { rememberRecentTask } from "@/shared/lib/recentTasks";
 import { UiButton, UiCheckbox } from "@/shared/ui";
 import { GraphEditor } from "@/widgets/graph-editor";
@@ -17,23 +18,37 @@ import {
 } from "@/widgets/task-view";
 import { burstSparks, emptyGraphNote, repeatJoke, successTitle } from "../model/checkMotion";
 import { isTaskMissing, loadTaskErrorText, solveErrorText } from "../model/errors";
+import { canDeleteTask } from "../model/taskDelete";
 import { useSolve } from "../model/useSolve";
 import { useTask } from "../model/useTask";
 import { useAttempts, useNextTask } from "../model/useTaskExtras";
 import TaskAttempts from "./TaskAttempts.vue";
+import TaskDeleteButton from "./TaskDeleteButton.vue";
 
 const SPARKS = burstSparks(18);
 const FLASH_TIME = 1400;
 const SPIN_TIME = 600;
 
 const route = useRoute();
-const { view, isUnsupported, loading, error, load } = useTask();
+const router = useRouter();
+const { view, authorId, isUnsupported, loading, error, load } = useTask();
 const { checking, result, error: checkError, check, clear } = useSolve();
 const userStore = useUserStore();
 const { attempts, total: attemptCount, load: loadAttempts } = useAttempts();
 const { next: nextTask, load: loadNextTask } = useNextTask();
 
 const userId = computed(() => (userStore.user === null ? "" : userStore.user.id));
+const canDelete = computed(() => {
+  const user = userStore.user;
+  if (user === null) {
+    return false;
+  }
+  return canDeleteTask(user.role, user.id, authorId.value);
+});
+
+function onDeleted() {
+  router.push({ name: "tasks" });
+}
 
 const answer = ref<Graph>(createEmptyGraph(false));
 const answerKey = ref(0);
@@ -236,8 +251,39 @@ onBeforeUnmount(() => {
             Все задачи
           </RouterLink>
         </template>
-        <template v-if="userId !== ''" #bottom>
-          <TaskAttempts :attempts="attempts" :total="attemptCount" @pick="onPickAttempt" />
+        <template #bottom>
+          <button
+            type="button"
+            class="task-page__side-check"
+            :class="{ 'task-page__side-check--solved': solved && !checking }"
+            :disabled="checking"
+            :aria-busy="checking"
+            title="Проверить решение (Ctrl+Enter)"
+            @click="onCheck"
+          >
+            <svg v-if="solved && !checking" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12.5 L10 17.5 L19 7" />
+            </svg>
+            <svg v-else viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="6" cy="17" r="2.5" />
+              <circle cx="12" cy="7" r="2.5" />
+              <circle cx="18" cy="17" r="2.5" />
+              <path d="M7.3 14.8 L10.7 9.2 M13.3 9.2 L16.7 14.8 M8.5 17 H15.5" />
+            </svg>
+            {{ checkLabel }}
+          </button>
+          <TaskAttempts
+            v-if="userId !== ''"
+            :attempts="attempts"
+            :total="attemptCount"
+            @pick="onPickAttempt"
+          />
+          <TaskDeleteButton
+            v-if="canDelete"
+            :task-id="view.id"
+            :task-name="view.name"
+            @deleted="onDeleted"
+          />
         </template>
       </TaskCondition>
 
@@ -377,10 +423,64 @@ onBeforeUnmount(() => {
         <div v-if="checking" class="task-page__scan" aria-hidden="true" />
       </section>
     </div>
+    <GuidedTour v-if="view !== null" id="task" :steps="TASK_TOUR" :delay="1200" />
   </main>
 </template>
 
 <style scoped>
+.task-page__side-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-height-md);
+  margin-bottom: var(--space-3);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.task-page__side-check:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.task-page__side-check:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.task-page__side-check:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.task-page__side-check:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.task-page__side-check--solved {
+  background: var(--color-success);
+}
+
+.task-page__side-check svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .task-page {
   display: flex;
   flex-direction: column;

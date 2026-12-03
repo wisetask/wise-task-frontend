@@ -2,12 +2,17 @@
 import { computed, ref } from "vue";
 import { pathsOfLength, power } from "@/entities/relation";
 import {
+  UiBadge,
   UiButton,
+  UiCard,
   UiCheckbox,
+  UiEmptyState,
   UiIconButton,
   UiSegmented,
+  UiSelect,
   UiTextField,
   type UiSegmentedOption,
+  type UiSelectOption,
 } from "@/shared/ui";
 import {
   countFilled,
@@ -31,6 +36,13 @@ const MODE_OPTIONS: UiSegmentedOption[] = [
   { value: "edit", label: "Правка" },
   { value: "view", label: "Просмотр" },
   { value: "check", label: "Проверка" },
+];
+const relationKind = ref("any");
+const KIND_OPTIONS: UiSelectOption[] = [
+  { value: "any", label: "Любое" },
+  { value: "symmetric", label: "Симметричное" },
+  { value: "antisymmetric", label: "Антисимметричное" },
+  { value: "asymmetric", label: "Асимметричное" },
 ];
 const isSaving = ref(false);
 
@@ -128,6 +140,14 @@ function fakeSave() {
         />
         <UiTextField v-model="password" label="Пароль" type="password" required />
         <UiTextField model-value="Нельзя изменить" label="Недоступное поле" disabled />
+        <UiSelect v-model="relationKind" label="Тип отношения" :options="KIND_OPTIONS" />
+        <UiSelect
+          v-model="relationKind"
+          label="Недоступный список"
+          :options="KIND_OPTIONS"
+          hint="Список нельзя открыть"
+          disabled
+        />
       </div>
     </section>
 
@@ -156,6 +176,32 @@ function fakeSave() {
             <path d="M6 6 L18 18 M18 6 L6 18" />
           </svg>
         </UiIconButton>
+      </div>
+    </section>
+
+    <section class="ui-kit__section">
+      <h2 class="ui-kit__heading">Карточки, пустые списки и плашки</h2>
+      <div class="ui-kit__row">
+        <UiBadge>Ждёт</UiBadge>
+        <UiBadge tone="success">Одобрен</UiBadge>
+        <UiBadge tone="neutral">12</UiBadge>
+        <UiBadge size="md">Автор</UiBadge>
+      </div>
+      <div class="ui-kit__stack">
+        <UiCard title="Карточка" lead="Серая строка под заголовком.">
+          <template #actions>
+            <UiBadge tone="neutral">справа от заголовка</UiBadge>
+          </template>
+          <p>Содержимое карточки.</p>
+        </UiCard>
+        <UiCard title="Опасное действие" size="lg" tone="danger">
+          <UiButton variant="danger">Удалить</UiButton>
+        </UiCard>
+        <UiEmptyState text="Ничего не нашли.">
+          <template #actions>
+            <UiButton size="sm">Сбросить фильтры</UiButton>
+          </template>
+        </UiEmptyState>
       </div>
     </section>
 
@@ -206,6 +252,12 @@ function fakeSave() {
 
 .ui-kit__section {
   margin-bottom: var(--space-6);
+}
+
+.ui-kit__stack {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 }
 
 .ui-kit__heading {

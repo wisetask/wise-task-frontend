@@ -50,6 +50,12 @@ describe("graph library catalog", () => {
       history: createMemoryHistory(),
       routes: [
         { path: "/graphs", name: "graphs", component: GraphLibraryPage },
+        {
+          path: "/graphs/new",
+          name: "graph-new",
+          meta: { roles: ["AUTHOR", "ADMIN"] },
+          component: GraphLibraryPage,
+        },
         { path: "/graphs/:id", name: "graph", component: GraphLibraryPage },
       ],
     });

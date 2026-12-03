@@ -2,6 +2,7 @@ import { fromBackendGraph, type BackendGraph, type Graph } from "@/entities/grap
 import { apolloClient } from "@/shared/api";
 import { GetTaskGraphQuery } from "../api/getTaskGraph";
 import { tryLoadFullGraph } from "./loadGraph";
+import { graphToLoad } from "./taskView";
 
 const loaded = new Map<string, Promise<Graph | null>>();
 
@@ -31,6 +32,13 @@ async function fetchTaskGraph(taskId: string): Promise<Graph | null> {
   } catch {
     return null;
   }
+}
+
+export function rememberThumbGraph(taskId: string, data: BackendGraph | null | undefined) {
+  if (!data || graphToLoad(data) !== null) {
+    return;
+  }
+  loaded.set(taskId, Promise.resolve(graphOrNull(data)));
 }
 
 export function loadThumbGraph(taskId: string): Promise<Graph | null> {

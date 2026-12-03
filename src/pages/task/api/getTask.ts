@@ -9,6 +9,7 @@ export const GetTaskQuery = graphql(`
       description
       category
       author {
+        id
         firstName
         lastName
       }

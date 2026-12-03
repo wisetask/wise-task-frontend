@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { Graph } from "@/entities/graph";
 import { useGraphHistory } from "@/features/graph-history";
 import { motionAllowed } from "@/shared/lib/motion";
@@ -19,7 +19,6 @@ import {
   type ShapeKind,
   type VertexWave,
 } from "../lib/celebrations";
-import { runAlgorithm, type AlgorithmKind, type AlgorithmRun } from "../lib/algorithms";
 import { pasteShift, type GraphClipboard } from "../lib/clipboard";
 import type { Point } from "../lib/geometry";
 import {
@@ -33,7 +32,6 @@ import { isTyping } from "../lib/pointer";
 import { allowEverything, canRunHotkey, canUseTool, type EditorRules } from "../lib/rules";
 import { isSelectionValid, type EditorTool, type GraphSelection } from "../lib/selection";
 import { useEditorKeys } from "../lib/useEditorKeys";
-import GraphAlgorithmPlayer from "./GraphAlgorithmPlayer.vue";
 import GraphCanvas from "./GraphCanvas.vue";
 import GraphHotkeysHelp from "./GraphHotkeysHelp.vue";
 import GraphPropertiesPanel from "./GraphPropertiesPanel.vue";
@@ -57,28 +55,20 @@ const graph = defineModel<Graph>("graph", { required: true });
 const tool = defineModel<EditorTool>("tool", { default: "vertex" });
 
 const selection = ref<GraphSelection | null>(null);
+
+const emit = defineEmits<{ pick: [kind: string] }>();
+
+watch(selection, (value) => {
+  if (value !== null) {
+    emit("pick", value.kind);
+  }
+});
 const panelOpen = ref(true);
 const helpOpen = ref(false);
 const showDegrees = ref(false);
 const showComponents = ref(false);
 const wave = ref<VertexWave | null>(null);
 const celebration = ref<CelebrationKind | null>(null);
-const algorithm = ref<AlgorithmRun | null>(null);
-const algorithmIndex = ref(0);
-const algorithmPlaying = ref(false);
-const algorithmSpeed = ref("1");
-let algorithmTimer = 0;
-const STEP_TIME = 1300;
-
-const running = computed(() => algorithm.value !== null);
-
-const algorithmStep = computed(() => {
-  if (algorithm.value === null || algorithm.value.steps.length === 0) {
-    return null;
-  }
-  return algorithm.value.steps[algorithmIndex.value];
-});
-
 const mood = ref<CanvasMood>("");
 const comet = ref<Comet | null>(null);
 const glowIds = ref<string[]>([]);
@@ -111,7 +101,7 @@ const canUndo = history.canUndo;
 const canRedo = history.canRedo;
 
 const { isSpaceHeld } = useEditorKeys({
-  isEnabled: () => !props.readonly && algorithm.value === null,
+  isEnabled: () => !props.readonly,
   onAction: runHotkey,
 });
 
@@ -254,106 +244,6 @@ function runHotkey(action: HotkeyAction, isRepeat: boolean) {
 
 watch(graph, forgetMissingSelection);
 
-function stopPlaying() {
-  algorithmPlaying.value = false;
-  window.clearInterval(algorithmTimer);
-  algorithmTimer = 0;
-}
-
-function lastAlgorithmIndex(): number {
-  if (algorithm.value === null) {
-    return 0;
-  }
-  return algorithm.value.steps.length - 1;
-}
-
-function nextAlgorithmStep() {
-  if (algorithmIndex.value < lastAlgorithmIndex()) {
-    algorithmIndex.value = algorithmIndex.value + 1;
-  }
-  if (algorithmIndex.value >= lastAlgorithmIndex()) {
-    stopPlaying();
-  }
-}
-
-function startPlaying() {
-  stopPlaying();
-  if (algorithm.value === null || algorithm.value.steps.length === 0) {
-    return;
-  }
-  if (algorithmIndex.value >= lastAlgorithmIndex()) {
-    algorithmIndex.value = 0;
-  }
-  algorithmPlaying.value = true;
-  const delay = STEP_TIME / Number(algorithmSpeed.value);
-  algorithmTimer = window.setInterval(nextAlgorithmStep, delay);
-}
-
-function toggleAlgorithm() {
-  if (algorithmPlaying.value) {
-    stopPlaying();
-  } else {
-    startPlaying();
-  }
-}
-
-function showAlgorithmStep(index: number) {
-  stopPlaying();
-  algorithmIndex.value = index;
-}
-
-function changeSpeed(speed: string) {
-  algorithmSpeed.value = speed;
-  if (algorithmPlaying.value) {
-    startPlaying();
-  }
-}
-
-function startAlgorithm(kind: AlgorithmKind) {
-  if (selection.value === null || selection.value.kind !== "vertex") {
-    return;
-  }
-  const run = runAlgorithm(kind, graph.value, selection.value.id);
-  selection.value = null;
-  algorithm.value = run;
-  algorithmIndex.value = 0;
-  startPlaying();
-}
-
-function closeAlgorithm() {
-  stopPlaying();
-  algorithm.value = null;
-}
-
-watch(graph, () => {
-  if (algorithm.value !== null) {
-    closeAlgorithm();
-  }
-});
-
-function onPlayerKey(event: KeyboardEvent) {
-  if (algorithm.value === null || isTyping(event)) {
-    return;
-  }
-  const last = lastAlgorithmIndex();
-  if (event.code === "Escape") {
-    closeAlgorithm();
-  } else if (event.code === "Space") {
-    toggleAlgorithm();
-  } else if (event.code === "ArrowRight" && algorithmIndex.value < last) {
-    showAlgorithmStep(algorithmIndex.value + 1);
-  } else if (event.code === "ArrowLeft" && algorithmIndex.value > 0) {
-    showAlgorithmStep(algorithmIndex.value - 1);
-  } else if (event.code === "Home") {
-    showAlgorithmStep(0);
-  } else if (event.code === "End") {
-    showAlgorithmStep(last);
-  } else {
-    return;
-  }
-  event.preventDefault();
-}
-
 function showToast(kind: CelebrationKind) {
   celebration.value = kind;
   window.clearTimeout(celebrationTimer);
@@ -452,13 +342,10 @@ function sparkStyle(angle: number) {
 
 onMounted(() => {
   window.addEventListener("keydown", onSecretKey);
-  window.addEventListener("keydown", onPlayerKey);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onSecretKey);
-  window.removeEventListener("keydown", onPlayerKey);
-  stopPlaying();
   window.clearTimeout(celebrationTimer);
   window.clearTimeout(effectTimer);
 });
@@ -512,7 +399,6 @@ defineExpose({
           v-model:selection="selection"
           :tool="tool"
           :readonly="readonly"
-          :locked="running"
           :pan-mode="isSpaceHeld"
           :rules="rules"
           :show-degrees="analysis && showDegrees"
@@ -520,7 +406,6 @@ defineExpose({
           :mood="mood"
           :comet="comet"
           :glow-ids="glowIds"
-          :algorithm-step="algorithmStep"
           :show-components="analysis && showComponents"
           @before-change="onBeforeChange"
           @triple-click="celebrate('stars', [])"
@@ -528,14 +413,14 @@ defineExpose({
       </div>
 
       <GraphToolbar
-        v-if="!readonly && !running"
+        v-if="!readonly"
         v-model:tool="tool"
         class="graph-editor__toolbar"
         :rules="rules"
         @help="helpOpen = true"
       />
 
-      <div v-if="!running && (!readonly || $slots.tools)" class="graph-editor__topbar">
+      <div v-if="!readonly || $slots.tools" class="graph-editor__topbar">
         <div v-if="!readonly" class="graph-editor__group">
           <button
             type="button"
@@ -569,22 +454,7 @@ defineExpose({
         </div>
       </div>
 
-      <GraphStatsBar v-if="!running" :graph="graph" class="graph-editor__stats" />
-
-      <Transition name="graph-editor-player">
-        <GraphAlgorithmPlayer
-          v-if="algorithm !== null"
-          class="graph-editor__player"
-          :run="algorithm"
-          :index="algorithmIndex"
-          :playing="algorithmPlaying"
-          :speed="algorithmSpeed"
-          @step="showAlgorithmStep"
-          @toggle="toggleAlgorithm"
-          @close="closeAlgorithm"
-          @update:speed="changeSpeed"
-        />
-      </Transition>
+      <GraphStatsBar :graph="graph" class="graph-editor__stats" />
 
       <Transition name="graph-editor-toast">
         <div
@@ -643,7 +513,6 @@ defineExpose({
           class="graph-editor__properties"
           :rules="rules"
           :analysis="analysis"
-          @run-algorithm="startAlgorithm"
           @arrange="replaceGraph"
           @before-change="onBeforeChange"
           @help="helpOpen = true"
@@ -771,7 +640,7 @@ defineExpose({
   bottom: var(--space-4);
   left: 50%;
   z-index: 5;
-  max-width: calc(100% - 420px);
+  max-width: max(calc(100% - 420px), 180px);
   transform: translateX(-50%);
 }
 
@@ -907,6 +776,12 @@ defineExpose({
   }
 }
 
+@media (max-width: 1100px) {
+  .graph-editor__stats {
+    bottom: calc(var(--space-4) + 52px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .graph-editor__burst-icon,
   .graph-editor__spark {
@@ -916,27 +791,6 @@ defineExpose({
   .graph-editor__spark {
     display: none;
   }
-}
-
-.graph-editor__player {
-  position: absolute;
-  bottom: var(--space-4);
-  left: 50%;
-  z-index: 7;
-  transform: translateX(-50%);
-}
-
-.graph-editor-player-enter-active,
-.graph-editor-player-leave-active {
-  transition:
-    opacity var(--duration) var(--ease-out),
-    transform var(--duration) var(--ease-out);
-}
-
-.graph-editor-player-enter-from,
-.graph-editor-player-leave-to {
-  opacity: 0;
-  transform: translateX(-50%) translateY(16px);
 }
 
 .graph-editor__actions {

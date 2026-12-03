@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { graphFileName, graphToFileText } from "@/entities/graph";
-import { AUTHOR_ACCESS, checkAccess, useUserStore } from "@/entities/user";
+import { checkAccess, useUserStore } from "@/entities/user";
 import { apolloClient } from "@/shared/api";
 import { downloadText } from "@/shared/lib/downloadText";
 import { UiButton } from "@/shared/ui";
@@ -18,7 +18,9 @@ const loadFailed = ref(false);
 const confirmDelete = ref(false);
 const deleting = ref(false);
 const deleteFailed = ref(false);
-const canUse = computed(() => checkAccess(user.user, AUTHOR_ACCESS) === "allow");
+const canUse = computed(
+  () => checkAccess(user.user, router.resolve({ name: "constructor" }).meta) === "allow",
+);
 const canDelete = computed(
   () => canUse.value && (user.user?.role === "ADMIN" || item.value?.authorId === user.user?.id),
 );

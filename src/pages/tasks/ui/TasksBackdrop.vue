@@ -150,10 +150,6 @@ onBeforeUnmount(() => {
         </template>
       </g>
     </svg>
-    <p v-if="run !== null" :key="runKey" class="showcase__caption">
-      <span class="showcase__caption-dot" />
-      {{ run.caption }}
-    </p>
   </div>
 </template>
 
@@ -268,32 +264,6 @@ onBeforeUnmount(() => {
   animation: showcase-try 120ms linear var(--delay) var(--tries);
 }
 
-.showcase__caption {
-  position: absolute;
-  bottom: var(--space-4);
-  left: var(--space-4);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: calc(100vw - 2 * var(--space-4));
-  margin: 0;
-  padding: var(--space-1) var(--space-3);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-surface) 80%, transparent);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  font-style: italic;
-  animation: showcase-caption 600ms var(--ease-out) 300ms backwards;
-}
-
-.showcase__caption-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--run);
-}
-
 @keyframes showcase-in {
   from {
     opacity: 0;
@@ -333,13 +303,6 @@ onBeforeUnmount(() => {
   100% {
     opacity: 0;
     transform: scale(1.5);
-  }
-}
-
-@keyframes showcase-caption {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
   }
 }
 </style>

@@ -10,7 +10,7 @@ import {
 } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { setDirected, type Graph } from "@/entities/graph";
-import { AUTHOR_ACCESS, checkAccess, useUserStore } from "@/entities/user";
+import { checkAccess, useUserStore } from "@/entities/user";
 import {
   addCondition,
   conditionFromPlugin,
@@ -20,7 +20,9 @@ import {
   usePlugins,
   type Plugin,
 } from "@/features/task-conditions";
+import { CONSTRUCTOR_TOUR, GuidedTour, requestTour } from "@/features/guided-tour";
 import { categoryColor } from "@/shared/lib/categoryColor";
+import { backdropsAllowed } from "@/shared/lib/backdrops";
 import { motionAllowed } from "@/shared/lib/motion";
 import { UiButton, UiCheckbox, UiTextArea, UiTextField } from "@/shared/ui";
 import {
@@ -40,6 +42,7 @@ import {
   draftReadiness,
   draftTabs,
   draftTitle,
+  forbiddenCharsError,
   graphForRules,
   studentHints,
   studentRules,
@@ -134,6 +137,7 @@ const shownProblems = ref<string[]>([]);
 const needsSignIn = ref(false);
 const errorMessage = computed(() => createErrorMessage(createError.value));
 const lively = computed(() => motionAllowed());
+const backdrops = computed(() => backdropsAllowed());
 
 const tabs = computed(() => draftTabs(draft.value));
 const problems = computed(() => draftProblems(draft.value));
@@ -185,7 +189,9 @@ for (const template of GRAPH_TEMPLATES) {
   templateGraphs.set(template.id, buildTemplate(template.id, false));
 }
 const templatesOpen = ref(draft.value.graph.vertices.length === 0);
-const canUseLibrary = computed(() => checkAccess(userStore.user, AUTHOR_ACCESS) === "allow");
+const canUseLibrary = computed(
+  () => route.name === "constructor" && checkAccess(userStore.user, route.meta) === "allow",
+);
 const libraryGraphId = computed(() => {
   const id = route.query.graph;
   if (route.name === "constructor" && typeof id === "string" && id !== "") {
@@ -576,6 +582,7 @@ onBeforeUnmount(() => {
 <template>
   <main class="constructor">
     <ConstructorBackdrop
+      v-if="backdrops"
       :lively="lively"
       :title="pageTitle"
       :category="draft.category"
@@ -640,6 +647,9 @@ onBeforeUnmount(() => {
           {{ tab.title }}
         </button>
       </nav>
+      <UiButton size="sm" variant="ghost" class="constructor__help" @click="requestTour">
+        Как пользоваться
+      </UiButton>
       <div
         v-if="isClearing"
         class="constructor__actions"
@@ -735,7 +745,7 @@ onBeforeUnmount(() => {
       role="alert"
     >
       <span>{{ graphImportError }}</span>
-      <UiButton size="sm" @click="graphImportAttempt += 1">Повторить</UiButton>
+      <UiButton size="sm" @click="graphImportAttempt = graphImportAttempt + 1">Повторить</UiButton>
       <UiButton size="sm" @click="dismissLibraryGraph">Закрыть</UiButton>
     </div>
 
@@ -753,7 +763,12 @@ onBeforeUnmount(() => {
             :class="{ 'constructor__field--ping': pinged === 'name' }"
             data-field="name"
           >
-            <UiTextField v-model="draft.name" label="Название" required />
+            <UiTextField
+              v-model="draft.name"
+              label="Название"
+              :error="forbiddenCharsError(draft.name)"
+              required
+            />
           </div>
           <div
             class="constructor__field"
@@ -793,6 +808,7 @@ onBeforeUnmount(() => {
               v-model="draft.description"
               label="Описание"
               hint="Что нужно сделать студенту. Это он увидит первым."
+              :error="forbiddenCharsError(draft.description)"
               :rows="5"
               required
             />
@@ -1164,6 +1180,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
     </Transition>
+    <GuidedTour id="constructor" :steps="CONSTRUCTOR_TOUR" />
   </main>
 </template>
 
@@ -1237,6 +1254,14 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--space-2);
   margin-left: auto;
+}
+
+.constructor__help {
+  margin-left: auto;
+}
+
+.constructor__help + .constructor__actions {
+  margin-left: 0;
 }
 
 .constructor__confirm {

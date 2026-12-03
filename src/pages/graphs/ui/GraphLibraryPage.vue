@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { AUTHOR_ACCESS, checkAccess, useUserStore } from "@/entities/user";
+import { checkAccess, useUserStore } from "@/entities/user";
 import { filtersFromQuery, filtersToQuery, GraphLibraryCatalog } from "@/widgets/graph-library";
 import type { LibraryFilters } from "@/widgets/graph-library";
 
 const route = useRoute();
 const router = useRouter();
 const user = useUserStore();
-const canCreate = computed(() => checkAccess(user.user, AUTHOR_ACCESS) === "allow");
+const canCreate = computed(
+  () => checkAccess(user.user, router.resolve({ name: "graph-new" }).meta) === "allow",
+);
 const filters = computed({
   get: () => filtersFromQuery(route.query),
   set: (value: LibraryFilters) => {

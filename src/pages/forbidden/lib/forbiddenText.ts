@@ -12,12 +12,8 @@ export function forbiddenText(roles: readonly Role[] | undefined): string {
   }
 
   const names = roles.map((role) => ROLE_DATIVE[role]);
-  const prefix = "Эта страница доступна только ";
-  if (names.length === 1) {
-    return prefix + names[0];
-  }
+  const list =
+    names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " и " + names[names.length - 1];
 
-  const firstRoles = names.slice(0, -1).join(", ");
-  const lastRole = names[names.length - 1];
-  return prefix + firstRoles + " и " + lastRole;
+  return "Эта страница доступна только " + list;
 }

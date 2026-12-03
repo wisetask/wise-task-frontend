@@ -94,4 +94,32 @@ describe("relation matrix", () => {
     expect(cells[1].classes()).toContain("relation-matrix__cell--highlight");
     expect(cells[0].classes()).not.toContain("relation-matrix__cell--highlight");
   });
+
+  it("tints the focused row and column", () => {
+    const wrapper = mount(RelationMatrix, {
+      props: { values: EXPECTED, focusRow: 1, focusCol: null },
+    });
+    const cells = wrapper.findAll(".relation-matrix__cell");
+    const tinted = cells.map((cell) => cell.classes("relation-matrix__cell--focus"));
+    expect(tinted).toEqual([false, false, true, true]);
+    expect(wrapper.find("tbody .relation-matrix__head--focus").text()).toBe("2");
+  });
+
+  it("marks cells and the diagonal", () => {
+    const wrapper = mount(RelationMatrix, {
+      props: {
+        values: EXPECTED,
+        diagonal: true,
+        marks: [
+          { row: 0, col: 1, kind: "present" },
+          { row: 1, col: 0, kind: "missing" },
+        ],
+      },
+    });
+    const cells = wrapper.findAll(".relation-matrix__cell");
+    expect(cells[0].classes()).toContain("relation-matrix__cell--diagonal");
+    expect(cells[1].classes()).toContain("relation-matrix__cell--present");
+    expect(cells[2].classes()).toContain("relation-matrix__cell--missing");
+    expect(cells[3].classes()).toContain("relation-matrix__cell--diagonal");
+  });
 });

@@ -11,6 +11,7 @@ import {
 import { downloadBlob } from "@/shared/lib/downloadBlob";
 import { downloadText } from "@/shared/lib/downloadText";
 import { svgToPng } from "@/shared/lib/svgToPng";
+import { GuidedTour, SANDBOX_TOUR } from "@/features/guided-tour";
 import { UiIconButton, UiMenuButton, type UiMenuItem } from "@/shared/ui";
 import {
   allowEverything,
@@ -29,6 +30,18 @@ const savedGraph = loadGraph(storage);
 const graph = ref<Graph>(savedGraph === null ? createEmptyGraph(false) : savedGraph);
 const tool = ref<EditorTool>("vertex");
 const viewOnly = ref(false);
+const picks = ref(0);
+function onPick(kind: string) {
+  if (kind === "vertex") {
+    picks.value = picks.value + 1;
+  }
+}
+
+const tourProgress = computed(() => ({
+  vertices: graph.value.vertices.length,
+  edges: graph.value.edges.length,
+  picks: picks.value,
+}));
 const rules = ref<EditorRules>(allowEverything());
 const rulesOpen = ref(false);
 const editor = ref<InstanceType<typeof GraphEditor> | null>(null);
@@ -177,6 +190,7 @@ function clearGraph() {
         :readonly="viewOnly"
         :rules="rules"
         analysis
+        @pick="onPick"
       >
         <template #tools>
           <div class="sandbox__tools" role="toolbar" aria-label="Песочница">
@@ -259,6 +273,7 @@ function clearGraph() {
       accept=".json,application/json"
       @change="onFileChosen"
     />
+    <GuidedTour v-if="!viewOnly" id="sandbox" :steps="SANDBOX_TOUR" :progress="tourProgress" />
   </main>
 </template>
 

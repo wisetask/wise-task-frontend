@@ -6,6 +6,8 @@ import {
   createTaskDraft,
   draftProblems,
   draftReadiness,
+  forbiddenCharsError,
+  forbiddenCharsIn,
   draftTabs,
   draftTitle,
   graphForRules,
@@ -239,5 +241,28 @@ describe("task draft", () => {
     view = studentView(draft);
     expect(view.graph).not.toBeNull();
     expect(JSON.stringify(view)).not.toContain("Нужно шесть вершин");
+  });
+});
+
+describe("forbidden characters", () => {
+  it("finds characters the server does not accept", () => {
+    expect(forbiddenCharsIn("Граф <A> #1")).toEqual(["#", "<", ">"]);
+    expect(forbiddenCharsIn("Обычное название (1, 2)")).toEqual([]);
+    expect(forbiddenCharsError("a | b")).toBe("Сервер не примет символы | — уберите их");
+    expect(forbiddenCharsError("нормально")).toBe("");
+  });
+
+  it("keeps the task unready while the name or description has them", () => {
+    const draft = createTaskDraft();
+    draft.name = "Цена $5";
+    draft.description = "Постройте граф ~ как на рисунке";
+    const items = draftReadiness(draft);
+    expect(items[0]).toEqual({
+      text: "Уберите лишние символы из названия",
+      isDone: false,
+      target: "name",
+    });
+    expect(items[2].isDone).toBe(false);
+    expect(items[2].text).toBe("Уберите лишние символы из описания");
   });
 });

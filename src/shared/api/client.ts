@@ -1,8 +1,18 @@
-import { ApolloClient, ApolloLink, HttpLink, InMemoryCache } from "@apollo/client/core";
+import {
+  ApolloClient,
+  ApolloLink,
+  HttpLink,
+  InMemoryCache,
+  Observable,
+  type FetchResult,
+  type ObservableSubscription,
+} from "@apollo/client/core";
 import { onError } from "@apollo/client/link/error";
 import { setContext } from "@apollo/client/link/context";
 import { env } from "@/shared/config/env";
-import { getToken, removeToken } from "./token";
+import { refreshTokens } from "./refresh";
+import { shouldEndSession } from "./session";
+import { getToken, removeTokens } from "./token";
 
 let unauthorizedHandler: (() => void) | null = null;
 
@@ -28,18 +38,59 @@ const authLink = setContext((_, { headers, skipAuth }) => {
   };
 });
 
-const errorLink = onError(({ graphQLErrors, networkError }) => {
-  const isHttp401 =
-    networkError != null && "statusCode" in networkError && networkError.statusCode === 401;
-  const isGraphqlUnauthorized = graphQLErrors?.some(
-    (error) => error.extensions?.classification === "UNAUTHORIZED",
-  );
+const errorLink = onError((response) => {
+  const networkError = response.networkError;
+  const httpStatus =
+    networkError != null && "statusCode" in networkError ? networkError.statusCode : null;
 
-  if (isHttp401 || isGraphqlUnauthorized) {
-    removeToken();
-    unauthorizedHandler?.();
+  const classifications: string[] = [];
+  for (const error of response.graphQLErrors ?? []) {
+    const classification = error.extensions?.classification;
+    if (typeof classification === "string") {
+      classifications.push(classification);
+    }
   }
+
+  const endSession = shouldEndSession({
+    httpStatus: httpStatus,
+    classifications: classifications,
+    keepSession: response.operation.getContext().keepSession === true,
+  });
+
+  if (!endSession) {
+    return;
+  }
+
+  const operation = response.operation;
+  const context = operation.getContext();
+  if (context.skipAuth === true || context.afterRefresh === true) {
+    endUserSession();
+    return;
+  }
+
+  return new Observable<FetchResult>((observer) => {
+    let subscription: ObservableSubscription | null = null;
+    refreshTokens().then((refreshed) => {
+      if (!refreshed) {
+        endUserSession();
+        observer.error(response.networkError ?? new Error("Сессия закончилась, войдите снова."));
+        return;
+      }
+      operation.setContext({ afterRefresh: true });
+      subscription = response.forward(operation).subscribe(observer);
+    });
+    return () => {
+      if (subscription !== null) {
+        subscription.unsubscribe();
+      }
+    };
+  });
 });
+
+function endUserSession() {
+  removeTokens();
+  unauthorizedHandler?.();
+}
 
 export const apolloClient = new ApolloClient({
   link: ApolloLink.from([errorLink, authLink, httpLink]),

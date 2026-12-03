@@ -32,7 +32,13 @@ function constructorRouter() {
   return createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: "/", alias: "/constructor", name: "constructor", component: TaskConstructorPage },
+      {
+        path: "/",
+        alias: "/constructor",
+        name: "constructor",
+        meta: { roles: ["AUTHOR", "ADMIN"] },
+        component: TaskConstructorPage,
+      },
     ],
   });
 }
@@ -134,7 +140,9 @@ describe("library in the task constructor", () => {
       loading: false,
       networkStatus: 7,
     });
-    const wrapper = mountPage(undefined, constructorRouter(), "AUTHOR");
+    const router = constructorRouter();
+    await router.push("/constructor");
+    const wrapper = mountPage(undefined, router, "AUTHOR");
     await wrapper.get("#constructor-tab-graph").trigger("click");
     const toggle = wrapper.findAll("button").find((button) => button.text() === "Из библиотеки");
     await toggle?.trigger("click");
