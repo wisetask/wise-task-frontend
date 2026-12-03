@@ -1,5 +1,6 @@
 import { computed, onScopeDispose, ref, shallowRef } from "vue";
 import { getUsersPage } from "../api/profiles";
+import { usersFromQuery, type UsersQuery } from "../lib/usersQuery";
 
 const PAGE_SIZE = 20;
 
@@ -9,20 +10,20 @@ export function useUsersList() {
   const pagination = computed(() => result.value?.pagination ?? null);
   const loading = ref(false);
   const error = ref(false);
-  let requestedPage = 1;
+  let requestedQuery = usersFromQuery({});
   let lastRequest = 0;
 
   onScopeDispose(() => {
     lastRequest += 1;
   });
 
-  async function loadPage(page = requestedPage) {
-    requestedPage = page;
+  async function loadPage(query: UsersQuery = requestedQuery) {
+    requestedQuery = query;
     const request = ++lastRequest;
     loading.value = true;
     error.value = false;
     try {
-      const response = await getUsersPage(page - 1, PAGE_SIZE);
+      const response = await getUsersPage(query.page - 1, PAGE_SIZE, query.filters);
       if (request === lastRequest) {
         result.value = response;
       }

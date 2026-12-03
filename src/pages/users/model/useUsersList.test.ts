@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope } from "vue";
 import type { EffectScope } from "vue";
+import { usersFromQuery } from "../lib/usersQuery";
 import { useUsersList } from "./useUsersList";
 
 const query = vi.hoisted(() => vi.fn());
@@ -63,7 +64,7 @@ describe("useUsersList", () => {
     query.mockResolvedValueOnce(usersPage(0)).mockResolvedValueOnce(usersPage(1));
     const list = scope.run(useUsersList)!;
 
-    await list.loadPage(1);
+    await list.loadPage();
 
     expect(query).toHaveBeenNthCalledWith(
       1,
@@ -74,7 +75,7 @@ describe("useUsersList", () => {
     expect(list.users.value.map((user) => user.id)).toEqual(["0"]);
     expect(list.pagination.value).toMatchObject({ totalCount: 21, hasNext: true });
 
-    await list.loadPage(2);
+    await list.loadPage(usersFromQuery({ page: "2" }));
 
     expect(query).toHaveBeenNthCalledWith(
       2,
@@ -90,7 +91,9 @@ describe("useUsersList", () => {
     query.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(usersPage(1));
     const list = scope.run(useUsersList)!;
 
-    await list.loadPage(2);
+    await list.loadPage(
+      usersFromQuery({ page: "2", lastName: "  Петров ", role: ["AUTHOR", "ADMIN"] }),
+    );
     expect(list.error.value).toBe(true);
     expect(list.loading.value).toBe(false);
 
@@ -102,7 +105,12 @@ describe("useUsersList", () => {
     expect(query).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
-        variables: { request: { pagination: { page: 1, pageSize: 20 } } },
+        variables: {
+          request: {
+            pagination: { page: 1, pageSize: 20 },
+            filter: { lastName: "Петров", profileRole: ["AUTHOR", "ADMIN"] },
+          },
+        },
       }),
     );
     expect(list.users.value.map((user) => user.id)).toEqual(["1"]);
@@ -114,8 +122,8 @@ describe("useUsersList", () => {
     query.mockReturnValueOnce(older.promise).mockResolvedValueOnce(usersPage(1));
     const list = scope.run(useUsersList)!;
 
-    const first = list.loadPage(1);
-    await list.loadPage(2);
+    const first = list.loadPage();
+    await list.loadPage(usersFromQuery({ page: "2" }));
     older.resolve(usersPage(0));
     await first;
 
@@ -129,8 +137,8 @@ describe("useUsersList", () => {
     query.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
     const list = scope.run(useUsersList)!;
 
-    const first = list.loadPage(1);
-    const second = list.loadPage(2);
+    const first = list.loadPage();
+    const second = list.loadPage(usersFromQuery({ page: "2" }));
     older.reject(new Error("stale"));
     await first;
 
