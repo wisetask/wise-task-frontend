@@ -43,6 +43,7 @@ export function useLibraryList() {
             request: {
               pagination: { page: nextPage, pageSize: LIBRARY_PAGE_SIZE },
               filter: {
+                isNamed: true,
                 name: filters.name || undefined,
                 authorId: authorId,
                 vertexCount: filters.vertices ?? undefined,

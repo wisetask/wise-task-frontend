@@ -130,7 +130,7 @@ describe("task draft", () => {
     expect(draftReadiness(draft)).toEqual([
       { text: "Название", isDone: true, target: "name" },
       { text: "Категория", isDone: true, target: "category" },
-      { text: "Описание", isDone: true, target: "description" },
+      { text: "Формулировка задачи", isDone: true, target: "description" },
       { text: "Граф: 2 вершины, 1 ребро", isDone: true, target: "graph" },
       { text: "Проверки: 1", isDone: true, target: "conditions" },
     ]);
@@ -198,7 +198,7 @@ describe("task draft", () => {
     draft.rules.direction = "undirected";
     draft.rules.canMove = false;
     expect(studentHints(draft)).toEqual([
-      "Ответ начинается с копии графа задачи.",
+      "Решение начинается с копии графа задачи.",
       "Граф в ответе может быть только неориентированным.",
       "В этой задаче нельзя двигать вершины.",
     ]);
@@ -263,6 +263,6 @@ describe("forbidden characters", () => {
       target: "name",
     });
     expect(items[2].isDone).toBe(false);
-    expect(items[2].text).toBe("Уберите лишние символы из описания");
+    expect(items[2].text).toBe("Уберите лишние символы из формулировки");
   });
 });

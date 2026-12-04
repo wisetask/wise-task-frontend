@@ -14,8 +14,8 @@ describe("task marks", () => {
   });
 
   it("names the marks", () => {
-    expect(markTitle("solved")).toBe("Решена");
-    expect(markTitle("tried")).toBe("Были попытки");
+    expect(markTitle("solved")).toBe("Задача решена");
+    expect(markTitle("tried")).toBe("Задача не решена");
     expect(markTitle(undefined)).toBe("");
   });
 

@@ -3,13 +3,6 @@ export interface TaskLink {
   name: string;
 }
 
-export interface Attempt {
-  id: string;
-  isCorrect: boolean;
-}
-
-export const ATTEMPTS_SHOWN = 8;
-
 export function pickNextTask(
   items: TaskLink[],
   currentId: string,
@@ -26,16 +19,4 @@ export function pickNextTask(
   }
   const index = Math.min(Math.floor(random * others.length), others.length - 1);
   return others[index];
-}
-
-export function recentAttempts(items: Attempt[]): Attempt[] {
-  const result: Attempt[] = [];
-  for (let index = items.length - 1; index >= 0 && result.length < ATTEMPTS_SHOWN; index--) {
-    result.push(items[index]);
-  }
-  return result;
-}
-
-export function attemptTitle(position: number, total: number): string {
-  return "Попытка " + (total - position);
 }

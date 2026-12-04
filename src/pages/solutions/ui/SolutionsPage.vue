@@ -30,8 +30,6 @@ import AttemptPath from "./AttemptPath.vue";
 import AttemptStar from "./AttemptStar.vue";
 import SolutionPreviewPopover from "./SolutionPreviewPopover.vue";
 import SolutionsBackdrop from "./SolutionsBackdrop.vue";
-import SolutionsTips from "./SolutionsTips.vue";
-import TaskMap from "./TaskMap.vue";
 
 const STEP = 20;
 const SKELETONS = [1, 2, 3, 4];
@@ -39,7 +37,6 @@ const PREVIEW_DELAY = 450;
 const PREVIEW_WIDTH = 340;
 const PREVIEW_HEIGHT = 380;
 const FEED_SIZE = 8;
-const FLASH_TIME = 1600;
 const ART_POINTS = [
   { x: 14, y: 40 },
   { x: 52, y: 14 },
@@ -63,9 +60,7 @@ const sentinel = ref<HTMLElement | null>(null);
 const categoryList = ref<HTMLElement | null>(null);
 const indicator = ref({ top: 0, height: 0, visible: false });
 const hoveredKey = ref("");
-const flashKey = ref("");
 let previewTimer = 0;
-let flashTimer = 0;
 let observer: IntersectionObserver | null = null;
 
 const lively = computed(() => motionAllowed());
@@ -219,46 +214,6 @@ function cardId(key: string): string {
   return "solution-card-" + key;
 }
 
-function indexOfGroup(list: TaskGroup[], key: string): number {
-  for (let position = 0; position < list.length; position++) {
-    if (list[position].key === key) {
-      return position;
-    }
-  }
-  return -1;
-}
-
-function flashCard(key: string, tries: number) {
-  const card = document.getElementById(cardId(key));
-  if (card === null && tries > 0) {
-    window.setTimeout(() => flashCard(key, tries - 1), 200);
-    return;
-  }
-  if (card !== null) {
-    card.scrollIntoView({ behavior: motionAllowed() ? "smooth" : "auto", block: "center" });
-  }
-  window.clearTimeout(flashTimer);
-  flashKey.value = key;
-  flashTimer = window.setTimeout(() => {
-    flashKey.value = "";
-  }, FLASH_TIME);
-}
-
-function pickFromMap(key: string) {
-  if (indexOfGroup(filtered.value, key) === -1) {
-    filter.value = "all";
-    query.value = "";
-    category.value = "";
-  }
-  nextTick(() => {
-    const position = indexOfGroup(filtered.value, key);
-    if (position >= shownCount.value) {
-      shownCount.value = position + STEP;
-    }
-    nextTick(() => flashCard(key, 3));
-  });
-}
-
 function onCardEnter(group: TaskGroup, event: PointerEvent) {
   hidePreview();
   hoveredKey.value = group.key;
@@ -312,7 +267,6 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.clearTimeout(previewTimer);
-  window.clearTimeout(flashTimer);
   window.removeEventListener("resize", moveIndicator);
   if (observer !== null) {
     observer.disconnect();
@@ -324,16 +278,6 @@ onBeforeUnmount(() => {
   <div class="solutions-page">
     <SolutionsBackdrop v-if="backdrops" />
     <aside class="solutions-side solutions-side--left" aria-label="Категории">
-      <section v-if="groups.length > 0" class="solutions-side__card solutions-side__map">
-        <p class="solutions-side__title">Карта задач</p>
-        <TaskMap
-          :groups="groups"
-          :active-key="hoveredKey"
-          :active-category="category !== '' ? category : hoveredCategory"
-          @pick="pickFromMap"
-        />
-      </section>
-
       <p class="solutions-side__title">Категории</p>
       <ul ref="categoryList" class="solutions-side__list">
         <span
@@ -399,7 +343,6 @@ onBeforeUnmount(() => {
           <span class="solutions-side__sample solutions-side__sample--last" />
           последняя попытка
         </p>
-        <p class="solutions-side__note">Кружки идут по порядку: слева старые, справа новые.</p>
       </section>
     </aside>
 
@@ -549,7 +492,6 @@ onBeforeUnmount(() => {
                 :class="[
                   catClass(group.category),
                   group.solved ? 'solutions__card--solved' : 'solutions__card--open',
-                  { 'solutions__card--flash': flashKey === group.key },
                 ]"
                 @pointerenter="onCardEnter(group, $event)"
                 @pointerleave="onCardLeave"
@@ -605,7 +547,7 @@ onBeforeUnmount(() => {
                       :disabled="continuing !== ''"
                       @click="continueFrom(group)"
                     >
-                      Продолжить с последнего графа
+                      Продолжить с последнего решения
                     </button>
                   </div>
                 </div>
@@ -679,10 +621,6 @@ onBeforeUnmount(() => {
       <section v-if="feed.length > 0" class="solutions-side__card">
         <p class="solutions-side__title">Лента попыток</p>
         <AttemptFeed :items="feed" />
-      </section>
-
-      <section class="solutions-side__card">
-        <SolutionsTips />
       </section>
     </aside>
   </div>
@@ -1440,11 +1378,6 @@ onBeforeUnmount(() => {
   border-color: transparent;
 }
 
-.solutions-side__map {
-  margin-bottom: var(--space-3);
-  animation-name: solutions-side-in;
-}
-
 .solutions-side__category--glow {
   color: var(--color-text);
 }
@@ -1453,10 +1386,6 @@ onBeforeUnmount(() => {
   background: var(--cat);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--cat) 30%, transparent);
   transform: scale(1.3);
-}
-
-.solutions__card--flash {
-  animation: solutions-flash-card 1.5s var(--ease-out);
 }
 
 .solutions-side__legend {
@@ -1582,20 +1511,6 @@ onBeforeUnmount(() => {
 @keyframes solutions-turn {
   to {
     --stuck-angle: 360deg;
-  }
-}
-
-@keyframes solutions-flash-card {
-  0%,
-  100% {
-    box-shadow: none;
-  }
-  20%,
-  60% {
-    border-color: var(--cat);
-    box-shadow:
-      0 0 0 4px color-mix(in srgb, var(--cat) 35%, transparent),
-      var(--shadow-popover);
   }
 }
 

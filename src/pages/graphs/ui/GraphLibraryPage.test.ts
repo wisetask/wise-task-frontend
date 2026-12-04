@@ -79,7 +79,13 @@ describe("graph library catalog", () => {
         variables: {
           request: {
             pagination: { page: 1, pageSize: 24 },
-            filter: { name: "Цикл", authorId: "student-1", isDirect: false, vertexCount: 3 },
+            filter: {
+              isNamed: true,
+              name: "Цикл",
+              authorId: "student-1",
+              isDirect: false,
+              vertexCount: 3,
+            },
           },
         },
       }),

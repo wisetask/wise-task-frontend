@@ -192,9 +192,9 @@ const recipe = computed(() => {
   }
   if (cell === null) {
     return (
-      "Встаньте в клетку " +
+      "Выберите клетку (i, j) матрицы " +
       powerTitle(exponent.value) +
-      ": подсветятся строка и столбец, которые нужно перемножить, а на графе — начало и конец пути."
+      ", чтобы увидеть, какие строка и столбец участвуют в её вычислении."
     );
   }
   if (!solvedNow.value) {
@@ -361,11 +361,8 @@ function confirmMultiply() {
 <template>
   <main class="relations">
     <header class="relations__head">
-      <h1 class="relations__title">Отношения</h1>
-      <p class="relations__lead">
-        Возводите матрицу отношения в степень и разбирайтесь, что считает каждая клетка: пути по
-        графу, их наличие или вес.
-      </p>
+      <h1 class="relations__title">Бинарные отношения</h1>
+      <p class="relations__lead">Исследуйте свойства бинарных отношений.</p>
       <button type="button" class="relations__tour" @click="requestTour">
         Как пользоваться страницей
       </button>
@@ -386,7 +383,7 @@ function confirmMultiply() {
         <RelationProperties :matrix="relation" @explain="violation = $event" />
       </div>
 
-      <UiCard class="relations__card relations__board" title="Степени матрицы">
+      <UiCard class="relations__card relations__board" title="Возведение матрицы в степень">
         <template #actions>
           <UiSegmented
             :model-value="multiplyValue"

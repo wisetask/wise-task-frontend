@@ -153,6 +153,7 @@ describe("library in the task constructor", () => {
           request: {
             pagination: { page: 0, pageSize: 24 },
             filter: {
+              isNamed: true,
               name: undefined,
               authorId: undefined,
               vertexCount: undefined,
@@ -173,13 +174,13 @@ describe("library in the task constructor", () => {
 describe("task constructor page", () => {
   it("adds the graph tab when the graph is given", async () => {
     const wrapper = mountPage();
-    expect(tabTitles(wrapper)).toEqual(["Основное", "Условия (0 проверок)", "Как увидит студент"]);
+    expect(tabTitles(wrapper)).toEqual(["Основное", "Условия (0 проверок)", "Что увидит студент"]);
     await wrapper.find('input[type="checkbox"]').setValue(true);
     expect(tabTitles(wrapper)).toEqual([
       "Основное",
       "Граф",
       "Условия (0 проверок)",
-      "Как увидит студент",
+      "Что увидит студент",
     ]);
     await wrapper.findAll('[role="tab"]')[1].trigger("click");
     expect(wrapper.find(".graph-editor").exists()).toBe(true);
@@ -355,7 +356,7 @@ describe("task constructor page", () => {
     expect(hints).toContain("нельзя добавлять");
     expect(hints).toContain("копии графа задачи");
     expect(wrapper.find(".constructor__task").text()).toContain("Граф пока пустой");
-    expect(wrapper.find(".constructor__answer").text()).toContain("Ваш ответ");
+    expect(wrapper.find(".constructor__answer").text()).toContain("Ваше решение");
   });
 
   it("has no switch for showing only the first mistake", () => {

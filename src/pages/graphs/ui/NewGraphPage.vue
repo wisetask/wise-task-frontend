@@ -131,6 +131,10 @@ async function save() {
   if (busy.value || graph.value.vertices.length === 0) {
     return;
   }
+  if (name.value.trim() === "") {
+    error.value = "Введите название графа — без него граф не попадёт в библиотеку.";
+    return;
+  }
   busy.value = true;
   error.value = "";
   try {
@@ -191,7 +195,7 @@ async function save() {
       <UiButton type="submit" :disabled="busy">Сгенерировать</UiButton>
     </form>
     <div class="new-graph__controls">
-      <UiTextField v-model="name" label="Название" :disabled="busy" />
+      <UiTextField v-model="name" label="Название" :disabled="busy" required />
       <UiButton v-if="mode === 'draw'" :disabled="busy" @click="fileInput?.click()">
         Загрузить из файла
       </UiButton>

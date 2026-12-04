@@ -8,6 +8,7 @@ declare module "vue-router" {
   interface RouteMeta {
     requiresAuth?: boolean;
     roles?: Role[];
+    // AppLayout не перезапускает анимацию перехода между страницами с одним именем маршрута
     samePage?: boolean;
   }
 }
@@ -16,10 +17,9 @@ const SIGNED_IN: RouteMeta = { requiresAuth: true };
 const AUTHORS: RouteMeta = { roles: ["AUTHOR", "ADMIN"] };
 const ADMINS: RouteMeta = { roles: ["ADMIN"] };
 
-const comingSoonPages: { path: string; meta?: RouteMeta }[] = [
-  { path: "tracks" },
-  { path: "users", meta: ADMINS },
-];
+// Разделы, которых пока нет: на каждом заглушка. Когда страница появится,
+// маршрут заменяем на настоящий.
+const comingSoonPages: { path: string; meta?: RouteMeta }[] = [{ path: "tracks" }];
 
 const comingSoonRoutes: RouteRecordRaw[] = [];
 for (const page of comingSoonPages) {
@@ -49,11 +49,14 @@ export const router = createRouter({
       name: "forgot-password",
       component: () => import("@/pages/forgot-password"),
     },
+    // Путь задан бэком: ссылка в письме ведёт на /profile/reset_password?token=...
+    // (настройка reset-password.recovery-link в wise-task-profile).
     {
       path: "/profile/reset_password",
       name: "reset-password",
       component: () => import("@/pages/reset-password"),
     },
+    // Страницы с шапкой
     {
       path: "/",
       component: AppLayout,
@@ -137,6 +140,12 @@ export const router = createRouter({
           name: "profile",
           meta: SIGNED_IN,
           component: () => import("@/pages/profile"),
+        },
+        {
+          path: "users",
+          name: "users",
+          meta: ADMINS,
+          component: () => import("@/pages/users"),
         },
         {
           path: "forbidden",

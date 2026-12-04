@@ -38,7 +38,6 @@ import {
 import { categoryColor, markTitle, type TaskMark } from "../model/taskMarks";
 import { useTaskList } from "../model/useTaskList";
 import { useTaskMarks } from "../model/useTaskMarks";
-import GraphFactCard from "./GraphFactCard.vue";
 import KonigsbergScene from "./KonigsbergScene.vue";
 import TaskPreviewPopover from "./TaskPreviewPopover.vue";
 import TasksBackdrop from "./TasksBackdrop.vue";
@@ -118,11 +117,6 @@ let countFrame = 0;
 let phrases: string[] = [BASE_PLACEHOLDER];
 let observer: IntersectionObserver | null = null;
 let scroller: HTMLElement | null = null;
-
-const canCreate = computed(() => {
-  const user = userStore.user;
-  return user !== null && (user.role === "AUTHOR" || user.role === "ADMIN");
-});
 
 const countText = computed(() => {
   if (shownCount.value === null) {
@@ -634,19 +628,14 @@ onBeforeUnmount(() => {
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="M3.5 8.5 L6.5 11.5 L12.5 4.5" />
             </svg>
-            Решена
+            Задача решена
           </span>
-          вы уже решили верно
         </p>
         <p class="tasks-side__legend-row">
           <span class="tasks__card-mark tasks__card-mark--tried">
             <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" /></svg>
-            Были попытки
+            Задача не решена
           </span>
-          пока без верного ответа
-        </p>
-        <p class="tasks-side__note tasks-side__note--card">
-          Подержите курсор на карточке — покажу граф и полное условие.
         </p>
       </section>
     </aside>
@@ -656,7 +645,6 @@ onBeforeUnmount(() => {
         <TasksConstellation v-if="backdrops" class="tasks__sky" />
         <div class="tasks__heading">
           <h1 class="tasks__title">Задачи</h1>
-          <p class="tasks__lead">Выберите задачу, постройте граф — и проверьте решение сразу.</p>
         </div>
         <svg v-if="backdrops" class="tasks__art" viewBox="0 0 162 54" aria-hidden="true">
           <path
@@ -680,12 +668,6 @@ onBeforeUnmount(() => {
             <animateMotion :path="ART_ROUTE" dur="7s" begin="1.2s" repeatCount="indefinite" />
           </circle>
         </svg>
-        <RouterLink v-if="canCreate" class="tasks__create" :to="{ name: 'constructor' }">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 5 V19 M5 12 H19" />
-          </svg>
-          Создать задачу
-        </RouterLink>
       </header>
 
       <form
@@ -1029,10 +1011,6 @@ onBeforeUnmount(() => {
         </button>
       </section>
 
-      <section class="tasks-side__card">
-        <GraphFactCard />
-      </section>
-
       <section v-if="recent.length > 0" class="tasks-side__card">
         <div class="tasks-side__head">
           <p class="tasks-side__title">Недавно открытые</p>
@@ -1067,24 +1045,6 @@ onBeforeUnmount(() => {
             </RouterLink>
           </li>
         </ul>
-      </section>
-
-      <section class="tasks-side__card">
-        <p class="tasks-side__title">Быстрые клавиши</p>
-        <dl class="tasks-side__keys">
-          <div class="tasks-side__key">
-            <dt><kbd>/</kbd></dt>
-            <dd>к поиску</dd>
-          </div>
-          <div class="tasks-side__key">
-            <dt><kbd>Esc</kbd></dt>
-            <dd>очистить поиск</dd>
-          </div>
-          <div class="tasks-side__key">
-            <dt><kbd>Ctrl</kbd> + <kbd>Enter</kbd></dt>
-            <dd>проверить решение в задаче</dd>
-          </div>
-        </dl>
       </section>
     </aside>
   </div>
@@ -1121,11 +1081,6 @@ onBeforeUnmount(() => {
   font-weight: 800;
 }
 
-.tasks__lead {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
 .tasks__art {
   flex-shrink: 0;
   width: 162px;
@@ -1159,55 +1114,12 @@ onBeforeUnmount(() => {
   filter: drop-shadow(0 0 4px var(--graph-active));
 }
 
-.tasks__create {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-  animation: tasks-rise 420ms var(--ease-out) 120ms backwards;
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
-
-.tasks__create:hover {
-  background: var(--color-accent-hover);
-  box-shadow: var(--shadow-accent);
-  transform: translateY(-1px);
-}
-
-.tasks__create:active {
-  transform: scale(0.97);
-}
-
-.tasks__create:focus-visible,
 .tasks__chip:focus-visible,
 .tasks__card:focus-visible,
 .tasks__clear:focus-visible,
 .tasks__top:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
-}
-
-.tasks__create svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  transition: transform var(--duration) var(--ease-spring);
-}
-
-.tasks__create:hover svg {
-  transform: rotate(90deg);
 }
 
 .tasks__search {
@@ -1930,8 +1842,7 @@ onBeforeUnmount(() => {
   display: none;
 }
 
-.tasks__kbd,
-.tasks-side__keys kbd {
+.tasks__kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2139,10 +2050,6 @@ onBeforeUnmount(() => {
   font-size: 12px;
 }
 
-.tasks-side__note--card {
-  padding: 0;
-}
-
 .tasks-side__recent-solved {
   stroke: var(--color-success) !important;
   stroke-width: 2.6 !important;
@@ -2282,30 +2189,6 @@ onBeforeUnmount(() => {
 
 .tasks-side__recent-link:hover svg {
   stroke: var(--color-accent);
-}
-
-.tasks-side__keys {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-}
-
-.tasks-side__key {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 12px;
-}
-
-.tasks-side__key dt {
-  flex-shrink: 0;
-  color: var(--color-text-muted);
-}
-
-.tasks-side__key dd {
-  margin: 0;
-  color: var(--color-text-muted);
 }
 
 @media (min-width: 1280px) {
