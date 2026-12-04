@@ -1,17 +1,20 @@
-import { CodegenConfig } from "@graphql-codegen/cli";
+// настройки для программы codegen
+
+import type { CodegenConfig } from "@graphql-codegen/cli";
 
 const config: CodegenConfig = {
-  schema: "https://wisetask.ru/graphql",
-  documents: ["./graphql/**/*.graphql"],
+  schema: "./schema/*.graphqls",
+  documents: ["src/**/*.{ts,vue}"],
+  ignoreNoDocuments: true,
   generates: {
-    "./src/__generated__/": {
+    "./src/shared/api/generated/": {
       preset: "client",
-      presetConfig: {
-        gqlTagName: "gql",
+      config: {
+        useTypeImports: true,
+        scalars: { Long: "number" },
       },
     },
   },
-  ignoreNoDocuments: true,
 };
 
 export default config;
