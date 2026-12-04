@@ -22,7 +22,6 @@ const ADMINS: RouteMeta = { roles: ["ADMIN"] };
 const comingSoonPages: { path: string; meta?: RouteMeta }[] = [
   { path: "tracks" },
   { path: "graphs" },
-  { path: "users", meta: ADMINS },
 ];
 
 const comingSoonRoutes: RouteRecordRaw[] = [];
@@ -125,6 +124,12 @@ export const router = createRouter({
           name: "profile",
           meta: SIGNED_IN,
           component: () => import("@/pages/profile"),
+        },
+        {
+          path: "users",
+          name: "users",
+          meta: ADMINS,
+          component: () => import("@/pages/users"),
         },
         {
           path: "forbidden",

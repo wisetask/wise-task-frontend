@@ -77,10 +77,13 @@ function toggle() {
   }
 }
 
-function choose(id: string) {
+function choose(item: UiMenuItem) {
+  if (item.disabled) {
+    return;
+  }
   close();
   focusTrigger();
-  emit("select", id);
+  emit("select", item.id);
 }
 
 function onTriggerKeydown(event: KeyboardEvent) {
@@ -145,7 +148,8 @@ onBeforeUnmount(() => {
         type="button"
         role="menuitem"
         class="ui-menu-button__item"
-        @click="choose(item.id)"
+        :aria-disabled="item.disabled || undefined"
+        @click="choose(item)"
       >
         <span class="ui-menu-button__label">{{ item.label }}</span>
         <span v-if="item.hint" class="ui-menu-button__hint">{{ item.hint }}</span>
@@ -198,8 +202,13 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
-.ui-menu-button__item:hover {
+.ui-menu-button__item:hover:not([aria-disabled="true"]) {
   background: var(--color-surface-hover);
+}
+
+.ui-menu-button__item[aria-disabled="true"] {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
 }
 
 .ui-menu-button__item:focus-visible {

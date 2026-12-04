@@ -1,6 +1,5 @@
 import { useMutation } from "@vue/apollo-composable";
-import { useUserStore } from "@/entities/user";
-import { DeleteProfileMutation } from "../api/deleteProfile";
+import { DeleteProfileMutation, useUserStore } from "@/entities/user";
 
 export function useDeleteAccount() {
   const userStore = useUserStore();
