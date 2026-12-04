@@ -4,9 +4,11 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 import { BackdropToggle, MotionToggle } from "@/features/motion-switch";
 import { ThemeToggle } from "@/features/theme-switch";
 import { userInitials } from "@/entities/user";
+import { detectDomainFromPath } from "@/shared/config/domains.ts";
 import { UiButton } from "@/shared/ui";
 import { isSectionActive, visibleSections } from "../lib/sections";
 import type { HeaderUser } from "../lib/sections";
+import DomainSwitcher from "./DomainSwitcher.vue";
 import UserMenu from "./UserMenu.vue";
 
 const props = defineProps<{ user: HeaderUser | null }>();
@@ -19,7 +21,11 @@ const isMenuOpen = ref(false);
 const userArea = ref<HTMLElement | null>(null);
 const avatarButton = ref<HTMLButtonElement | null>(null);
 
-const sections = computed(() => visibleSections(props.user === null ? null : props.user.role));
+const activeDomain = computed(() => detectDomainFromPath(route.path));
+
+const sections = computed(() =>
+  visibleSections(props.user === null ? null : props.user.role, route.path),
+);
 
 const initials = computed(() => {
   if (props.user === null) {
@@ -37,8 +43,6 @@ function onSignOut() {
   emit("signOut");
 }
 
-// Клик мимо аватара и меню закрывает меню. Клик по самому аватару сюда не попадает,
-// иначе меню закрылось бы здесь и тут же открылось снова по click.
 function onWindowPointerDown(event: PointerEvent) {
   if (!isMenuOpen.value || userArea.value === null) {
     return;
@@ -81,27 +85,36 @@ onBeforeUnmount(() => {
 
 <template>
   <header class="app-header">
-    <RouterLink to="/" class="app-header__logo">
-      <svg class="app-header__logo-icon" viewBox="0 0 28 28" aria-hidden="true">
-        <path class="app-header__logo-edges" d="M14 6 L6 22 L22 22 Z" />
-        <circle class="app-header__logo-vertex app-header__logo-vertex--top" cx="14" cy="6" r="4" />
-        <circle
-          class="app-header__logo-vertex app-header__logo-vertex--left"
-          cx="6"
-          cy="22"
-          r="4"
-        />
-        <circle
-          class="app-header__logo-vertex app-header__logo-vertex--right"
-          cx="22"
-          cy="22"
-          r="4"
-        />
-      </svg>
-      <span>WiseTask</span>
-    </RouterLink>
+    <div class="app-header__brand">
+      <RouterLink :to="activeDomain.defaultPath" class="app-header__logo">
+        <svg class="app-header__logo-icon" viewBox="0 0 28 28" aria-hidden="true">
+          <path class="app-header__logo-edges" d="M14 6 L6 22 L22 22 Z" />
+          <circle
+            class="app-header__logo-vertex app-header__logo-vertex--top"
+            cx="14"
+            cy="6"
+            r="4"
+          />
+          <circle
+            class="app-header__logo-vertex app-header__logo-vertex--left"
+            cx="6"
+            cy="22"
+            r="4"
+          />
+          <circle
+            class="app-header__logo-vertex app-header__logo-vertex--right"
+            cx="22"
+            cy="22"
+            r="4"
+          />
+        </svg>
+        <span>WiseTask</span>
+      </RouterLink>
 
-    <nav class="app-header__nav" aria-label="Разделы сайта">
+      <DomainSwitcher />
+    </div>
+
+    <nav class="app-header__nav" aria-label="Разделы модуля">
       <RouterLink
         v-for="section in sections"
         :key="section.to"
@@ -159,12 +172,19 @@ onBeforeUnmount(() => {
     border-color var(--duration) var(--ease-out);
 }
 
-.app-header__logo {
+.app-header__brand {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   gap: var(--space-2);
   margin-right: var(--space-3);
+}
+
+.app-header__logo {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
   border-radius: var(--radius-md);
   color: var(--color-text);
   font-size: var(--font-size-xl);
@@ -247,7 +267,6 @@ onBeforeUnmount(() => {
   }
 }
 
-/* На узком экране разделы прокручиваются вбок и не налезают друг на друга */
 .app-header__toggles {
   display: flex;
   flex-shrink: 0;
@@ -347,9 +366,6 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 
-/* Телефон: в одну строку разделы сжимались в узкую полоску. Делим шапку на две строки:
-   сверху логотип, переключатели и аватар, снизу разделы на всю ширину с прокруткой вбок.
-   Высоту шапки меняем и в общей переменной — по ней отступают фоны страниц и полоска загрузки. */
 @media (max-width: 720px) {
   :global(:root) {
     --header-height: 108px;
@@ -362,7 +378,7 @@ onBeforeUnmount(() => {
     padding: var(--space-2) var(--space-4);
   }
 
-  .app-header__logo {
+  .app-header__brand {
     margin-right: auto;
   }
 
