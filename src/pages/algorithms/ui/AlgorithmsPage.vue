@@ -147,7 +147,29 @@ function isTyping(target: EventTarget | null): boolean {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
 }
 
+const details = ref<HTMLDetailsElement | null>(null);
+
+function closeDetails() {
+  if (details.value !== null) {
+    details.value.open = false;
+  }
+}
+
+function onPointerDown(event: PointerEvent) {
+  if (
+    details.value !== null &&
+    event.target instanceof Node &&
+    !details.value.contains(event.target)
+  ) {
+    closeDetails();
+  }
+}
+
 function onKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape") {
+    closeDetails();
+    return;
+  }
   if (editing.value || isTyping(event.target) || event.ctrlKey || event.metaKey) {
     return;
   }
@@ -169,10 +191,12 @@ function onKeydown(event: KeyboardEvent) {
 
 onMounted(() => {
   window.addEventListener("keydown", onKeydown);
+  window.addEventListener("pointerdown", onPointerDown);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onKeydown);
+  window.removeEventListener("pointerdown", onPointerDown);
 });
 </script>
 
@@ -200,7 +224,6 @@ onBeforeUnmount(() => {
             @click="chooseAlgorithm(item)"
           >
             <span class="algos__item-title">{{ item.title }}</span>
-            <span class="algos__item-short">{{ item.short }}</span>
           </button>
         </div>
       </nav>
@@ -210,9 +233,12 @@ onBeforeUnmount(() => {
           <div :key="info.id" class="algos__intro">
             <div class="algos__intro-top">
               <h2 id="algorithm-title" class="algos__name">{{ info.title }}</h2>
-              <span class="algos__cost" title="Сложность">{{ info.cost }}</span>
+              <span class="algos__cost">Сложность: {{ info.cost }}</span>
+              <details ref="details" class="algos__details">
+                <summary class="algos__details-button">Описание алгоритма</summary>
+                <p class="algos__about">{{ info.about }}</p>
+              </details>
             </div>
-            <p class="algos__about">{{ info.about }}</p>
           </div>
         </Transition>
 
@@ -432,11 +458,6 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 
-.algos__item-short {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
 .algos__intro {
   display: grid;
   gap: var(--space-1);
@@ -459,15 +480,51 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: var(--color-surface-muted);
   color: var(--color-text-muted);
-  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--font-size-sm);
+}
+
+.algos__details {
+  position: relative;
+}
+
+.algos__details-button {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-accent);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  list-style: none;
+}
+
+.algos__details-button::-webkit-details-marker {
+  display: none;
+}
+
+.algos__details-button:hover,
+.algos__details[open] .algos__details-button {
+  background: var(--color-accent-muted);
+}
+
+.algos__details-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .algos__about {
-  max-width: 72ch;
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  z-index: 5;
+  width: min(480px, 80vw);
   margin: 0;
-  color: var(--color-text-muted);
-  line-height: 1.5;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+  line-height: 1.55;
 }
 
 .algos__settings {

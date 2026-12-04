@@ -21,8 +21,7 @@ import { isTaskMissing, loadTaskErrorText, solveErrorText } from "../model/error
 import { canDeleteTask } from "../model/taskDelete";
 import { useSolve } from "../model/useSolve";
 import { useTask } from "../model/useTask";
-import { useAttempts, useNextTask } from "../model/useTaskExtras";
-import TaskAttempts from "./TaskAttempts.vue";
+import { useNextTask } from "../model/useTaskExtras";
 import TaskDeleteButton from "./TaskDeleteButton.vue";
 
 const SPARKS = burstSparks(18);
@@ -34,10 +33,8 @@ const router = useRouter();
 const { view, authorId, isUnsupported, loading, error, load } = useTask();
 const { checking, result, error: checkError, check, clear } = useSolve();
 const userStore = useUserStore();
-const { attempts, total: attemptCount, load: loadAttempts } = useAttempts();
 const { next: nextTask, load: loadNextTask } = useNextTask();
 
-const userId = computed(() => (userStore.user === null ? "" : userStore.user.id));
 const canDelete = computed(() => {
   const user = userStore.user;
   if (user === null) {
@@ -109,7 +106,6 @@ watch(view, (value) => {
       answerKey.value = answerKey.value + 1;
     }
   }
-  refreshAttempts();
 });
 
 watch(answer, () => {
@@ -117,20 +113,11 @@ watch(answer, () => {
   repeats.value = 0;
 });
 
-function refreshAttempts() {
-  if (view.value !== null) {
-    loadAttempts(view.value.id, userId.value);
-  }
-}
-
-watch(userId, refreshAttempts);
-
 watch(result, (value) => {
   if (value === null) {
     return;
   }
   resultKey.value = resultKey.value + 1;
-  refreshAttempts();
   if (value.isCorrect) {
     if (view.value !== null) {
       loadNextTask(view.value.id, view.value.category);
@@ -169,12 +156,6 @@ function onRestart() {
   spinTimer = window.setTimeout(() => {
     spinning.value = false;
   }, SPIN_TIME);
-}
-
-function onPickAttempt(graph: Graph) {
-  if (editor.value !== null) {
-    editor.value.replaceGraph(graph);
-  }
 }
 
 function onDirectedChange(isDirected: boolean) {
@@ -272,12 +253,6 @@ onBeforeUnmount(() => {
             </svg>
             {{ checkLabel }}
           </button>
-          <TaskAttempts
-            v-if="userId !== ''"
-            :attempts="attempts"
-            :total="attemptCount"
-            @pick="onPickAttempt"
-          />
           <TaskDeleteButton
             v-if="canDelete"
             :task-id="view.id"
@@ -288,7 +263,7 @@ onBeforeUnmount(() => {
       </TaskCondition>
 
       <section class="task-page__answer" aria-labelledby="task-page-answer-title">
-        <h2 id="task-page-answer-title" class="task-page__hidden-title">Ваш ответ</h2>
+        <h2 id="task-page-answer-title" class="task-page__hidden-title">Ваше решение</h2>
         <GraphEditor
           ref="editor"
           :key="answerKey"
@@ -309,7 +284,7 @@ onBeforeUnmount(() => {
                 type="button"
                 class="task-page__tool"
                 :class="{ 'task-page__tool--spin': spinning }"
-                title="Вернуть ответ к началу"
+                title="Вернуть решение к началу"
                 @click="onRestart"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">

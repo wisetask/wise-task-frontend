@@ -8,13 +8,6 @@ export const CATEGORY_IDEAS = [
   "Планарность",
 ];
 
-export const DESCRIPTION_STARTS = [
-  "Нарисуйте граф, в котором ",
-  "Раскрасьте вершины так, чтобы ",
-  "Добавьте рёбра, чтобы ",
-  "Удалите как можно меньше рёбер, чтобы ",
-];
-
 export function categoryIdeas(current: string): string[] {
   const text = current.trim().toLocaleLowerCase("ru");
   const ideas: string[] = [];
@@ -28,12 +21,4 @@ export function categoryIdeas(current: string): string[] {
     }
   }
   return ideas;
-}
-
-export function withStart(description: string, start: string): string {
-  const text = description.trimEnd();
-  if (text === "") {
-    return start;
-  }
-  return text + "\n" + start;
 }

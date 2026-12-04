@@ -15,7 +15,7 @@ describe("visibleSections", () => {
       "Треки",
       "Задачи",
       "Библиотека графов",
-      "Отношения",
+      "Бинарные отношения",
       "Алгоритмы",
     ]);
   });
@@ -25,7 +25,7 @@ describe("visibleSections", () => {
       "Треки",
       "Задачи",
       "Библиотека графов",
-      "Отношения",
+      "Бинарные отношения",
       "Алгоритмы",
       "Мои решения",
     ]);
@@ -36,7 +36,7 @@ describe("visibleSections", () => {
       "Треки",
       "Задачи",
       "Библиотека графов",
-      "Отношения",
+      "Бинарные отношения",
       "Алгоритмы",
       "Мои решения",
       "Конструктор задач",
@@ -49,7 +49,7 @@ describe("visibleSections", () => {
       "Треки",
       "Задачи",
       "Библиотека графов",
-      "Отношения",
+      "Бинарные отношения",
       "Алгоритмы",
       "Мои решения",
       "Конструктор задач",
@@ -63,7 +63,7 @@ describe("visibleSections", () => {
       "Треки",
       "Задачи",
       "Библиотека графов",
-      "Отношения",
+      "Бинарные отношения",
       "Алгоритмы",
       "Мои решения",
     ]);
@@ -72,7 +72,7 @@ describe("visibleSections", () => {
   it("gives every section its address", () => {
     const sections = visibleSections("ADMIN");
     expect(sections[0]).toEqual({ title: "Треки", to: "/tracks" });
-    expect(sections[3]).toEqual({ title: "Отношения", to: "/relations" });
+    expect(sections[3]).toEqual({ title: "Бинарные отношения", to: "/relations" });
     expect(sections[4]).toEqual({ title: "Алгоритмы", to: "/algorithms" });
     expect(sections[8]).toEqual({ title: "Пользователи", to: "/users" });
   });

@@ -197,7 +197,7 @@ onBeforeUnmount(() => {
             <div v-else-if="answer !== null" key="canvas" class="solution-page__canvas">
               <GraphCanvas ref="canvas" :graph="answer" readonly />
             </div>
-            <p v-else key="none" class="solution-page__none">Граф решения не нашёлся на сервере.</p>
+            <p v-else key="none" class="solution-page__none">Решение не нашлось на сервере.</p>
           </Transition>
 
           <nav v-if="place !== null" class="solution-page__nav" aria-label="Попытки по этой задаче">
@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5 12 H19 M13 6 L19 12 L13 18" />
               </svg>
-              Продолжить с этого графа
+              Продолжить с этого решения
             </button>
             <RouterLink
               class="solution-page__tool solution-page__tool--main"

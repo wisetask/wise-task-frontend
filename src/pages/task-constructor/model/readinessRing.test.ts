@@ -6,7 +6,7 @@ describe("readiness ring", () => {
     const share = readinessShare([
       { text: "Название", isDone: true, target: "name" },
       { text: "Введите категорию", isDone: false, target: "category" },
-      { text: "Описание", isDone: true, target: "description" },
+      { text: "Формулировка задачи", isDone: true, target: "description" },
     ]);
     expect(share).toEqual({ done: 2, total: 3, percent: 67 });
     expect(readinessMood(share)).toBe("Почти готово");

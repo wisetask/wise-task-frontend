@@ -37,15 +37,15 @@ export function toRelationKind(value: string): RelationKind {
 
 export function kindDescription(kind: RelationKind): string {
   if (kind === "symmetric") {
-    return "Симметричное: если есть пара (a, b), то есть и пара (b, a). Граф получается неориентированным, а пара a–b считается один раз. Петли можно.";
+    return "Симметричное: ∀a, b ∈ A: (a, b) ∈ R ⇒ (b, a) ∈ R. Пары (a, b) и (b, a) на графе рисуются одним ребром.";
   }
   if (kind === "antisymmetric") {
-    return "Антисимметричное: пары (a, b) и (b, a) одновременно бывают только при a = b. Петли можно.";
+    return "Антисимметричное: ∀a, b ∈ A: (a, b) ∈ R ∧ (b, a) ∈ R ⇒ a = b.";
   }
   if (kind === "asymmetric") {
-    return "Асимметричное: если есть пара (a, b), то пары (b, a) нет. Петель нет.";
+    return "Асимметричное: ∀a, b ∈ A: (a, b) ∈ R ⇒ (b, a) ∉ R. В частности, (a, a) ∉ R.";
   }
-  return "Любое: произвольный набор пар, петли можно.";
+  return "Произвольное: R ⊆ A × A.";
 }
 
 export function sizeOptions(): UiSelectOption[] {

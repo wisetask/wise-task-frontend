@@ -136,7 +136,7 @@ describe("task view", () => {
       return;
     }
     const hints = taskHints(view);
-    expect(hints[0]).toBe("Ответ начинается с копии графа задачи.");
+    expect(hints[0]).toBe("Решение начинается с копии графа задачи.");
     expect(hints.length).toBe(2);
   });
 });

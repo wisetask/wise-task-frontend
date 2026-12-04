@@ -47,7 +47,7 @@ export function draftTabs(draft: TaskDraft): TabOption[] {
   }
   const checks = pluralize(draft.conditions.length, "проверка", "проверки", "проверок");
   tabs.push({ id: "conditions", title: "Условия (" + checks + ")" });
-  tabs.push({ id: "student", title: "Как увидит студент" });
+  tabs.push({ id: "student", title: "Что увидит студент" });
   return tabs;
 }
 
@@ -110,18 +110,18 @@ export function draftReadiness(draft: TaskDraft): ReadinessItem[] {
   }
   if (draft.description.trim() === "") {
     items.push({
-      text: "Опишите, что нужно сделать студенту",
+      text: "Напишите формулировку задачи",
       isDone: false,
       target: "description",
     });
   } else if (forbiddenCharsIn(draft.description).length > 0) {
     items.push({
-      text: "Уберите лишние символы из описания",
+      text: "Уберите лишние символы из формулировки",
       isDone: false,
       target: "description",
     });
   } else {
-    items.push({ text: "Описание", isDone: true, target: "description" });
+    items.push({ text: "Формулировка задачи", isDone: true, target: "description" });
   }
   if (draft.hasGraph) {
     const vertexCount = draft.graph.vertices.length;
@@ -216,7 +216,7 @@ export function studentHints(draft: TaskDraft): string[] {
   if (!draft.hasGraph) {
     hints.push("Граф студент рисует сам.");
   } else {
-    hints.push("Ответ начинается с копии графа задачи.");
+    hints.push("Решение начинается с копии графа задачи.");
   }
   if (draft.rules.direction === "directed") {
     hints.push("Граф в ответе может быть только ориентированным.");

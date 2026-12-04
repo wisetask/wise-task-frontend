@@ -160,7 +160,7 @@ export function taskHints(view: TaskView): string[] {
   if (view.graph === null) {
     hints.push("Граф нарисуйте сами.");
   } else {
-    hints.push("Ответ начинается с копии графа задачи.");
+    hints.push("Решение начинается с копии графа задачи.");
   }
   if (view.graph !== null) {
     const summary = rulesSummary(view.rules);
