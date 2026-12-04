@@ -19,10 +19,7 @@ const ADMINS: RouteMeta = { roles: ["ADMIN"] };
 
 // Разделы, которых пока нет: на каждом заглушка. Когда страница появится,
 // маршрут заменяем на настоящий.
-const comingSoonPages: { path: string; meta?: RouteMeta }[] = [
-  { path: "tracks" },
-  { path: "graphs" },
-];
+const comingSoonPages: { path: string; meta?: RouteMeta }[] = [{ path: "tracks" }];
 
 const comingSoonRoutes: RouteRecordRaw[] = [];
 for (const page of comingSoonPages) {
@@ -100,6 +97,25 @@ export const router = createRouter({
           name: "solutions",
           meta: SIGNED_IN,
           component: () => import("@/pages/solutions"),
+        },
+        {
+          path: "graphs",
+          name: "graphs",
+          meta: SIGNED_IN,
+          component: () => import("@/pages/graphs").then((pages) => pages.GraphLibraryPage),
+        },
+        {
+          path: "graphs/new",
+          name: "graph-new",
+          meta: AUTHORS,
+          component: () => import("@/pages/graphs").then((pages) => pages.NewGraphPage),
+        },
+        {
+          path: "graphs/:id",
+          name: "graph",
+          meta: SIGNED_IN,
+          props: true,
+          component: () => import("@/pages/graphs").then((pages) => pages.GraphDetailsPage),
         },
         {
           path: "solutions/:id",
