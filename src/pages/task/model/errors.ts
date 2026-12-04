@@ -35,7 +35,7 @@ export function isTaskMissing(error: unknown): boolean {
 
 export function solveErrorText(error: unknown): string {
   if (isNetworkError(error)) {
-    return "Нет связи с сервером. Ответ остался на месте, попробуйте ещё раз.";
+    return "Нет связи с сервером. Решение осталось на месте, попробуйте ещё раз.";
   }
   const classification = classificationOf(error);
   if (classification === "UNAUTHORIZED") {

@@ -34,14 +34,18 @@ export interface PropertyInfo {
 }
 
 export const PROPERTIES: PropertyInfo[] = [
-  { id: "reflexive", title: "Рефлексивное", rule: "у каждого элемента есть петля (a, a)" },
-  { id: "symmetric", title: "Симметричное", rule: "вместе с (a, b) есть и (b, a)" },
+  { id: "reflexive", title: "Рефлексивное", rule: "∀a ∈ A: (a, a) ∈ R" },
+  { id: "symmetric", title: "Симметричное", rule: "∀a, b ∈ A: (a, b) ∈ R ⇒ (b, a) ∈ R" },
   {
     id: "antisymmetric",
     title: "Антисимметричное",
-    rule: "(a, b) и (b, a) вместе бывают только при a = b",
+    rule: "∀a, b ∈ A: (a, b) ∈ R ∧ (b, a) ∈ R ⇒ a = b",
   },
-  { id: "transitive", title: "Транзитивное", rule: "из (a, b) и (b, c) следует (a, c)" },
+  {
+    id: "transitive",
+    title: "Транзитивное",
+    rule: "∀a, b, c ∈ A: (a, b) ∈ R ∧ (b, c) ∈ R ⇒ (a, c) ∈ R",
+  },
 ];
 
 export function operandTitle(exponent: number): string {
@@ -53,24 +57,26 @@ export function operandTitle(exponent: number): string {
 
 export function multiplyRule(kind: MultiplyKind, exponent: number): MultiplyRule {
   const left = operandTitle(exponent);
+  const result = powerTitle(exponent);
   if (kind === "logical") {
     return {
-      meaning: "1, если из i в j есть хотя бы один путь длины " + exponent + ", иначе 0.",
-      formula: "Есть ли такое k, что в " + left + " клетка (i, k) = 1 и в A клетка (k, j) = 1.",
+      meaning: "1, если существует хотя бы один путь длины " + exponent + " из i в j, иначе 0.",
+      formula: result + "(i, j) = ⋁ₖ (" + left + "(i, k) ∧ A(k, j))",
     };
   }
   if (kind === "tropical") {
     return {
-      meaning: "Вес самого тяжёлого пути длины " + exponent + " из i в j; 0 — такого пути нет.",
+      meaning: "наибольший вес пути длины " + exponent + " из i в j; 0, если такого пути нет.",
       formula:
-        "Для каждого k, где обе клетки не 0, сложите " +
+        result +
+        "(i, j) = maxₖ (" +
         left +
-        "(i, k) + A(k, j) и возьмите максимум.",
+        "(i, k) + A(k, j)) — максимум по всем k, где обе клетки не 0",
     };
   }
   return {
-    meaning: "Сколько разных путей длины " + exponent + " ведёт из i в j.",
-    formula: "Перемножьте попарно строку i из " + left + " и столбец j из A и сложите.",
+    meaning: "число различных путей длины " + exponent + " из i в j.",
+    formula: result + "(i, j) = Σₖ " + left + "(i, k) · A(k, j)",
   };
 }
 

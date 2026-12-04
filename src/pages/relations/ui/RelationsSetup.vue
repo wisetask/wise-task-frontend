@@ -164,7 +164,7 @@ function onGenerate() {
         class="setup__own-field"
         label="Пары отношения"
         placeholder="1 2, 2 3, 3 1"
-        hint="Элементы от 1 до 9, пары через запятую. Например, задача из методички."
+        hint="Элементы множества — числа от 1 до 9. Пары разделяйте запятой, например: 1 2, 2 3."
         :error="ownError"
       />
       <UiButton type="submit">Построить</UiButton>

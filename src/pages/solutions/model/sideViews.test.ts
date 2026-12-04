@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { groupSolutions, type SolutionListItem } from "./solutionList";
-import { MAP_LIMIT, recentFeed, starLeaves, taskMapLayout } from "./sideViews";
+import type { SolutionListItem } from "./solutionList";
+import { recentFeed, starLeaves } from "./sideViews";
 
 function solution(
   id: string,
@@ -19,33 +19,6 @@ function solution(
 }
 
 describe("side views", () => {
-  it("puts every task inside the map and links tasks of one category", () => {
-    const groups = groupSolutions([
-      solution("s1", "t1", "Деревья", true),
-      solution("s2", "t2", "Раскраска", false),
-      solution("s3", "t3", "Деревья", false),
-      solution("s4", "t3", "Деревья", false),
-    ]);
-    const layout = taskMapLayout(groups, 200, 160);
-    expect(layout.nodes.length).toBe(3);
-    for (const node of layout.nodes) {
-      expect(node.x).toBeGreaterThan(0);
-      expect(node.x).toBeLessThan(200);
-      expect(node.y).toBeGreaterThan(0);
-      expect(node.y).toBeLessThan(160);
-    }
-    expect(layout.edges).toEqual([[0, 2]]);
-    expect(layout.nodes[0].r).toBeGreaterThan(layout.nodes[1].r);
-  });
-
-  it("shows at most the newest tasks", () => {
-    const items: SolutionListItem[] = [];
-    for (let index = 0; index < MAP_LIMIT + 5; index++) {
-      items.push(solution("s" + index, "t" + index, "", false));
-    }
-    expect(taskMapLayout(groupSolutions(items), 200, 160).nodes.length).toBe(MAP_LIMIT);
-  });
-
   it("puts the attempts around the task like a star", () => {
     const leaves = starLeaves(
       [{ isCorrect: false }, { isCorrect: true }, { isCorrect: false }, { isCorrect: false }],

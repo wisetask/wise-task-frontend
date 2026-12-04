@@ -63,7 +63,7 @@ import {
   type TemplateId,
 } from "../model/graphTemplates";
 import { graphEgg, textEgg, type Egg, type SketchId } from "../model/constructorEggs";
-import { categoryIdeas, DESCRIPTION_STARTS, withStart } from "../model/suggestions";
+import { categoryIdeas } from "../model/suggestions";
 import {
   readinessMood,
   readinessShare,
@@ -384,20 +384,6 @@ function pickIdea(idea: string) {
   ping("category");
 }
 
-function startDescription(start: string) {
-  draft.value.description = withStart(draft.value.description, start);
-  nextTick(() => {
-    if (form.value === null) {
-      return;
-    }
-    const area = form.value.querySelector('[data-field="description"] textarea');
-    if (area instanceof HTMLTextAreaElement) {
-      area.focus();
-      area.setSelectionRange(area.value.length, area.value.length);
-    }
-  });
-}
-
 function restartTrial() {
   trialGraph.value = studentStartGraph(draft.value);
   trialKey.value = trialKey.value + 1;
@@ -705,24 +691,11 @@ onBeforeUnmount(() => {
           >
             <UiTextArea
               v-model="draft.description"
-              label="Описание"
-              hint="Что нужно сделать студенту. Это он увидит первым."
+              label="Формулировка задачи"
               :error="forbiddenCharsError(draft.description)"
               :rows="5"
               required
             />
-            <div class="constructor__ideas" role="group" aria-label="Начать описание">
-              <button
-                v-for="(start, index) in DESCRIPTION_STARTS"
-                :key="start"
-                type="button"
-                class="constructor__idea constructor__idea--start"
-                :style="{ '--index': String(index) }"
-                @click="startDescription(start)"
-              >
-                {{ start.trim() }}…
-              </button>
-            </div>
           </div>
 
           <fieldset class="constructor__kinds">
@@ -765,10 +738,6 @@ onBeforeUnmount(() => {
                 <span>{{ DIRECTION_TITLES[direction] }}</span>
               </label>
             </div>
-            <span class="constructor__hint">
-              Если граф задан, он сразу станет такого вида. Если граф рисует студент, другой вид он
-              выбрать не сможет.
-            </span>
           </fieldset>
 
           <div class="constructor__switches">
@@ -780,8 +749,8 @@ onBeforeUnmount(() => {
               <span class="constructor__switch-text">
                 <span class="constructor__switch-title">Граф задан</span>
                 <span class="constructor__hint">
-                  Граф будет в условии, а ответ студента начнётся с копии этого графа. Нарисовать
-                  граф и решить, что студент может делать с копией, — на вкладке «Граф».
+                  Граф будет в условии, а решение студента начнётся с копии этого графа. Нарисовать
+                  граф и выбрать изменяемые элементы — на вкладке «Граф».
                 </span>
               </span>
             </label>
@@ -893,11 +862,11 @@ onBeforeUnmount(() => {
         <GraphRulesForm
           v-model="draft.rules"
           :show-direction="false"
-          title="В своём ответе студент может:"
+          title="Изменяемые элементы в графе:"
         />
         <p class="constructor__rules-hint">
-          Этот граф студент увидит в условии без изменений, а свой ответ начнёт с его копии. Галочки
-          задают, что можно делать с копией.
+          Этот граф студент увидит в условии без изменений, а своё решение начнёт с его копии.
+          Галочки задают, что можно менять в копии.
         </p>
         <button
           type="button"
@@ -967,7 +936,7 @@ onBeforeUnmount(() => {
         </TaskCondition>
         <section class="constructor__answer" aria-labelledby="constructor-answer-title">
           <div class="constructor__answer-bar">
-            <h2 id="constructor-answer-title" class="constructor__answer-title">Ваш ответ</h2>
+            <h2 id="constructor-answer-title" class="constructor__answer-title">Ваше решение</h2>
             <UiCheckbox
               v-if="canPickTrialDirection"
               :model-value="trialGraph.isDirected"
@@ -1437,10 +1406,6 @@ onBeforeUnmount(() => {
 .constructor__toast-action:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
-}
-
-.constructor__idea--start {
-  font-style: italic;
 }
 
 .constructor__kinds {

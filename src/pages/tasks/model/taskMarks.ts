@@ -24,10 +24,10 @@ export function taskMarks(items: SolutionMarkItem[]): Record<string, TaskMark> {
 
 export function markTitle(mark: TaskMark | undefined): string {
   if (mark === "solved") {
-    return "Решена";
+    return "Задача решена";
   }
   if (mark === "tried") {
-    return "Были попытки";
+    return "Задача не решена";
   }
   return "";
 }
