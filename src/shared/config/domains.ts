@@ -1,10 +1,12 @@
 import type { Role } from "@/shared/api";
+import type { IconName } from "../ui/icons";
 
 export type DomainId = "graphs" | "comb";
 
 export interface DomainNavItem {
   title: string;
   to: string;
+  icon: IconName;
   requiresAuth?: boolean;
   roles?: Role[];
 }
@@ -30,14 +32,19 @@ export const PLATFORM_DOMAINS: readonly PlatformDomain[] = [
     basePath: "/graphs",
     defaultPath: "/graphs/sandbox",
     nav: [
-      { title: "Песочница", to: "/graphs/sandbox" },
-      { title: "Задачи", to: "/graphs/tasks", requiresAuth: true },
-      { title: "Библиотека", to: "/graphs/library", requiresAuth: true },
-      { title: "Отношения", to: "/graphs/relations" },
-      { title: "Алгоритмы", to: "/graphs/algorithms" },
-      { title: "Мои решения", to: "/graphs/solutions", requiresAuth: true },
-      { title: "Конструктор", to: "/graphs/constructor", roles: ["AUTHOR", "ADMIN"] },
-      { title: "Плагины", to: "/graphs/plugins", roles: ["AUTHOR", "ADMIN"] },
+      { title: "Песочница", to: "/graphs/sandbox", icon: "sandbox" },
+      { title: "Задачи", to: "/graphs/tasks", icon: "tasks", requiresAuth: true },
+      { title: "Библиотека", to: "/graphs/library", icon: "library", requiresAuth: true },
+      { title: "Отношения", to: "/graphs/relations", icon: "relations" },
+      { title: "Алгоритмы", to: "/graphs/algorithms", icon: "algorithms" },
+      { title: "Мои решения", to: "/graphs/solutions", icon: "solutions", requiresAuth: true },
+      {
+        title: "Конструктор",
+        to: "/graphs/constructor",
+        icon: "constructor",
+        roles: ["AUTHOR", "ADMIN"],
+      },
+      { title: "Плагины", to: "/graphs/plugins", icon: "plugins", roles: ["AUTHOR", "ADMIN"] },
     ],
   },
   {
@@ -48,10 +55,15 @@ export const PLATFORM_DOMAINS: readonly PlatformDomain[] = [
     basePath: "/comb",
     defaultPath: "/comb/tasks",
     nav: [
-      { title: "Задачи", to: "/comb/tasks" },
-      { title: "Тренажёр", to: "/comb/sandbox" },
-      { title: "Мои решения", to: "/comb/solutions", requiresAuth: true },
-      { title: "Конструктор", to: "/comb/constructor", roles: ["AUTHOR", "ADMIN"] },
+      { title: "Задачи", to: "/comb/tasks", icon: "tasks" },
+      { title: "Тренажёр", to: "/comb/sandbox", icon: "formulas" },
+      { title: "Мои решения", to: "/comb/solutions", icon: "solutions", requiresAuth: true },
+      {
+        title: "Конструктор",
+        to: "/comb/constructor",
+        icon: "constructor",
+        roles: ["AUTHOR", "ADMIN"],
+      },
     ],
   },
 ];

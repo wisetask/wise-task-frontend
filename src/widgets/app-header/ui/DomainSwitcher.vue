@@ -7,6 +7,18 @@ import {
   saveLastDomain,
   type PlatformDomain,
 } from "@/shared/config/domains";
+import { UiIcon } from "@/shared/ui";
+
+const props = withDefaults(
+  defineProps<{
+    compact?: boolean;
+    fullWidth?: boolean;
+  }>(),
+  {
+    compact: false,
+    fullWidth: false,
+  },
+);
 
 const route = useRoute();
 const router = useRouter();
@@ -16,6 +28,10 @@ const rootEl = ref<HTMLElement | null>(null);
 const triggerEl = ref<HTMLButtonElement | null>(null);
 
 const activeDomain = computed<PlatformDomain>(() => detectDomainFromPath(route.path));
+
+const triggerLabel = computed(() =>
+  props.compact ? activeDomain.value.badge.slice(0, 1) : activeDomain.value.badge,
+);
 
 function close() {
   isOpen.value = false;
@@ -59,36 +75,46 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="rootEl" class="domain-switcher">
+  <div ref="rootEl" class="domain-switcher" :class="{ 'domain-switcher--full': fullWidth }">
     <button
       ref="triggerEl"
       type="button"
       class="domain-switcher__trigger"
+      :class="{
+        'domain-switcher__trigger--compact': compact,
+        'domain-switcher__trigger--full': fullWidth,
+      }"
       aria-haspopup="listbox"
       :aria-expanded="isOpen"
+      :title="compact ? `Раздел: ${activeDomain.title}` : undefined"
       aria-label="Выбор модуля платформы"
       @click="isOpen = !isOpen"
     >
-      <span>{{ activeDomain.badge }}</span>
-      <svg
+      <template v-if="fullWidth">
+        <span class="domain-switcher__full-info">
+          <span class="domain-switcher__full-title">{{ activeDomain.title }}</span>
+          <span class="domain-switcher__badge">{{ activeDomain.badge }}</span>
+        </span>
+      </template>
+      <span v-else class="domain-switcher__badge">{{ triggerLabel }}</span>
+
+      <UiIcon
+        v-if="!compact"
+        name="chevronDown"
+        :size="14"
         class="domain-switcher__chevron"
         :class="{ 'domain-switcher__chevron--open': isOpen }"
-        viewBox="0 0 16 16"
-        aria-hidden="true"
-      >
-        <path
-          d="M4 6l4 4 4-4"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
+      />
     </button>
 
     <Transition name="domain-popover">
-      <div v-if="isOpen" class="domain-switcher__menu" role="listbox" aria-label="Доступные модули">
+      <div
+        v-if="isOpen"
+        class="domain-switcher__menu"
+        :class="{ 'domain-switcher__menu--right': compact }"
+        role="listbox"
+        aria-label="Доступные модули"
+      >
         <button
           v-for="domain in PLATFORM_DOMAINS"
           :key="domain.id"
@@ -107,21 +133,12 @@ onBeforeUnmount(() => {
             <span class="domain-switcher__option-desc">{{ domain.description }}</span>
           </div>
 
-          <svg
+          <UiIcon
             v-if="domain.id === activeDomain.id"
+            name="check"
+            :size="16"
             class="domain-switcher__check"
-            viewBox="0 0 16 16"
-            aria-hidden="true"
-          >
-            <path
-              d="M3.5 8.5l3 3 6-6.5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
+          />
         </button>
       </div>
     </Transition>
@@ -133,6 +150,11 @@ onBeforeUnmount(() => {
   position: relative;
   display: inline-flex;
   flex-shrink: 0;
+}
+
+.domain-switcher--full {
+  display: flex;
+  width: 100%;
 }
 
 .domain-switcher__trigger {
@@ -162,7 +184,7 @@ onBeforeUnmount(() => {
 }
 
 .domain-switcher__trigger:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .domain-switcher__trigger:focus-visible {
@@ -170,9 +192,53 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 
+.domain-switcher__trigger--compact {
+  justify-content: center;
+  width: 40px;
+  height: 32px;
+  padding: 0;
+  font-size: 13px;
+}
+
+.domain-switcher__trigger--full {
+  justify-content: space-between;
+  width: 100%;
+  height: 38px;
+  padding: 0 var(--space-3);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.domain-switcher__full-info {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.domain-switcher__full-title {
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.domain-switcher__trigger--full .domain-switcher__badge {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--color-accent-muted);
+  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
 .domain-switcher__chevron {
-  width: 14px;
-  height: 14px;
+  flex-shrink: 0;
   opacity: 0.8;
   transition: transform var(--duration-fast) var(--ease-out);
 }
@@ -195,6 +261,11 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+}
+
+.domain-switcher__menu--right {
+  top: 0;
+  left: calc(100% + var(--space-2));
 }
 
 .domain-switcher__option {
@@ -262,8 +333,6 @@ onBeforeUnmount(() => {
 
 .domain-switcher__check {
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
   color: var(--color-accent);
 }
 

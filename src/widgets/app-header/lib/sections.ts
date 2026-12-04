@@ -1,9 +1,12 @@
+import { ref } from "vue";
 import { detectDomainFromPath, type DomainNavItem } from "@/shared/config/domains";
 import type { Role } from "@/shared/api";
+import type { IconName } from "@/shared/ui/icons";
 
 export interface HeaderSection {
   title: string;
   to: string;
+  icon: IconName;
 }
 
 export interface HeaderUser {
@@ -11,6 +14,26 @@ export interface HeaderUser {
   lastName: string;
   email: string;
   role: string;
+}
+
+export type NavLayoutMode = "sidebar" | "topbar";
+
+const NAV_MODE_KEY = "wt:nav-mode";
+
+function readInitialNavMode(): NavLayoutMode {
+  try {
+    const saved = localStorage.getItem(NAV_MODE_KEY);
+    return saved === "topbar" ? "topbar" : "sidebar";
+  } catch {
+    return "sidebar";
+  }
+}
+
+export const navLayoutMode = ref<NavLayoutMode>(readInitialNavMode());
+
+export function setNavLayoutMode(mode: NavLayoutMode): void {
+  navLayoutMode.value = mode;
+  localStorage.setItem(NAV_MODE_KEY, mode);
 }
 
 function hasNavAccess(item: DomainNavItem, role: string | null): boolean {
@@ -27,22 +50,15 @@ export function visibleSections(role: string | null, currentPath: string): Heade
   const domain = detectDomainFromPath(currentPath);
   return domain.nav
     .filter((item) => hasNavAccess(item, role))
-    .map(({ title, to }) => ({ title, to }));
+    .map(({ title, to, icon }) => ({ title, to, icon }));
 }
 
-// Системные и админские разделы (не привязаны к домену) — выносятся в UserMenu
+// В UserMenu остаются только глобальные админские разделы
 export function visibleSystemSections(role: string | null): HeaderSection[] {
-  if (role === null) {
-    return [];
-  }
-
-  const items: HeaderSection[] = [];
-
   if (role === "ADMIN") {
-    items.push({ title: "Пользователи", to: "/users" });
+    return [{ title: "Пользователи", to: "/users", icon: "users" }];
   }
-
-  return items;
+  return [];
 }
 
 export function splitTopbarSections(

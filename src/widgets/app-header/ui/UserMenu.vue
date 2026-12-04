@@ -1,10 +1,22 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
+import {
+  navLayoutMode,
+  setNavLayoutMode,
+  visibleSystemSections,
+  type HeaderUser,
+} from "../lib/sections";
 import { roleTitle } from "@/entities/user";
-import { visibleSystemSections, type HeaderUser } from "../lib/sections";
 
-const props = defineProps<{ user: HeaderUser }>();
+const props = withDefaults(
+  defineProps<{
+    user: HeaderUser;
+    placement?: "bottom-right" | "top-left";
+  }>(),
+  { placement: "bottom-right" },
+);
+
 const emit = defineEmits<{ close: []; signOut: [] }>();
 
 const fullName = computed(() => (props.user.firstName + " " + props.user.lastName).trim());
@@ -13,11 +25,11 @@ const systemSections = computed(() => visibleSystemSections(props.user.role));
 </script>
 
 <template>
-  <div class="user-menu">
+  <div class="user-menu" :class="`user-menu--${placement}`" role="menu">
     <div class="user-menu__head">
-      <div class="user-menu__name">{{ fullName === "" ? user.email : fullName }}</div>
-      <div v-if="fullName !== ''" class="user-menu__email">{{ user.email }}</div>
-      <div class="user-menu__role">{{ roleTitle(user.role) }}</div>
+      <div class="user-menu__name">{{ fullName }}</div>
+      <div class="user-menu__email">{{ user.email }}</div>
+      <span class="user-menu__role">{{ roleTitle(user.role) }}</span>
     </div>
 
     <div class="user-menu__divider" />
@@ -28,7 +40,7 @@ const systemSections = computed(() => visibleSystemSections(props.user.role));
 
     <template v-if="systemSections.length > 0">
       <div class="user-menu__divider" />
-      <div class="user-menu__section-label">Управление</div>
+      <div class="user-menu__section-label">Администрирование</div>
       <RouterLink
         v-for="item in systemSections"
         :key="item.to"
@@ -40,6 +52,27 @@ const systemSections = computed(() => visibleSystemSections(props.user.role));
         {{ item.title }}
       </RouterLink>
     </template>
+
+    <div class="user-menu__divider" />
+    <div class="user-menu__section-label">Вид навигации</div>
+    <div class="user-menu__mode-switch">
+      <button
+        type="button"
+        class="user-menu__mode-btn"
+        :class="{ 'user-menu__mode-btn--active': navLayoutMode === 'sidebar' }"
+        @click="setNavLayoutMode('sidebar')"
+      >
+        Сайдбар
+      </button>
+      <button
+        type="button"
+        class="user-menu__mode-btn"
+        :class="{ 'user-menu__mode-btn--active': navLayoutMode === 'topbar' }"
+        @click="setNavLayoutMode('topbar')"
+      >
+        Сверху
+      </button>
+    </div>
 
     <div class="user-menu__divider" />
 
@@ -57,8 +90,6 @@ const systemSections = computed(() => visibleSystemSections(props.user.role));
 <style scoped>
 .user-menu {
   position: absolute;
-  top: calc(100% + var(--space-2));
-  right: 0;
   z-index: 30;
   display: flex;
   flex-direction: column;
@@ -69,6 +100,17 @@ const systemSections = computed(() => visibleSystemSections(props.user.role));
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+}
+
+.user-menu--bottom-right {
+  top: calc(100% + var(--space-2));
+  right: 0;
+}
+
+.user-menu--top-left {
+  bottom: calc(100% + var(--space-2));
+  left: 0;
+  width: 100%;
 }
 
 .user-menu__head {
@@ -110,6 +152,32 @@ const systemSections = computed(() => visibleSystemSections(props.user.role));
   text-transform: uppercase;
 }
 
+.user-menu__mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 2px var(--space-2);
+}
+
+.user-menu__mode-btn {
+  height: 28px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.user-menu__mode-btn--active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-muted);
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
 .user-menu__divider {
   height: 1px;
   margin: var(--space-1) 0;
@@ -131,7 +199,6 @@ const systemSections = computed(() => visibleSystemSections(props.user.role));
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 .user-menu__item:hover {

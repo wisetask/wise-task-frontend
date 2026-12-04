@@ -1,22 +1,26 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from "vue";
-import { RouterView, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
+import { computed, onBeforeUnmount, ref } from "vue";
+import { RouterView, useRoute, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
 import { useUserStore } from "@/entities/user";
-import { AppHeader } from "@/widgets/app-header";
+import { detectDomainFromPath } from "@/shared/config/domains";
+import { AppHeader, AppSidebar, navLayoutMode } from "@/widgets/app-header";
 
 const PROGRESS_HIDE = 450;
 
 const userStore = useUserStore();
+const route = useRoute();
 const router = useRouter();
 const progress = ref("");
 const progressKey = ref(0);
 let progressTimer = 0;
 
-function pageKey(route: RouteLocationNormalizedLoaded): string {
-  if (route.meta.samePage === true) {
-    return String(route.name);
+const activeDomain = computed(() => detectDomainFromPath(route.path));
+
+function pageKey(r: RouteLocationNormalizedLoaded): string {
+  if (r.meta.samePage === true) {
+    return String(r.name);
   }
-  return route.path;
+  return r.path;
 }
 
 async function onSignOut() {
@@ -51,8 +55,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app-layout">
-    <AppHeader :user="userStore.user" @sign-out="onSignOut" />
+  <div class="app-layout" :class="`app-layout--${navLayoutMode}`" :data-domain="activeDomain.id">
+    <AppSidebar v-if="navLayoutMode === 'sidebar'" :user="userStore.user" @sign-out="onSignOut" />
+    <AppHeader v-else :user="userStore.user" @sign-out="onSignOut" />
+
     <span
       v-if="progress !== ''"
       :key="progressKey"
@@ -60,11 +66,12 @@ onBeforeUnmount(() => {
       :class="'app-layout__progress--' + progress"
       aria-hidden="true"
     />
+
     <!-- Не <main>: на самих страницах он уже есть -->
     <div class="app-layout__page">
-      <RouterView v-slot="{ Component, route }">
+      <RouterView v-slot="{ Component, route: currentRoute }">
         <Transition name="app-page" mode="out-in">
-          <component :is="Component" :key="pageKey(route)" />
+          <component :is="Component" :key="pageKey(currentRoute)" />
         </Transition>
       </RouterView>
     </div>
@@ -75,14 +82,21 @@ onBeforeUnmount(() => {
 .app-layout {
   position: relative;
   display: flex;
-  flex-direction: column;
   height: 100%;
 }
 
-/* min-height: 0 нужен, иначе песочница на 100% высоты вылезет за экран.
-   Длинные страницы (например /ui-kit) прокручиваются внутри, шапка остаётся на месте. */
+.app-layout--topbar {
+  flex-direction: column;
+}
+
+.app-layout--sidebar {
+  flex-direction: row;
+  --header-height: 0px;
+}
+
 .app-layout__page {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow: auto;
 }
@@ -98,6 +112,10 @@ onBeforeUnmount(() => {
   background: linear-gradient(90deg, var(--color-accent), var(--graph-active));
   box-shadow: 0 0 8px var(--color-accent);
   pointer-events: none;
+}
+
+.app-layout--sidebar .app-layout__progress {
+  left: 236px;
 }
 
 .app-layout__progress--run {

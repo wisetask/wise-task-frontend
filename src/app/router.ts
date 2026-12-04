@@ -131,6 +131,13 @@ export const router = createRouter({
               meta: AUTHORS,
               component: () => import("@/pages/task-constructor"),
             },
+
+            {
+              path: "plugins",
+              name: "plugins",
+              meta: AUTHORS,
+              component: () => import("@/pages/plugins"),
+            },
           ],
         },
 
@@ -172,12 +179,6 @@ export const router = createRouter({
           component: comingSoonComponent,
         },
         {
-          path: "plugins",
-          name: "plugins",
-          meta: AUTHORS,
-          component: () => import("@/pages/plugins"),
-        },
-        {
           path: "profile",
           name: "profile",
           meta: SIGNED_IN,
@@ -209,6 +210,7 @@ export const router = createRouter({
         { path: "solutions", redirect: "/graphs/solutions" },
         { path: "solutions/:id", redirect: (to) => `/graphs/solutions/${to.params.id}` },
         { path: "constructor", redirect: "/graphs/constructor" },
+        { path: "plugins", redirect: "/graphs/plugins" },
 
         {
           path: ":pathMatch(.*)*",

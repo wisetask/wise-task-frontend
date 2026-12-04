@@ -100,6 +100,47 @@
   --shadow-accent: 0 8px 22px rgb(98 208 255 / 28%);
 }
 
+[data-domain="comb"] {
+  --color-page: #f2f8f5;
+  --color-border: #dcebe3;
+  --color-surface-muted: #f2f8f5;
+  --color-surface-hover: #e5f3ec;
+
+  --color-accent: #0f8a54;
+  --color-accent-hover: #0a6e42;
+  --color-accent-muted: #dff5ea;
+  --color-on-accent: #ffffff;
+  --color-focus: #0f8a54;
+
+  --shadow-accent: 0 8px 20px rgb(15 138 84 / 26%);
+}
+
+[data-domain="comb"] ::selection {
+  background: rgb(15 138 84 / 22%);
+}
+
+:root[data-theme="night"] [data-domain="comb"] {
+  --color-page: #0a1b17;
+  --color-text: #eafaf3;
+  --color-text-muted: #8ebaa8;
+  --color-border: #1d3f35;
+  --color-surface: #0f2520;
+  --color-surface-muted: #0c1f1b;
+  --color-surface-hover: #16362e;
+
+  --color-accent: #3ce096;
+  --color-accent-hover: #6eeab2;
+  --color-accent-muted: #13382c;
+  --color-on-accent: #051c14;
+  --color-focus: #3ce096;
+
+  --shadow-accent: 0 8px 22px rgb(60 224 150 / 26%);
+}
+
+:root[data-theme="night"] [data-domain="comb"] ::selection {
+  background: rgb(60 224 150 / 25%);
+}
+
 *,
 *::before,
 *::after {
