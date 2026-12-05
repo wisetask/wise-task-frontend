@@ -31,6 +31,7 @@ const graph = ref<Graph>(savedGraph === null ? createEmptyGraph(false) : savedGr
 const tool = ref<EditorTool>("vertex");
 const viewOnly = ref(false);
 const picks = ref(0);
+
 function onPick(kind: string) {
   if (kind === "vertex") {
     picks.value = picks.value + 1;
@@ -42,6 +43,7 @@ const tourProgress = computed(() => ({
   edges: graph.value.edges.length,
   picks: picks.value,
 }));
+
 const rules = ref<EditorRules>(allowEverything());
 const rulesOpen = ref(false);
 const editor = ref<InstanceType<typeof GraphEditor> | null>(null);
@@ -141,11 +143,12 @@ function chooseFile() {
   }
 }
 
-async function onFileChosen(event: Event) {
-  const input = event.target as HTMLInputElement;
-  const file = input.files !== null ? input.files[0] : undefined;
-  input.value = "";
-  if (file === undefined || editor.value === null) {
+async function loadGraphFromFile(file: File) {
+  if (editor.value === null) {
+    return;
+  }
+  if (!file.name.toLowerCase().endsWith(".json")) {
+    showNotice("Поддерживаются только файлы графа в формате .json.", true);
     return;
   }
   const result = graphFromFileText(await file.text());
@@ -161,6 +164,15 @@ async function onFileChosen(event: Event) {
     showNotice(text + " Это повторы или рёбра к несуществующим вершинам.", true);
   } else {
     showNotice("Открыт граф из файла " + file.name + ". Ctrl+Z вернёт прежний.", false);
+  }
+}
+
+async function onFileChosen(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files !== null ? input.files[0] : undefined;
+  input.value = "";
+  if (file !== undefined) {
+    await loadGraphFromFile(file);
   }
 }
 
@@ -191,6 +203,7 @@ function clearGraph() {
         :rules="rules"
         analysis
         @pick="onPick"
+        @drop-file="loadGraphFromFile"
       >
         <template #tools>
           <div class="sandbox__tools" role="toolbar" aria-label="Песочница">
