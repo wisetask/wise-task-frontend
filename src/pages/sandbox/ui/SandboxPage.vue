@@ -25,6 +25,8 @@ import {
 } from "@/widgets/graph-editor";
 import { browserStorage, loadGraph, saveGraph } from "../lib/savedGraph";
 
+const MAX_GRAPH_FILE_SIZE = 10 * 1024 * 1024;
+
 const storage = browserStorage();
 const savedGraph = loadGraph(storage);
 const graph = ref<Graph>(savedGraph === null ? createEmptyGraph(false) : savedGraph);
@@ -147,10 +149,18 @@ async function loadGraphFromFile(file: File) {
   if (editor.value === null) {
     return;
   }
-  if (!file.name.toLowerCase().endsWith(".json")) {
-    showNotice("Поддерживаются только файлы графа в формате .json.", true);
+  if (file.size === 0) {
+    showNotice("Выбранный файл пустой.", true);
     return;
   }
+  if (file.size > MAX_GRAPH_FILE_SIZE) {
+    showNotice(
+      `Файл слишком большой. Максимальный размер ${MAX_GRAPH_FILE_SIZE / 1024 / 1024} МБ.`,
+      true,
+    );
+    return;
+  }
+
   const result = graphFromFileText(await file.text());
   if (!result.ok) {
     showNotice(result.error, true);
