@@ -1,23 +1,18 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import type { AstNode, SetNode } from "@/entities/combinatorics";
 import { UiIcon } from "@/shared/ui";
 import {
   createDefaultAstNode,
   createDefaultSetNode,
+  getChildEntries,
   summarizeAstNode,
   summarizeSetNode,
+  targetId,
   type SelectedTarget,
 } from "../model/astFactories";
 
 defineOptions({ name: "AstTreeBranch" });
-
-interface ChildBranch {
-  key: string;
-  role: string;
-  path: Array<string | number>;
-  node: SetNode | AstNode;
-}
 
 const props = withDefaults(
   defineProps<{
@@ -25,7 +20,8 @@ const props = withDefaults(
     node: SetNode | AstNode;
     path: Array<string | number>;
     role?: string;
-    selected: SelectedTarget;
+    selectedIds: readonly string[];
+    collapsedIds: ReadonlySet<string>;
     depth?: number;
   }>(),
   {
@@ -35,18 +31,16 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  select: [target: SelectedTarget];
+  nodeClick: [target: SelectedTarget, modifiers: { ctrl: boolean; shift: boolean }];
+  nodeContextMenu: [target: SelectedTarget, event: MouseEvent];
+  toggleCollapse: [id: string];
   quickAdd: [path: Array<string | number>, nextParent: SetNode | AstNode];
 }>();
 
-const collapsed = ref(false);
-
-const isSelected = computed(
-  () =>
-    props.selected.kind === props.kind &&
-    props.selected.path.length === props.path.length &&
-    props.selected.path.every((v, idx) => v === props.path[idx]),
-);
+const id = computed(() => targetId(props.kind, props.path));
+const isSelected = computed(() => props.selectedIds.includes(id.value));
+const isPrimary = computed(() => props.selectedIds[props.selectedIds.length - 1] === id.value);
+const isCollapsed = computed(() => props.collapsedIds.has(id.value));
 
 const summary = computed(() =>
   props.kind === "set"
@@ -78,103 +72,20 @@ function onQuickAddClick() {
   }
 }
 
-const children = computed<ChildBranch[]>(() => {
-  if (props.kind === "set") {
-    const s = props.node as SetNode;
-    if (s.type === "CombinationSet" || s.type === "PermutationSet" || s.type === "SubSet") {
-      return [
-        { key: "element", role: "element", path: [...props.path, "element"], node: s.element },
-      ];
-    }
-    if (s.type === "DecartSet") {
-      return s.dimensions.map((dim, idx) => ({
-        key: `dim-${idx}`,
-        role: `ось ${idx + 1}`,
-        path: [...props.path, "dimensions", idx],
-        node: dim,
-      }));
-    }
-    if (s.type === "UnionSet") {
-      return s.sets.map((sub, idx) => ({
-        key: `set-${idx}`,
-        role: `множ. ${idx + 1}`,
-        path: [...props.path, "sets", idx],
-        node: sub,
-      }));
-    }
-    return [];
-  }
+const children = computed(() => getChildEntries(props.kind, props.node, props.path));
 
-  const a = props.node as AstNode;
-  switch (a.type) {
-    case "GetItem": {
-      const list: ChildBranch[] = [];
-      if (typeof a.target === "object" && a.target !== null) {
-        list.push({
-          key: "target",
-          role: "target",
-          path: [...props.path, "target"],
-          node: a.target,
-        });
-      }
-      if (typeof a.index === "object" && a.index !== null) {
-        list.push({ key: "index", role: "index", path: [...props.path, "index"], node: a.index });
-      }
-      return list;
-    }
-    case "ValueFrequencies":
-    case "AllUnique":
-    case "Sum":
-    case "Min":
-    case "Max":
-      return typeof a.target === "object" && a.target !== null
-        ? [{ key: "target", role: "target", path: [...props.path, "target"], node: a.target }]
-        : [];
-    case "Abs":
-      return [{ key: "value", role: "value", path: [...props.path, "value"], node: a.value }];
-    case "Not":
-      return [
-        { key: "condition", role: "not", path: [...props.path, "condition"], node: a.condition },
-      ];
-    case "And":
-    case "Or":
-      return (a.conditions ?? []).map((cond, idx) => ({
-        key: `cond-${idx}`,
-        role: `#${idx + 1}`,
-        path: [...props.path, "conditions", idx],
-        node: cond,
-      }));
-    case "Implies": {
-      const list: ChildBranch[] = [];
-      if (a.left)
-        list.push({ key: "left", role: "если", path: [...props.path, "left"], node: a.left });
-      if (a.right)
-        list.push({ key: "right", role: "то", path: [...props.path, "right"], node: a.right });
-      return list;
-    }
-    case "Every":
-    case "Exists":
-    case "Count":
-      return [{ key: "body", role: "body", path: [...props.path, "body"], node: a.body }];
-    case "Equals":
-    case "NotEquals":
-    case "Greater":
-    case "Less":
-    case "GreaterOrEqual":
-    case "LessOrEqual":
-    case "Add":
-    case "Sub":
-    case "Mul":
-    case "Div":
-    case "Mod":
-      return [
-        { key: "left", role: "left", path: [...props.path, "left"], node: a.left },
-        { key: "right", role: "right", path: [...props.path, "right"], node: a.right },
-      ];
-    default:
-      return [];
-  }
-});
+function onRowClick(event: MouseEvent) {
+  emit(
+    "nodeClick",
+    { kind: props.kind, path: props.path },
+    { ctrl: event.ctrlKey || event.metaKey, shift: event.shiftKey },
+  );
+}
+
+function onRowContextMenu(event: MouseEvent) {
+  event.preventDefault();
+  emit("nodeContextMenu", { kind: props.kind, path: props.path }, event);
+}
 </script>
 
 <template>
@@ -183,18 +94,20 @@ const children = computed<ChildBranch[]>(() => {
       class="tree-row"
       :class="{
         'tree-row--selected': isSelected,
+        'tree-row--primary': isPrimary,
         'tree-row--set': kind === 'set',
       }"
-      :style="{ paddingLeft: `${depth * 18 + 6}px` }"
-      @click="emit('select', { kind, path })"
+      :style="{ paddingLeft: `calc(${depth * 18 + 6}px * var(--tree-scale, 1))` }"
+      @click="onRowClick"
+      @contextmenu="onRowContextMenu"
     >
       <button
         v-if="children.length > 0"
         type="button"
         class="tree-row__toggle"
-        :class="{ 'tree-row__toggle--collapsed': collapsed }"
-        :aria-label="collapsed ? 'Развернуть' : 'Свернуть'"
-        @click.stop="collapsed = !collapsed"
+        :class="{ 'tree-row__toggle--collapsed': isCollapsed }"
+        :aria-label="isCollapsed ? 'Развернуть' : 'Свернуть'"
+        @click.stop="emit('toggleCollapse', id)"
       >
         <UiIcon name="chevronDown" :size="12" />
       </button>
@@ -216,7 +129,7 @@ const children = computed<ChildBranch[]>(() => {
     </div>
 
     <div
-      v-if="!collapsed && children.length > 0"
+      v-if="!isCollapsed && children.length > 0"
       class="tree-branch__children"
       :style="{ '--guide-x': `${depth * 18 + 14}px` }"
     >
@@ -227,9 +140,12 @@ const children = computed<ChildBranch[]>(() => {
         :node="child.node"
         :path="child.path"
         :role="child.role"
-        :selected="selected"
+        :selected-ids="selectedIds"
+        :collapsed-ids="collapsedIds"
         :depth="depth + 1"
-        @select="emit('select', $event)"
+        @node-click="(t, m) => emit('nodeClick', t, m)"
+        @node-context-menu="(t, e) => emit('nodeContextMenu', t, e)"
+        @toggle-collapse="emit('toggleCollapse', $event)"
         @quick-add="(p, next) => emit('quickAdd', p, next)"
       />
     </div>
@@ -251,8 +167,8 @@ const children = computed<ChildBranch[]>(() => {
   content: "";
   position: absolute;
   top: 0;
-  bottom: 10px;
-  left: var(--guide-x, 14px);
+  bottom: calc(10px * var(--tree-scale, 1));
+  left: calc(var(--guide-x, 14px) * var(--tree-scale, 1));
   width: 1px;
   background: var(--color-border);
   pointer-events: none;
@@ -261,12 +177,12 @@ const children = computed<ChildBranch[]>(() => {
 .tree-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 30px;
+  gap: calc(6px * var(--tree-scale, 1));
+  height: calc(30px * var(--tree-scale, 1));
   padding-right: 8px;
   border-radius: var(--radius-sm);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--tree-scale, 1));
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-out);
 }
@@ -276,8 +192,12 @@ const children = computed<ChildBranch[]>(() => {
 }
 
 .tree-row--selected {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+
+.tree-row--primary {
   background: var(--color-accent-muted);
-  outline: 1px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--color-accent) 60%, transparent);
 }
 
 .tree-row__toggle {
@@ -364,7 +284,7 @@ const children = computed<ChildBranch[]>(() => {
 }
 
 .tree-row:hover .tree-row__add,
-.tree-row--selected .tree-row__add {
+.tree-row--primary .tree-row__add {
   opacity: 1;
 }
 

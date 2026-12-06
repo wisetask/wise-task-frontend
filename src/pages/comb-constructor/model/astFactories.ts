@@ -13,6 +13,168 @@ export interface CombTaskTemplate {
   build: () => Pick<TaskAst, "metadata" | "sourceSet" | "verifier">;
 }
 
+export interface VisibleTreeItem {
+  id: string; // "set:dimensions.0" или "ast:left.right"
+  kind: "set" | "ast";
+  path: Array<string | number>;
+  node: SetNode | AstNode;
+  parentPath: Array<string | number> | null;
+  arrayKey: string | null; // "conditions" | "dimensions" | "sets"
+  arrayIndex: number | null;
+}
+
+export function targetId(kind: "set" | "ast", path: Array<string | number>): string {
+  return `${kind}:${path.join(".")}`;
+}
+
+export function parseTargetId(id: string): SelectedTarget {
+  const sep = id.indexOf(":");
+  const kind = id.slice(0, sep) as "set" | "ast";
+  const rawPath = id.slice(sep + 1);
+  if (!rawPath) return { kind, path: [] };
+  const path = rawPath.split(".").map((seg) => (/^\d+$/.test(seg) ? Number(seg) : seg));
+  return { kind, path };
+}
+
+export function getChildEntries(
+  kind: "set" | "ast",
+  node: SetNode | AstNode,
+  path: Array<string | number>,
+): Array<{
+  key: string;
+  role: string;
+  path: Array<string | number>;
+  node: SetNode | AstNode;
+}> {
+  if (kind === "set") {
+    const s = node as SetNode;
+    if (s.type === "CombinationSet" || s.type === "PermutationSet" || s.type === "SubSet") {
+      return [{ key: "element", role: "element", path: [...path, "element"], node: s.element }];
+    }
+    if (s.type === "DecartSet") {
+      return s.dimensions.map((dim, idx) => ({
+        key: `dim-${idx}`,
+        role: `ось ${idx + 1}`,
+        path: [...path, "dimensions", idx],
+        node: dim,
+      }));
+    }
+    if (s.type === "UnionSet") {
+      return s.sets.map((sub, idx) => ({
+        key: `set-${idx}`,
+        role: `множ. ${idx + 1}`,
+        path: [...path, "sets", idx],
+        node: sub,
+      }));
+    }
+    return [];
+  }
+
+  const a = node as AstNode;
+  switch (a.type) {
+    case "GetItem": {
+      const list: Array<{
+        key: string;
+        role: string;
+        path: Array<string | number>;
+        node: AstNode;
+      }> = [];
+      if (typeof a.target === "object" && a.target !== null) {
+        list.push({ key: "target", role: "target", path: [...path, "target"], node: a.target });
+      }
+      if (typeof a.index === "object" && a.index !== null) {
+        list.push({ key: "index", role: "index", path: [...path, "index"], node: a.index });
+      }
+      return list;
+    }
+    case "ValueFrequencies":
+    case "AllUnique":
+    case "Sum":
+    case "Min":
+    case "Max":
+      return typeof a.target === "object" && a.target !== null
+        ? [{ key: "target", role: "target", path: [...path, "target"], node: a.target }]
+        : [];
+    case "Abs":
+      return [{ key: "value", role: "value", path: [...path, "value"], node: a.value }];
+    case "Not":
+      return [{ key: "condition", role: "not", path: [...path, "condition"], node: a.condition }];
+    case "And":
+    case "Or":
+      return (a.conditions ?? []).map((cond, idx) => ({
+        key: `cond-${idx}`,
+        role: `#${idx + 1}`,
+        path: [...path, "conditions", idx],
+        node: cond,
+      }));
+    case "Implies": {
+      const list: Array<{
+        key: string;
+        role: string;
+        path: Array<string | number>;
+        node: AstNode;
+      }> = [];
+      if (a.left) list.push({ key: "left", role: "если", path: [...path, "left"], node: a.left });
+      if (a.right) list.push({ key: "right", role: "то", path: [...path, "right"], node: a.right });
+      return list;
+    }
+    case "Every":
+    case "Exists":
+    case "Count":
+      return [{ key: "body", role: "body", path: [...path, "body"], node: a.body }];
+    case "Equals":
+    case "NotEquals":
+    case "Greater":
+    case "Less":
+    case "GreaterOrEqual":
+    case "LessOrEqual":
+    case "Add":
+    case "Sub":
+    case "Mul":
+    case "Div":
+    case "Mod":
+      return [
+        { key: "left", role: "left", path: [...path, "left"], node: a.left },
+        { key: "right", role: "right", path: [...path, "right"], node: a.right },
+      ];
+    default:
+      return [];
+  }
+}
+
+export function flattenVisibleTree(
+  kind: "set" | "ast",
+  root: SetNode | AstNode,
+  collapsedIds: ReadonlySet<string>,
+): VisibleTreeItem[] {
+  const out: VisibleTreeItem[] = [];
+
+  function walk(node: SetNode | AstNode, path: Array<string | number>) {
+    const id = targetId(kind, path);
+    const last = path[path.length - 1];
+    const isArrayItem = typeof last === "number" && path.length >= 2;
+
+    out.push({
+      id,
+      kind,
+      path,
+      node,
+      parentPath: path.length === 0 ? null : isArrayItem ? path.slice(0, -2) : path.slice(0, -1),
+      arrayKey: isArrayItem ? String(path[path.length - 2]) : null,
+      arrayIndex: isArrayItem ? last : null,
+    });
+
+    if (!collapsedIds.has(id)) {
+      for (const child of getChildEntries(kind, node, path)) {
+        walk(child.node, child.path);
+      }
+    }
+  }
+
+  walk(root, []);
+  return out;
+}
+
 export const SET_TYPE_OPTIONS: Array<{ value: SetNodeType; short: string; label: string }> = [
   { value: "CombinationSet", short: "CombinationSet", label: "Сочетания C(n, k)" },
   { value: "PermutationSet", short: "PermutationSet", label: "Перестановки A(n, k)" },

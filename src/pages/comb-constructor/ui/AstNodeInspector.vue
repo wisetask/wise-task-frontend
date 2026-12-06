@@ -11,17 +11,27 @@ import {
   type AstNodeType,
   type SelectedTarget,
   type SetNodeType,
+  type VisibleTreeItem,
 } from "../model/astFactories";
 
 const props = defineProps<{
   target: SelectedTarget;
   node: SetNode | AstNode | null;
+  selectedItems: VisibleTreeItem[];
 }>();
 
 const emit = defineEmits<{
   update: [next: SetNode | AstNode];
   selectPath: [path: Array<string | number>];
+  wrapGroup: [type: "And" | "Or"];
+  duplicateGroup: [];
+  deleteGroup: [];
+  clearSelection: [];
 }>();
+
+const isMulti = computed(() => props.selectedItems.length > 1);
+const multiAstCount = computed(() => props.selectedItems.filter((i) => i.kind === "ast").length);
+const canDuplicateGroup = computed(() => props.selectedItems.some((i) => i.arrayKey !== null));
 
 const isSet = computed(() => props.target.kind === "set");
 
@@ -170,6 +180,51 @@ function removeBranch(idx: number) {
         <UiIcon name="arrowLeft" :size="13" />
         <span>К родительскому узлу</span>
       </button>
+    </div>
+
+    <div v-if="isMulti" class="inspector__multi">
+      <div class="inspector__multi-badge">
+        Выбрано узлов: <b>{{ selectedItems.length }}</b>
+      </div>
+
+      <ul class="inspector__multi-list">
+        <li v-for="item in selectedItems" :key="item.id" class="inspector__multi-item">
+          <span class="inspector__multi-kind">{{ item.kind === "set" ? "SET" : "AST" }}</span>
+          <span class="inspector__multi-type">{{ item.node.type }}</span>
+        </li>
+      </ul>
+
+      <div v-if="multiAstCount >= 2" class="inspector__multi-group">
+        <span class="inspector__wraps-title">Группировка AST-условий</span>
+        <div class="inspector__wraps-row">
+          <UiButton size="sm" variant="primary" @click="emit('wrapGroup', 'And')">
+            Объединить в And ({{ multiAstCount }})
+          </UiButton>
+          <UiButton size="sm" @click="emit('wrapGroup', 'Or')">
+            Объединить в Or ({{ multiAstCount }})
+          </UiButton>
+        </div>
+      </div>
+
+      <div class="inspector__multi-group">
+        <span class="inspector__wraps-title">Действия с выделением</span>
+        <div class="inspector__wraps-row">
+          <UiButton v-if="canDuplicateGroup" size="sm" @click="emit('duplicateGroup')">
+            Дублировать (Ctrl+D)
+          </UiButton>
+          <UiButton
+            v-if="canDuplicateGroup"
+            size="sm"
+            variant="danger"
+            @click="emit('deleteGroup')"
+          >
+            Удалить (Del)
+          </UiButton>
+          <UiButton size="sm" variant="ghost" @click="emit('clearSelection')">
+            Снять выделение (Esc)
+          </UiButton>
+        </div>
+      </div>
     </div>
 
     <template v-if="node">

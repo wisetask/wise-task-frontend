@@ -22,9 +22,30 @@ const {
   isDraftSaved,
   savePulse,
   isClearing,
-  selectedTarget,
+  selectedIds,
+  selectedItems,
+  primaryTarget,
   selectedNode,
+  collapsedIds,
+  canUndo,
+  canRedo,
+  undoTree,
+  redoTree,
+  selectSingle,
+  handleNodeClick,
+  toggleCollapse,
+  moveSelectionStep,
+  handleArrowHorizontal,
+  selectAllInActiveTree,
+  clearMultiSelection,
+  updateNodeAt,
   updateSelectedNode,
+  copySelectedNode,
+  pasteToSelectedNode,
+  duplicateSelectedItems,
+  deleteSelectedItems,
+  wrapSelectedGroup,
+  unwrapPrimaryNode,
   modelPaneMode,
   fullJsonText,
   fullJsonError,
@@ -35,7 +56,6 @@ const {
   runToastAction,
   isRunning,
   runnerStats,
-  runnerError,
   existingCategories,
   isExistingInDb,
   readinessItems,
@@ -84,8 +104,8 @@ function onQuickAddBranch(
   path: Array<string | number>,
   nextParent: SetNode | AstNode,
 ) {
-  selectedTarget.value = { kind, path };
-  updateSelectedNode(nextParent);
+  selectSingle({ kind, path });
+  updateNodeAt(kind, path, nextParent);
 }
 
 async function onFileSelected(event: Event) {
@@ -107,6 +127,13 @@ function onKeyDown(event: KeyboardEvent) {
     event.preventDefault();
     showToast("Черновик сохраняется в браузере автоматически после каждого изменения.");
   }
+}
+
+function onInsertRecipeVerifier(ast: AstNode, title: string) {
+  updateNodeAt("ast", [], ast);
+  modelPaneMode.value = "tree";
+  selectSingle({ kind: "ast", path: [] });
+  showToast(`Рецепт «${title}» вставлен в verifier`);
 }
 
 watch(activeTab, () => nextTick(placeSlider));
@@ -251,17 +278,33 @@ onBeforeUnmount(() => {
         v-model:mode="modelPaneMode"
         v-model:full-json-text="fullJsonText"
         :task="task"
-        :selected-target="selectedTarget"
+        :selected-ids="selectedIds"
+        :selected-items="selectedItems"
+        :primary-target="primaryTarget"
         :selected-node="selectedNode"
+        :collapsed-ids="collapsedIds"
+        :can-undo="canUndo"
+        :can-redo="canRedo"
         :full-json-error="fullJsonError"
-        :is-running="isRunning"
-        :runner-stats="runnerStats"
-        :runner-error="runnerError"
-        @select-target="selectedTarget = $event"
+        @node-click="handleNodeClick"
+        @select-single="selectSingle"
+        @toggle-collapse="toggleCollapse"
+        @move-step="moveSelectionStep"
+        @arrow-horizontal="handleArrowHorizontal"
+        @select-all="selectAllInActiveTree"
+        @clear-selection="clearMultiSelection"
+        @undo="undoTree"
+        @redo="redoTree"
+        @copy="copySelectedNode"
+        @paste="pasteToSelectedNode"
+        @duplicate="duplicateSelectedItems"
+        @delete="deleteSelectedItems"
+        @wrap-group="wrapSelectedGroup"
+        @unwrap="unwrapPrimaryNode"
         @update-node="updateSelectedNode"
+        @insert-verifier="onInsertRecipeVerifier"
         @quick-add-branch="onQuickAddBranch"
         @apply-template="applyTemplate"
-        @run-verification="runVerification"
       />
 
       <CombStudentTab
