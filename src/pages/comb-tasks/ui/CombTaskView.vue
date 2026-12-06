@@ -1,133 +1,48 @@
 <script setup lang="ts">
-import { computed, inject, ref, watch } from "vue";
-import { useRoute } from "vue-router";
-import {
-  evaluateCombFormula,
-  solveTaskInWorker,
-  useCombTaskStorage,
-  type SetNode,
-} from "@/entities/combinatorics";
+import { RouterLink } from "vue-router";
+import { UiEmptyState, UiIcon } from "@/shared/ui";
+import { useCombTaskSolve } from "../model/useCombTaskSolve";
 import CombTaskAnswerPanel from "./CombTaskAnswerPanel.vue";
-import CombTaskAttempts, { type AttemptItem } from "./CombTaskAttempts.vue";
-import CombTaskEmpty from "./CombTaskEmpty.vue";
+import CombTaskAttempts from "./CombTaskAttempts.vue";
 
-const route = useRoute();
-const storage = useCombTaskStorage();
-
-const markTaskSolved = inject<(id: string) => void>("comb:markSolved", () => {});
-
-const answerInput = ref("");
-const attempts = ref<AttemptItem[]>([]);
-const isChecking = ref(false);
-let attemptSeq = 0;
-
-const selectedTask = computed(() => {
-  const id = String(route.params.id ?? "");
-  return id ? storage.getById(id) : undefined;
-});
-
-function describeSet(node: SetNode): string {
-  switch (node.type) {
-    case "NumericSet":
-      return `числа [${node.start}..${node.end}]`;
-    case "DecartSet":
-      return `декартово произведение (${node.dimensions.map(describeSet).join(" × ")})`;
-    case "CombinationSet":
-      return `сочетания по ${node.length} из множества: ${describeSet(node.element)}`;
-    case "PermutationSet":
-      return `перестановки${node.length ? ` по ${node.length}` : ""} из множества: ${describeSet(node.element)}`;
-    case "SubSet":
-      return `подмножества из множества: ${describeSet(node.element)}`;
-    case "UnionSet":
-      return `объединение ${node.sets.length} множеств`;
-    case "EnumerationList":
-      return `перечисление (${node.values.length} элементов)`;
-  }
-}
-
-const sourceSetSummary = computed(() =>
-  selectedTask.value ? describeSet(selectedTask.value.sourceSet) : "",
-);
-
-watch(
-  () => route.params.id,
-  () => {
-    answerInput.value = "";
-    attempts.value = [];
-    isChecking.value = false;
-  },
-);
-
-async function onCheckAnswer(rawAnswer: string) {
-  const task = selectedTask.value;
-  if (!task || isChecking.value) return;
-
-  const checkingTaskId = task.id;
-  let userValue: number;
-
-  try {
-    userValue = evaluateCombFormula(rawAnswer);
-  } catch {
-    return;
-  }
-
-  isChecking.value = true;
-
-  try {
-    const expected = await solveTaskInWorker(task);
-    if (selectedTask.value?.id !== checkingTaskId) return;
-
-    const isCorrect = userValue === expected.valid;
-    const time = new Date().toLocaleTimeString("ru-RU", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-
-    attempts.value = [
-      {
-        id: ++attemptSeq,
-        time,
-        formula: rawAnswer,
-        computedValue: userValue,
-        isCorrect,
-        totalSpace: expected.total,
-        durationMs: expected.durationMs,
-      },
-      ...attempts.value,
-    ];
-
-    if (isCorrect) {
-      markTaskSolved(task.id);
-    }
-  } finally {
-    if (selectedTask.value?.id === checkingTaskId) {
-      isChecking.value = false;
-    }
-  }
-}
+const { isReady, task, sourceSetSummary, answerInput, attempts, isChecking, submitFormula } =
+  useCombTaskSolve();
 </script>
 
 <template>
-  <div v-if="selectedTask" class="comb-workspace">
-    <div class="comb-workspace__container">
+  <div class="comb-task-page">
+    <header class="comb-task-topbar">
+      <RouterLink :to="{ name: 'comb-tasks' }" class="comb-task-topbar__back">
+        <UiIcon name="arrowLeft" :size="16" />
+        <span>К списку задач</span>
+      </RouterLink>
+
+      <div v-if="task" class="comb-task-topbar__crumb">
+        <span v-if="task.metadata.category" class="comb-task-topbar__cat">
+          {{ task.metadata.category }}
+        </span>
+        <span class="comb-task-topbar__sep">/</span>
+        <span class="comb-task-topbar__name">{{ task.metadata.name }}</span>
+      </div>
+    </header>
+
+    <div v-if="!isReady" class="comb-task-page__loading">Загружаем задачу...</div>
+
+    <div v-else-if="task" class="comb-workspace">
       <article class="statement-card">
         <div class="statement-card__meta">
-          <span v-if="selectedTask.metadata.category" class="statement-card__badge">
-            {{ selectedTask.metadata.category }}
+          <span v-if="task.metadata.category" class="statement-card__badge">
+            {{ task.metadata.category }}
           </span>
-          <span
-            v-for="tag in selectedTask.metadata.tags ?? []"
-            :key="tag"
-            class="statement-card__tag"
-          >
+          <span v-for="tag in task.metadata.tags ?? []" :key="tag" class="statement-card__tag">
             #{{ tag }}
           </span>
         </div>
 
-        <h1 class="statement-card__title">{{ selectedTask.metadata.name }}</h1>
+        <h1 class="statement-card__title">{{ task.metadata.name }}</h1>
 
         <div class="statement-card__desc">
-          <p v-for="(line, idx) in selectedTask.metadata.desc.split('\n')" :key="idx">
+          <p v-for="(line, idx) in task.metadata.desc.split('\n')" :key="idx">
             {{ line }}
           </p>
         </div>
@@ -143,7 +58,7 @@ async function onCheckAnswer(rawAnswer: string) {
           v-model="answerInput"
           class="comb-workspace__calc"
           :loading="isChecking"
-          @submit="onCheckAnswer"
+          @submit="submitFormula"
         />
 
         <CombTaskAttempts
@@ -155,29 +70,108 @@ async function onCheckAnswer(rawAnswer: string) {
         />
       </div>
     </div>
-  </div>
 
-  <CombTaskEmpty v-else />
+    <div v-else class="comb-task-page__empty">
+      <UiEmptyState text="Задача не найдена или была удалена.">
+        <template #actions>
+          <RouterLink :to="{ name: 'comb-tasks' }" class="comb-task-topbar__back">
+            Вернуться к каталогу
+          </RouterLink>
+        </template>
+      </UiEmptyState>
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.comb-workspace {
+.comb-task-page {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  min-width: 0;
-  height: 100%;
-  padding: var(--space-5);
-  overflow-y: auto;
+  width: 100%;
+  min-height: 100%;
+  background: var(--color-page);
+  color: var(--color-text);
 }
 
-.comb-workspace__container {
+.comb-task-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  user-select: none;
+}
+
+.comb-task-topbar__back {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-page);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.comb-task-topbar__back:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-hover);
+}
+
+.comb-task-topbar__crumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.comb-task-topbar__cat {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.comb-task-topbar__name {
+  overflow: hidden;
+  color: var(--color-text);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comb-task-page__loading,
+.comb-task-page__empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  color: var(--color-text-muted);
+}
+
+.comb-workspace {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   width: 100%;
-  max-width: 860px;
-  margin: auto;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4);
 }
 
 .statement-card {
@@ -214,7 +208,7 @@ async function onCheckAnswer(rawAnswer: string) {
 
 .statement-card__title {
   margin: 0;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 800;
   line-height: 1.3;
 }
@@ -247,6 +241,7 @@ async function onCheckAnswer(rawAnswer: string) {
   color: var(--color-text-muted);
   font-size: 12px;
   font-weight: 700;
+  user-select: none;
 }
 
 .statement-card__model-text {
@@ -254,12 +249,6 @@ async function onCheckAnswer(rawAnswer: string) {
   color: var(--color-text);
   font-size: var(--font-size-sm);
   line-height: 1.45;
-}
-
-.comb-workspace__solve {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4);
 }
 
 .comb-workspace__solve {
@@ -282,6 +271,10 @@ async function onCheckAnswer(rawAnswer: string) {
 }
 
 @media (max-width: 768px) {
+  .comb-task-topbar {
+    padding-left: 56px;
+  }
+
   .comb-workspace {
     padding: var(--space-3);
   }

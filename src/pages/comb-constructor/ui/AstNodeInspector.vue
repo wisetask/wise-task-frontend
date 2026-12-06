@@ -4,6 +4,7 @@ import type { AstNode, SetNode } from "@/entities/combinatorics";
 import { UiButton, UiIcon } from "@/shared/ui";
 import {
   AST_TYPE_GROUPS,
+  cloneNode,
   createDefaultAstNode,
   createDefaultSetNode,
   SET_TYPE_OPTIONS,
@@ -19,10 +20,19 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   update: [next: SetNode | AstNode];
-  selectChild: [childPath: Array<string | number>];
+  selectPath: [path: Array<string | number>];
 }>();
 
 const isSet = computed(() => props.target.kind === "set");
+
+const parentPath = computed<Array<string | number> | null>(() => {
+  if (props.target.path.length === 0) return null;
+  const last = props.target.path[props.target.path.length - 1];
+  if (typeof last === "number" && props.target.path.length >= 2) {
+    return props.target.path.slice(0, -2);
+  }
+  return props.target.path.slice(0, -1);
+});
 
 function onChangeType(event: Event) {
   const val = (event.target as HTMLSelectElement).value;
@@ -36,6 +46,22 @@ function onChangeType(event: Event) {
 function patch(fields: Record<string, unknown>) {
   if (!props.node) return;
   emit("update", { ...props.node, ...fields } as SetNode | AstNode);
+}
+
+function wrapWithNot() {
+  if (!props.node || isSet.value) return;
+  emit("update", {
+    type: "Not",
+    condition: cloneNode(props.node as AstNode),
+  });
+}
+
+function wrapWithAnd() {
+  if (!props.node || isSet.value) return;
+  emit("update", {
+    type: "And",
+    conditions: [cloneNode(props.node as AstNode), createDefaultAstNode("Equals")],
+  });
 }
 
 const enumText = computed({
@@ -137,6 +163,13 @@ function removeBranch(idx: number) {
       >
         {{ target.path.length === 0 ? "Корень" : target.path.join(" › ") }}
       </span>
+    </div>
+
+    <div v-if="parentPath !== null" class="inspector__nav">
+      <button type="button" class="inspector__up-btn" @click="emit('selectPath', parentPath)">
+        <UiIcon name="arrowLeft" :size="13" />
+        <span>К родительскому узлу</span>
+      </button>
     </div>
 
     <template v-if="node">
@@ -265,7 +298,7 @@ function removeBranch(idx: number) {
             type="button"
             class="inspector__branch-link"
             @click="
-              emit('selectChild', [
+              emit('selectPath', [
                 ...target.path,
                 node.type === 'DecartSet' ? 'dimensions' : 'sets',
                 idx,
@@ -391,7 +424,7 @@ function removeBranch(idx: number) {
           <button
             type="button"
             class="inspector__branch-link"
-            @click="emit('selectChild', [...target.path, 'conditions', idx])"
+            @click="emit('selectPath', [...target.path, 'conditions', idx])"
           >
             #{{ idx + 1 }}: {{ cond.type }}
           </button>
@@ -410,6 +443,14 @@ function removeBranch(idx: number) {
       <p v-else class="inspector__hint">
         Дочерние операнды редактируются при выборе соответствующих веток в дереве слева.
       </p>
+
+      <div v-if="!isSet" class="inspector__wraps">
+        <span class="inspector__wraps-title">Обернуть текущий узел</span>
+        <div class="inspector__wraps-row">
+          <UiButton size="sm" @click="wrapWithNot">Not (Отрицание)</UiButton>
+          <UiButton size="sm" @click="wrapWithAnd">And (Добавить условие)</UiButton>
+        </div>
+      </div>
     </template>
   </aside>
 </template>
@@ -466,6 +507,31 @@ function removeBranch(idx: number) {
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.inspector__nav {
+  display: flex;
+}
+
+.inspector__up-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-page);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.inspector__up-btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-text);
 }
 
 .inspector__row {
@@ -572,5 +638,27 @@ function removeBranch(idx: number) {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   line-height: 1.45;
+}
+
+.inspector__wraps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  user-select: none;
+}
+
+.inspector__wraps-title {
+  color: var(--color-text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.inspector__wraps-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 </style>

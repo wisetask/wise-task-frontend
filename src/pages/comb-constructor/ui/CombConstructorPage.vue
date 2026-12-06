@@ -8,6 +8,7 @@ import {
   watch,
   type ComponentPublicInstance,
 } from "vue";
+import type { AstNode, SetNode } from "@/entities/combinatorics";
 import { UiButton, UiIcon } from "@/shared/ui";
 import { useCombConstructor, type CombConstructorTab } from "../model/useCombConstructor";
 import CombMainTab from "./CombMainTab.vue";
@@ -18,6 +19,9 @@ const {
   activeTab,
   task,
   tagsRaw,
+  isDraftSaved,
+  savePulse,
+  isClearing,
   selectedTarget,
   selectedNode,
   updateSelectedNode,
@@ -26,6 +30,9 @@ const {
   fullJsonError,
   alertError,
   alertSuccess,
+  toast,
+  showToast,
+  runToastAction,
   isRunning,
   runnerStats,
   runnerError,
@@ -33,8 +40,9 @@ const {
   isExistingInDb,
   readinessItems,
   readinessPercent,
-  resetToNewTask,
-  importFromJsonFile,
+  applyTemplate,
+  clearDraftWithUndo,
+  importFromFile,
   runVerification,
   saveToDatabase,
   downloadTaskJson,
@@ -71,24 +79,48 @@ function placeSlider() {
   }
 }
 
+function onQuickAddBranch(
+  kind: "set" | "ast",
+  path: Array<string | number>,
+  nextParent: SetNode | AstNode,
+) {
+  selectedTarget.value = { kind, path };
+  updateSelectedNode(nextParent);
+}
+
+async function onFileSelected(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  await importFromFile(file);
+  input.value = "";
+}
+
+function onKeyDown(event: KeyboardEvent) {
+  if (!event.ctrlKey && !event.metaKey) return;
+  if (event.key === "Enter") {
+    event.preventDefault();
+    saveToDatabase();
+    return;
+  }
+  if (event.code === "KeyS") {
+    event.preventDefault();
+    showToast("Черновик сохраняется в браузере автоматически после каждого изменения.");
+  }
+}
+
 watch(activeTab, () => nextTick(placeSlider));
 
 onMounted(() => {
   nextTick(placeSlider);
   window.addEventListener("resize", placeSlider);
+  window.addEventListener("keydown", onKeyDown);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener("resize", placeSlider);
+  window.removeEventListener("keydown", onKeyDown);
 });
-
-async function onJsonFileSelected(event: Event) {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file) return;
-  await importFromJsonFile(file);
-  input.value = "";
-}
 </script>
 
 <template>
@@ -98,7 +130,14 @@ async function onJsonFileSelected(event: Event) {
         <h1 class="comb-constructor__title">
           {{ task.metadata.name.trim() || "Новая задача" }}
         </h1>
-        <span class="comb-constructor__subtitle">Конструктор задач по комбинаторике</span>
+        <span class="comb-constructor__status">
+          <span
+            :key="savePulse"
+            class="comb-constructor__save-dot"
+            :class="{ 'comb-constructor__save-dot--off': !isDraftSaved }"
+          />
+          {{ isDraftSaved ? "Черновик сохраняется в браузере" : "Не удалось сохранить черновик" }}
+        </span>
       </div>
 
       <nav class="comb-constructor__tabs" role="tablist" aria-label="Этапы создания задачи">
@@ -142,18 +181,34 @@ async function onJsonFileSelected(event: Event) {
         </button>
       </nav>
 
-      <div class="comb-constructor__actions">
-        <UiButton size="sm" @click="resetToNewTask">Новая</UiButton>
+      <div
+        v-if="isClearing"
+        class="comb-constructor__actions"
+        role="group"
+        aria-label="Подтверждение очистки"
+      >
+        <span class="comb-constructor__confirm">Очистить черновик?</span>
+        <UiButton variant="danger" size="sm" @click="clearDraftWithUndo">Да, очистить</UiButton>
+        <UiButton size="sm" @click="isClearing = false">Отмена</UiButton>
+      </div>
 
-        <label class="comb-constructor__file-btn">
+      <div v-else class="comb-constructor__actions">
+        <UiButton size="sm" @click="isClearing = true">Очистить</UiButton>
+
+        <label class="comb-constructor__file-btn" title="Поддерживаются JSON и Legacy XML">
           <UiIcon name="library" :size="14" />
-          <span>Загрузить JSON</span>
-          <input type="file" accept=".json,application/json" hidden @change="onJsonFileSelected" />
+          <span>Импорт JSON / XML</span>
+          <input
+            type="file"
+            accept=".json,.xml,application/json,application/xml,text/xml"
+            hidden
+            @change="onFileSelected"
+          />
         </label>
 
         <UiButton size="sm" @click="downloadTaskJson">Скачать JSON</UiButton>
 
-        <UiButton size="sm" variant="primary" @click="saveToDatabase">
+        <UiButton size="sm" variant="primary" title="Ctrl+Enter" @click="saveToDatabase">
           <UiIcon name="check" :size="14" />
           <span>{{ isExistingInDb ? "Обновить в базе" : "Сохранить в базу" }}</span>
         </UiButton>
@@ -204,6 +259,8 @@ async function onJsonFileSelected(event: Event) {
         :runner-error="runnerError"
         @select-target="selectedTarget = $event"
         @update-node="updateSelectedNode"
+        @quick-add-branch="onQuickAddBranch"
+        @apply-template="applyTemplate"
         @run-verification="runVerification"
       />
 
@@ -214,11 +271,32 @@ async function onJsonFileSelected(event: Event) {
         @run-verification="async (cb) => cb(await runVerification())"
       />
     </div>
+
+    <div v-if="toast !== null" :key="toast.key" class="comb-constructor__toast" role="status">
+      <span>{{ toast.text }}</span>
+      <button
+        v-if="toast.actionText !== ''"
+        type="button"
+        class="comb-constructor__toast-action"
+        @click="runToastAction"
+      >
+        {{ toast.actionText }}
+      </button>
+      <button
+        type="button"
+        class="comb-constructor__toast-close"
+        aria-label="Скрыть"
+        @click="toast = null"
+      >
+        <UiIcon name="close" :size="14" />
+      </button>
+    </div>
   </main>
 </template>
 
 <style scoped>
 .comb-constructor {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -258,9 +336,35 @@ async function onJsonFileSelected(event: Event) {
   white-space: nowrap;
 }
 
-.comb-constructor__subtitle {
+.comb-constructor__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--color-text-muted);
   font-size: 12px;
+  white-space: nowrap;
+}
+
+.comb-constructor__save-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-success);
+  animation: comb-draft-pulse 850ms var(--ease-out);
+}
+
+.comb-constructor__save-dot--off {
+  background: var(--color-danger);
+  animation: none;
+}
+
+@keyframes comb-draft-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-success) 60%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
 }
 
 .comb-constructor__tabs {
@@ -327,6 +431,12 @@ async function onJsonFileSelected(event: Event) {
   padding: var(--space-2) 0;
 }
 
+.comb-constructor__confirm {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .comb-constructor__file-btn {
   display: inline-flex;
   align-items: center;
@@ -375,5 +485,54 @@ async function onJsonFileSelected(event: Event) {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.comb-constructor__toast {
+  position: fixed;
+  bottom: var(--space-5);
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: min(560px, calc(100vw - 32px));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-text);
+  color: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+.comb-constructor__toast-action {
+  flex: none;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface) 18%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.comb-constructor__toast-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.comb-constructor__toast-close:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
 </style>

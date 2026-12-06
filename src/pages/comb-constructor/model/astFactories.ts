@@ -6,6 +6,13 @@ export type AstNodeType = AstNode["type"];
 export type SelectedTarget =
   { kind: "set"; path: Array<string | number> } | { kind: "ast"; path: Array<string | number> };
 
+export interface CombTaskTemplate {
+  id: string;
+  title: string;
+  note: string;
+  build: () => Pick<TaskAst, "metadata" | "sourceSet" | "verifier">;
+}
+
 export const SET_TYPE_OPTIONS: Array<{ value: SetNodeType; short: string; label: string }> = [
   { value: "CombinationSet", short: "CombinationSet", label: "Сочетания C(n, k)" },
   { value: "PermutationSet", short: "PermutationSet", label: "Перестановки A(n, k)" },
@@ -74,6 +81,119 @@ export const AST_TYPE_GROUPS: Array<{
     ],
   },
 ];
+
+export const COMB_TASK_TEMPLATES: CombTaskTemplate[] = [
+  {
+    id: "dice-sum",
+    title: "Два кубика",
+    note: "Декартово [1..6]², сумма = 7",
+    build: () => ({
+      metadata: {
+        name: "Сумма очков на двух кубиках",
+        desc: "Бросают два игральных кубика. Найдите количество исходов, при которых сумма выпавших очков равна 7.",
+        category: "Размещения",
+        tags: ["кубики"],
+      },
+      sourceSet: {
+        type: "DecartSet",
+        dimensions: [
+          { type: "NumericSet", start: 1, end: 6 },
+          { type: "NumericSet", start: 1, end: 6 },
+        ],
+      },
+      verifier: {
+        type: "Equals",
+        left: { type: "Sum", target: { type: "Var", name: "item" } },
+        right: { type: "Const", value: 7 },
+      },
+    }),
+  },
+  {
+    id: "deck-36",
+    title: "Колода 36 карт",
+    note: "C(36, 5), подсчёт по масти",
+    build: () => ({
+      metadata: {
+        name: "Два туза из 36 карт",
+        desc: "Из колоды в 36 карт случайным образом выбирают 5 карт. Сколько существует наборов, содержащих ровно 2 туза?",
+        category: "Сочетания",
+        tags: ["колода", "36 карт"],
+      },
+      sourceSet: {
+        type: "CombinationSet",
+        length: 5,
+        element: {
+          type: "DecartSet",
+          dimensions: [
+            { type: "NumericSet", start: 6, end: 14 },
+            { type: "NumericSet", start: 1, end: 4 },
+          ],
+        },
+      },
+      verifier: {
+        type: "Equals",
+        left: {
+          type: "Count",
+          var: "i",
+          range: { start: 0, end: 4 },
+          body: {
+            type: "Equals",
+            left: {
+              type: "GetItem",
+              target: {
+                type: "GetItem",
+                target: { type: "Var", name: "item" },
+                index: { type: "Var", name: "i" },
+              },
+              index: { type: "Const", value: 0 },
+            },
+            right: { type: "Const", value: 14 },
+          },
+        },
+        right: { type: "Const", value: 2 },
+      },
+    }),
+  },
+  {
+    id: "derangements",
+    title: "Беспорядки",
+    note: "Перестановки без неподвижных точек",
+    build: () => ({
+      metadata: {
+        name: "Перестановки без неподвижных точек",
+        desc: "Сколько существует перестановок чисел от 1 до 5, в которых ни одно число не стоит на своём месте?",
+        category: "Перестановки",
+        tags: ["беспорядки"],
+      },
+      sourceSet: {
+        type: "PermutationSet",
+        element: { type: "NumericSet", start: 1, end: 5 },
+      },
+      verifier: {
+        type: "Every",
+        var: "i",
+        range: { start: 0, end: 4 },
+        body: {
+          type: "NotEquals",
+          left: {
+            type: "GetItem",
+            target: { type: "Var", name: "item" },
+            index: { type: "Var", name: "i" },
+          },
+          right: {
+            type: "Add",
+            left: { type: "Var", name: "i" },
+            right: { type: "Const", value: 1 },
+          },
+        },
+      },
+    }),
+  },
+];
+
+export function cloneNode<T>(node: T): T {
+  return JSON.parse(JSON.stringify(node)) as T;
+}
 
 export function summarizeSetNode(node: SetNode): string {
   switch (node.type) {

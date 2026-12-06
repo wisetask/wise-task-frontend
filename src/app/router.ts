@@ -62,7 +62,6 @@ export const router = createRouter({
           },
         },
 
-        // графы
         {
           path: "graphs",
           meta: { domain: "graphs" },
@@ -142,7 +141,6 @@ export const router = createRouter({
           ],
         },
 
-        // комбинаторика
         {
           path: "comb",
           meta: { domain: "comb" },
@@ -150,20 +148,13 @@ export const router = createRouter({
             { path: "", redirect: "/comb/tasks" },
             {
               path: "tasks",
-              meta: { layoutKey: "comb-tasks" },
-              component: () => import("@/pages/comb-tasks").then((p) => p.CombTasksLayout),
-              children: [
-                {
-                  path: "",
-                  name: "comb-tasks",
-                  component: () => import("@/pages/comb-tasks").then((p) => p.CombTaskEmpty),
-                },
-                {
-                  path: ":id",
-                  name: "comb-task",
-                  component: () => import("@/pages/comb-tasks").then((p) => p.CombTaskView),
-                },
-              ],
+              name: "comb-tasks",
+              component: () => import("@/pages/comb-tasks").then((p) => p.CombTasksPage),
+            },
+            {
+              path: "tasks/:id",
+              name: "comb-task",
+              component: () => import("@/pages/comb-tasks").then((p) => p.CombTaskView),
             },
             {
               path: "converter",
@@ -180,7 +171,6 @@ export const router = createRouter({
           ],
         },
 
-        // общие системные разделы
         {
           path: "tracks",
           name: "tracks",

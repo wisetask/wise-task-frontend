@@ -1,13 +1,21 @@
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import {
+  decodeLegacyXml,
   solveTaskInWorker,
   useCombTaskStorage,
+  XmlTaskConverter,
   type AstNode,
   type SetNode,
   type TaskAst,
 } from "@/entities/combinatorics";
 import { downloadText } from "@/shared/lib/downloadText";
-import { createEmptyCombTask, type SelectedTarget } from "./astFactories";
+import { clearCombDraft, loadCombDraft, saveCombDraft } from "../lib/savedCombDraft";
+import {
+  cloneNode,
+  createEmptyCombTask,
+  type CombTaskTemplate,
+  type SelectedTarget,
+} from "./astFactories";
 
 export type CombConstructorTab = "main" | "model" | "student";
 
@@ -17,12 +25,25 @@ export interface RunnerStats {
   durationMs: number;
 }
 
+export interface ConstructorToast {
+  key: number;
+  text: string;
+  actionText: string;
+  action: (() => void) | null;
+}
+
 export function useCombConstructor() {
   const storage = useCombTaskStorage();
 
+  const restoredDraft = loadCombDraft();
   const activeTab = ref<CombConstructorTab>("main");
-  const task = ref<TaskAst>(createEmptyCombTask());
-  const tagsRaw = ref("");
+  const task = ref<TaskAst>(restoredDraft ?? createEmptyCombTask());
+  const tagsRaw = ref((task.value.metadata.tags ?? []).join(", "));
+
+  const isDraftSaved = ref(true);
+  const savePulse = ref(0);
+  const isClearing = ref(false);
+  const clearedBackup = ref<TaskAst | null>(null);
 
   const selectedTarget = ref<SelectedTarget>({ kind: "set", path: [] });
 
@@ -33,6 +54,9 @@ export function useCombConstructor() {
 
   const alertError = ref<string | null>(null);
   const alertSuccess = ref<string | null>(null);
+  const toast = ref<ConstructorToast | null>(null);
+  let toastSeq = 0;
+  let toastTimer = 0;
 
   const isRunning = ref(false);
   const runnerStats = ref<RunnerStats | null>(null);
@@ -84,6 +108,21 @@ export function useCombConstructor() {
     return Math.round((done / readinessItems.value.length) * 100);
   });
 
+  function showToast(text: string, actionText = "", action: (() => void) | null = null) {
+    toast.value = { key: ++toastSeq, text, actionText, action };
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toast.value = null;
+    }, 6500);
+  }
+
+  function runToastAction() {
+    if (toast.value?.action) {
+      toast.value.action();
+    }
+    toast.value = null;
+  }
+
   watch(tagsRaw, (raw) => {
     if (isInternalSync) return;
     const parsed = raw
@@ -100,6 +139,9 @@ export function useCombConstructor() {
   watch(
     task,
     (nextTask) => {
+      isDraftSaved.value = saveCombDraft(nextTask);
+      savePulse.value += 1;
+
       if (isInternalSync) return;
       isInternalSync = true;
       fullJsonText.value = JSON.stringify(nextTask, null, 2);
@@ -196,8 +238,8 @@ export function useCombConstructor() {
         sourceFormat: loaded.systemInfo?.sourceFormat ?? "native-json",
         isBuiltIn: false,
       },
-      sourceSet: JSON.parse(JSON.stringify(loaded.sourceSet)) as SetNode,
-      verifier: JSON.parse(JSON.stringify(loaded.verifier)) as AstNode,
+      sourceSet: cloneNode(loaded.sourceSet),
+      verifier: cloneNode(loaded.verifier),
     };
     tagsRaw.value = (loaded.metadata?.tags ?? []).join(", ");
     fullJsonText.value = JSON.stringify(task.value, null, 2);
@@ -209,16 +251,58 @@ export function useCombConstructor() {
     runnerError.value = null;
   }
 
-  function resetToNewTask() {
+  function applyTemplate(tpl: CombTaskTemplate) {
     clearAlerts();
-    applyLoadedTask(createEmptyCombTask());
-    activeTab.value = "main";
-    alertSuccess.value = "Создан чистый шаблон новой задачи";
+    const built = tpl.build();
+    applyLoadedTask({
+      id: task.value.id,
+      metadata: {
+        name: task.value.metadata.name.trim() ? task.value.metadata.name : built.metadata.name,
+        desc: task.value.metadata.desc.trim() ? task.value.metadata.desc : built.metadata.desc,
+        category: task.value.metadata.category?.trim()
+          ? task.value.metadata.category
+          : built.metadata.category,
+        tags:
+          task.value.metadata.tags && task.value.metadata.tags.length > 0
+            ? task.value.metadata.tags
+            : built.metadata.tags,
+      },
+      sourceSet: built.sourceSet,
+      verifier: built.verifier,
+    });
+    showToast(`Применён шаблон «${tpl.title}»`);
   }
 
-  async function importFromJsonFile(file: File) {
+  function clearDraftWithUndo() {
+    clearAlerts();
+    clearedBackup.value = cloneNode(task.value);
+    clearCombDraft();
+    applyLoadedTask(createEmptyCombTask());
+    activeTab.value = "main";
+    isClearing.value = false;
+    showToast("Черновик очищен.", "Вернуть", () => {
+      if (clearedBackup.value) {
+        applyLoadedTask(clearedBackup.value);
+        clearedBackup.value = null;
+      }
+    });
+  }
+
+  async function importFromFile(file: File) {
     clearAlerts();
     try {
+      if (file.name.toLowerCase().endsWith(".xml")) {
+        const buffer = await file.arrayBuffer();
+        const decoded = decodeLegacyXml(buffer).replace(
+          /encoding=["']windows-1251["']/i,
+          'encoding="utf-8"',
+        );
+        const converted = new XmlTaskConverter(decoded).convert();
+        applyLoadedTask(converted);
+        alertSuccess.value = `Legacy XML «${converted.metadata.name || file.name}» импортирован в конструктор`;
+        return;
+      }
+
       const text = await file.text();
       const parsed = JSON.parse(text) as Partial<TaskAst>;
       if (!parsed || typeof parsed !== "object" || !parsed.sourceSet || !parsed.verifier) {
@@ -229,7 +313,7 @@ export function useCombConstructor() {
       applyLoadedTask(parsed as TaskAst);
       alertSuccess.value = `Задача «${task.value.metadata.name || file.name}» загружена`;
     } catch (err) {
-      alertError.value = err instanceof Error ? err.message : "Не удалось прочитать JSON-файл";
+      alertError.value = err instanceof Error ? err.message : "Не удалось импортировать файл";
     }
   }
 
@@ -243,7 +327,7 @@ export function useCombConstructor() {
     isRunning.value = true;
     try {
       const snapshot: TaskAst = {
-        ...JSON.parse(JSON.stringify(task.value)),
+        ...cloneNode(task.value),
         id: `preview-${Date.now()}`,
       };
       const res = await solveTaskInWorker(snapshot);
@@ -281,7 +365,7 @@ export function useCombConstructor() {
     }
 
     try {
-      const cleanTask: TaskAst = JSON.parse(JSON.stringify(task.value));
+      const cleanTask: TaskAst = cloneNode(task.value);
       if (!cleanTask.metadata.category?.trim()) {
         delete cleanTask.metadata.category;
       } else {
@@ -300,6 +384,7 @@ export function useCombConstructor() {
         task.value.id = created.id;
         alertSuccess.value = `Задача «${created.metadata.name}» сохранена в базу задач`;
       }
+      saveCombDraft(task.value);
     } catch (err) {
       alertError.value = err instanceof Error ? err.message : "Ошибка сохранения в IndexedDB";
     }
@@ -314,10 +399,17 @@ export function useCombConstructor() {
     downloadText(JSON.stringify(task.value, null, 2), `${safeTitle}.json`, "application/json");
   }
 
+  onBeforeUnmount(() => {
+    window.clearTimeout(toastTimer);
+  });
+
   return {
     activeTab,
     task,
     tagsRaw,
+    isDraftSaved,
+    savePulse,
+    isClearing,
     selectedTarget,
     selectedNode,
     updateSelectedNode,
@@ -326,6 +418,9 @@ export function useCombConstructor() {
     fullJsonError,
     alertError,
     alertSuccess,
+    toast,
+    showToast,
+    runToastAction,
     isRunning,
     runnerStats,
     runnerError,
@@ -333,8 +428,9 @@ export function useCombConstructor() {
     isExistingInDb,
     readinessItems,
     readinessPercent,
-    resetToNewTask,
-    importFromJsonFile,
+    applyTemplate,
+    clearDraftWithUndo,
+    importFromFile,
     runVerification,
     saveToDatabase,
     downloadTaskJson,

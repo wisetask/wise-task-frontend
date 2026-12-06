@@ -34,8 +34,8 @@ export const PLATFORM_DOMAINS: readonly PlatformDomain[] = [
     nav: [
       { title: "Песочница", to: "/graphs/sandbox", icon: "sandbox" },
       { title: "Задачи", to: "/graphs/tasks", icon: "tasks", requiresAuth: true },
-      { title: "Библиотека", to: "/graphs/library", icon: "library", requiresAuth: true },
-      { title: "Отношения", to: "/graphs/relations", icon: "relations" },
+      { title: "Библиотека графов", to: "/graphs/library", icon: "library", requiresAuth: true },
+      { title: "Бинарные отношения", to: "/graphs/relations", icon: "relations" },
       { title: "Алгоритмы", to: "/graphs/algorithms", icon: "algorithms" },
       { title: "Мои решения", to: "/graphs/solutions", icon: "solutions", requiresAuth: true },
       {
@@ -63,7 +63,7 @@ export const PLATFORM_DOMAINS: readonly PlatformDomain[] = [
         roles: ["AUTHOR", "ADMIN"],
       },
       {
-        title: "Конструктор",
+        title: "Конструктор задач",
         to: "/comb/constructor",
         icon: "constructor",
         roles: ["AUTHOR", "ADMIN"],

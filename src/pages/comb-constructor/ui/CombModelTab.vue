@@ -1,7 +1,12 @@
 <script setup lang="ts">
+import { ref } from "vue";
 import type { AstNode, SetNode, TaskAst } from "@/entities/combinatorics";
 import { UiButton, UiIcon, UiSegmented, UiTextArea } from "@/shared/ui";
-import type { SelectedTarget } from "../model/astFactories";
+import {
+  COMB_TASK_TEMPLATES,
+  type CombTaskTemplate,
+  type SelectedTarget,
+} from "../model/astFactories";
 import type { RunnerStats } from "../model/useCombConstructor";
 import AstNodeInspector from "./AstNodeInspector.vue";
 import AstTreeBranch from "./AstTreeBranch.vue";
@@ -22,8 +27,16 @@ const fullJsonText = defineModel<string>("fullJsonText", { required: true });
 const emit = defineEmits<{
   selectTarget: [target: SelectedTarget];
   updateNode: [next: SetNode | AstNode];
+  quickAddBranch: [
+    kind: "set" | "ast",
+    path: Array<string | number>,
+    nextParent: SetNode | AstNode,
+  ];
+  applyTemplate: [tpl: CombTaskTemplate];
   runVerification: [];
 }>();
+
+const templatesOpen = ref(false);
 
 const modeOptions = [
   { value: "tree", label: "Дерево и инспектор" },
@@ -34,7 +47,18 @@ const modeOptions = [
 <template>
   <div class="comb-model-tab">
     <div class="comb-model-tab__bar">
-      <UiSegmented v-model="mode" label="Режим редактора AST" :options="modeOptions" />
+      <div class="comb-model-tab__bar-left">
+        <UiSegmented v-model="mode" label="Режим редактора AST" :options="modeOptions" />
+
+        <button
+          type="button"
+          class="comb-model-tab__tpl-btn"
+          :aria-expanded="templatesOpen"
+          @click="templatesOpen = !templatesOpen"
+        >
+          <span>Шаблоны моделей</span>
+        </button>
+      </div>
 
       <div class="comb-model-tab__runner-bar">
         <span v-if="runnerStats" class="comb-model-tab__result-pill">
@@ -57,12 +81,27 @@ const modeOptions = [
       </div>
     </div>
 
+    <div v-if="templatesOpen" class="comb-model-tab__templates">
+      <button
+        v-for="tpl in COMB_TASK_TEMPLATES"
+        :key="tpl.id"
+        type="button"
+        class="comb-model-tab__tpl-card"
+        @click="
+          emit('applyTemplate', tpl);
+          templatesOpen = false;
+        "
+      >
+        <strong class="comb-model-tab__tpl-title">{{ tpl.title }}</strong>
+        <span class="comb-model-tab__tpl-note">{{ tpl.note }}</span>
+      </button>
+    </div>
+
     <div v-if="fullJsonError" class="comb-model-tab__alert" role="alert">
       {{ fullJsonError }}
     </div>
 
     <div v-if="mode === 'tree'" class="comb-model-tab__split">
-      <!-- Левая панель: дерево во всю высоту и доступную ширину -->
       <section class="comb-model-tab__tree-pane" aria-label="Структура задачи">
         <div class="comb-model-tab__section">
           <div class="comb-model-tab__section-head">sourceSet (пространство исходов)</div>
@@ -72,6 +111,7 @@ const modeOptions = [
             :path="[]"
             :selected="selectedTarget"
             @select="emit('selectTarget', $event)"
+            @quick-add="(p, next) => emit('quickAddBranch', 'set', p, next)"
           />
         </div>
 
@@ -83,17 +123,17 @@ const modeOptions = [
             :path="[]"
             :selected="selectedTarget"
             @select="emit('selectTarget', $event)"
+            @quick-add="(p, next) => emit('quickAddBranch', 'ast', p, next)"
           />
         </div>
       </section>
 
-      <!-- Правая панель: фиксированная ширина инспектора со своим скроллом -->
       <AstNodeInspector
         class="comb-model-tab__inspector"
         :target="selectedTarget"
         :node="selectedNode"
         @update="emit('updateNode', $event)"
-        @select-child="emit('selectTarget', { kind: selectedTarget.kind, path: $event })"
+        @select-path="emit('selectTarget', { kind: selectedTarget.kind, path: $event })"
       />
     </div>
 
@@ -131,6 +171,80 @@ const modeOptions = [
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
+}
+
+.comb-model-tab__bar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.comb-model-tab__tpl-btn {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-page);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.comb-model-tab__tpl-btn:hover,
+.comb-model-tab__tpl-btn[aria-expanded="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-muted);
+  color: var(--color-accent);
+}
+
+.comb-model-tab__templates {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.comb-model-tab__tpl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-page);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration) var(--ease-spring);
+}
+
+.comb-model-tab__tpl-card:hover {
+  border-color: var(--color-accent);
+  transform: translateY(-1px);
+}
+
+.comb-model-tab__tpl-title {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.comb-model-tab__tpl-note {
+  color: var(--color-text-muted);
+  font-size: 12px;
 }
 
 .comb-model-tab__runner-bar {
