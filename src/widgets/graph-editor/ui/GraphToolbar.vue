@@ -19,6 +19,10 @@ const props = withDefaults(
   },
 );
 
+const emit = defineEmits<{
+  help: [];
+}>();
+
 const tool = defineModel<EditorTool>("tool", { required: true });
 
 const BUTTON_SIZE = 44;
@@ -58,6 +62,8 @@ const indicatorStyle = computed(() => {
 function toolTitle(button: ToolButton): string {
   return withHotkey(button.title, toolAction(button.id), DEFAULT_HOTKEYS);
 }
+
+const helpTitle = withHotkey("Горячие клавиши", "help", DEFAULT_HOTKEYS);
 
 function toolKey(button: ToolButton): string {
   return hotkeyText(toolAction(button.id), DEFAULT_HOTKEYS);
@@ -116,6 +122,24 @@ function toolKey(button: ToolButton): string {
         <span class="graph-toolbar__tip" role="tooltip">
           {{ button.tip }}
           <kbd class="graph-toolbar__tip-key">{{ toolKey(button) }}</kbd>
+        </span>
+      </button>
+      <hr class="graph-toolbar__divider" />
+
+      <button
+        type="button"
+        class="graph-toolbar__button graph-toolbar__button--bottom"
+        :aria-label="helpTitle"
+        @click="emit('help')"
+      >
+        <svg class="graph-toolbar__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.5 9.5 A2.5 2.5 0 1 1 12 12 V13.5" />
+          <line x1="12" y1="17" x2="12" y2="17.01" />
+        </svg>
+        <span class="graph-toolbar__tip" role="tooltip">
+          Горячие клавиши
+          <kbd class="graph-toolbar__tip-key">?</kbd>
         </span>
       </button>
     </div>
