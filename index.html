@@ -11,6 +11,11 @@
       rel="stylesheet"
     />
     <script>
+      document.documentElement.dataset.domain = window.location.pathname.startsWith("/comb")
+        ? "comb"
+        : "graphs";
+    </script>
+    <script>
       (function () {
         var theme = null;
         try {

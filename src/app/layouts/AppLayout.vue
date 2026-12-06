@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { RouterView, useRoute, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
 import { useUserStore } from "@/entities/user";
 import { detectDomainFromPath, type DomainId } from "@/shared/config/domains";
@@ -26,6 +26,14 @@ const progressKey = ref(0);
 let progressTimer = 0;
 
 const activeDomain = computed(() => detectDomainFromPath(route.path));
+
+watch(
+  () => activeDomain.value.id,
+  (domainId) => {
+    document.documentElement.dataset.domain = domainId;
+  },
+  { immediate: true },
+);
 
 function pageKey(r: RouteLocationNormalizedLoaded): string {
   if (r.meta.layoutKey) {
@@ -69,7 +77,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app-layout" :class="`app-layout--${navLayoutMode}`" :data-domain="activeDomain.id">
+  <div class="app-layout" :class="`app-layout--${navLayoutMode}`">
     <AppSidebar v-if="navLayoutMode === 'sidebar'" :user="userStore.user" @sign-out="onSignOut" />
     <AppHeader v-else :user="userStore.user" @sign-out="onSignOut" />
 
