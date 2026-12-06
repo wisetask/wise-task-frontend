@@ -262,6 +262,10 @@ onBeforeUnmount(() => {
   padding: 0;
 }
 
+.app-sidebar__logo-text {
+  user-select: none;
+}
+
 .app-sidebar__logo {
   display: inline-flex;
   align-items: center;

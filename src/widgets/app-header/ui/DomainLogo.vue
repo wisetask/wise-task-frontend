@@ -32,6 +32,13 @@ defineProps<{ domainId: DomainId }>();
   stroke: var(--color-accent);
   stroke-width: 2.2;
   stroke-linejoin: round;
+  stroke-dasharray: 60;
+  stroke-dashoffset: 0;
+}
+
+.domain-logo__vertex {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .domain-logo__vertex--top {
@@ -46,20 +53,93 @@ defineProps<{ domainId: DomainId }>();
   fill: var(--graph-red-stroke);
 }
 
+:global(.app-header__logo:hover) .domain-logo__edges,
+.domain-logo:hover .domain-logo__edges {
+  animation: domain-logo-draw-edges 700ms var(--ease-out);
+}
+
+:global(.app-header__logo:hover) .domain-logo__vertex,
+.domain-logo:hover .domain-logo__vertex {
+  animation: domain-logo-pop 520ms var(--ease-spring) both;
+}
+
+:global(.app-header__logo:hover) .domain-logo__vertex--left,
+.domain-logo:hover .domain-logo__vertex--left {
+  animation-delay: 90ms;
+}
+
+:global(.app-header__logo:hover) .domain-logo__vertex--right,
+.domain-logo:hover .domain-logo__vertex--right {
+  animation-delay: 180ms;
+}
+
 .domain-logo__ring {
   fill: none;
   stroke-width: 2.2;
+  stroke-dasharray: 45;
+  stroke-dashoffset: 0;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .domain-logo__ring--left {
   stroke: var(--color-accent);
+  transform: rotate(-90deg);
 }
 
 .domain-logo__ring--right {
   stroke: var(--graph-green-stroke);
+  transform: rotate(90deg);
 }
 
 .domain-logo__dot {
   fill: var(--color-text);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+:global(.app-header__logo:hover) .domain-logo__ring,
+.domain-logo:hover .domain-logo__ring {
+  animation: domain-logo-draw-ring 680ms var(--ease-out) both;
+}
+
+:global(.app-header__logo:hover) .domain-logo__ring--right,
+.domain-logo:hover .domain-logo__ring--right {
+  animation-delay: 110ms;
+}
+
+:global(.app-header__logo:hover) .domain-logo__dot,
+.domain-logo:hover .domain-logo__dot {
+  animation: domain-logo-pop 520ms var(--ease-spring) 180ms both;
+}
+
+@keyframes domain-logo-draw-edges {
+  from {
+    stroke-dashoffset: 60;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes domain-logo-draw-ring {
+  from {
+    stroke-dashoffset: 45;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes domain-logo-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.45);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 </style>
