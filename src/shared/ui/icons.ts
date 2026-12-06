@@ -9,6 +9,17 @@ export const ICONS = {
   plugins: `<path d="M12 2v4M8 4v2M16 4v2"/><rect x="5" y="6" width="14" height="8" rx="2"/><path d="M12 14v8"/>`,
   formulas: `<path d="M4 7h16M4 17h16"/><path d="M9 4l-2 16M17 4l-2 16"/>`,
 
+  search: `<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>`,
+  notebook: `<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h5"/>`,
+  mousePointerClick: `<path d="M9 9l5 12 1.8-5.2L21 14 9 9z"/><path d="M7.2 2.2L8 5.1M5.1 8l-2.9-.8M14 4.1l-1.5 2.5M6.6 12.5l-2.5 1.5"/>`,
+  backspace: `<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><path d="M18 9l-6 6M12 9l6 6"/>`,
+  rotateCcw: `<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>`,
+  arrowLeft: `<path d="M19 12H5M12 19l-7-7 7-7"/>`,
+  arrowRight: `<path d="M5 12h14M12 5l7 7-7 7"/>`,
+  terminal: `<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>`,
+  copy: `<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>`,
+  chevronUp: `<path d="M18 15l-6-6-6 6"/>`,
+
   sidebarCollapse: `<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 9l-3 3 3 3"/>`,
   sidebarExpand: `<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M13 9l3 3-3 3"/>`,
   menu: `<path d="M4 6h16M4 12h16M4 18h16"/>`,

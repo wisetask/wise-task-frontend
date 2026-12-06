@@ -15,6 +15,7 @@ declare module "vue-router" {
     requiresAuth?: boolean;
     roles?: Role[];
     domain?: DomainId;
+    layoutKey?: string;
     // AppLayout не перезапускает анимацию перехода между страницами с одним именем маршрута
     samePage?: boolean;
   }
@@ -149,25 +150,32 @@ export const router = createRouter({
             { path: "", redirect: "/comb/tasks" },
             {
               path: "tasks",
-              name: "comb-tasks",
-              component: comingSoonComponent,
+              meta: { layoutKey: "comb-tasks" },
+              component: () => import("@/pages/comb-tasks").then((p) => p.CombTasksLayout),
+              children: [
+                {
+                  path: "",
+                  name: "comb-tasks",
+                  component: () => import("@/pages/comb-tasks").then((p) => p.CombTaskEmpty),
+                },
+                {
+                  path: ":id",
+                  name: "comb-task",
+                  component: () => import("@/pages/comb-tasks").then((p) => p.CombTaskView),
+                },
+              ],
             },
             {
-              path: "sandbox",
-              name: "comb-sandbox",
-              component: comingSoonComponent,
-            },
-            {
-              path: "solutions",
-              name: "comb-solutions",
-              meta: SIGNED_IN,
-              component: comingSoonComponent,
+              path: "converter",
+              name: "comb-converter",
+              meta: AUTHORS,
+              component: () => import("@/pages/comb-converter"),
             },
             {
               path: "constructor",
               name: "comb-constructor",
               meta: AUTHORS,
-              component: comingSoonComponent,
+              component: () => import("@/pages/comb-constructor"),
             },
           ],
         },
@@ -201,7 +209,6 @@ export const router = createRouter({
           component: () => import("@/pages/ui-kit"),
         },
 
-        // обратная совместимость
         { path: "sandbox", redirect: "/graphs/sandbox" },
         { path: "relations", redirect: "/graphs/relations" },
         { path: "algorithms", redirect: "/graphs/algorithms" },

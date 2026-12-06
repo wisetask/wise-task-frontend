@@ -39,7 +39,7 @@ export const PLATFORM_DOMAINS: readonly PlatformDomain[] = [
       { title: "Алгоритмы", to: "/graphs/algorithms", icon: "algorithms" },
       { title: "Мои решения", to: "/graphs/solutions", icon: "solutions", requiresAuth: true },
       {
-        title: "Конструктор",
+        title: "Конструктор задач",
         to: "/graphs/constructor",
         icon: "constructor",
         roles: ["AUTHOR", "ADMIN"],
@@ -56,8 +56,12 @@ export const PLATFORM_DOMAINS: readonly PlatformDomain[] = [
     defaultPath: "/comb/tasks",
     nav: [
       { title: "Задачи", to: "/comb/tasks", icon: "tasks" },
-      { title: "Тренажёр", to: "/comb/sandbox", icon: "formulas" },
-      { title: "Мои решения", to: "/comb/solutions", icon: "solutions", requiresAuth: true },
+      {
+        title: "Конвертер",
+        to: "/comb/converter",
+        icon: "plugins",
+        roles: ["AUTHOR", "ADMIN"],
+      },
       {
         title: "Конструктор",
         to: "/comb/constructor",

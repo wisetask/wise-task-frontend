@@ -2,8 +2,19 @@
 import { computed, onBeforeUnmount, ref } from "vue";
 import { RouterView, useRoute, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
 import { useUserStore } from "@/entities/user";
-import { detectDomainFromPath } from "@/shared/config/domains";
+import { detectDomainFromPath, type DomainId } from "@/shared/config/domains";
 import { AppHeader, AppSidebar, navLayoutMode } from "@/widgets/app-header";
+import type { Role } from "@/shared/api";
+
+declare module "vue-router" {
+  interface RouteMeta {
+    requiresAuth?: boolean;
+    roles?: Role[];
+    domain?: DomainId;
+    samePage?: boolean;
+    layoutKey?: string;
+  }
+}
 
 const PROGRESS_HIDE = 450;
 
@@ -17,6 +28,9 @@ let progressTimer = 0;
 const activeDomain = computed(() => detectDomainFromPath(route.path));
 
 function pageKey(r: RouteLocationNormalizedLoaded): string {
+  if (r.meta.layoutKey) {
+    return r.meta.layoutKey;
+  }
   if (r.meta.samePage === true) {
     return String(r.name);
   }
@@ -59,16 +73,16 @@ onBeforeUnmount(() => {
     <AppSidebar v-if="navLayoutMode === 'sidebar'" :user="userStore.user" @sign-out="onSignOut" />
     <AppHeader v-else :user="userStore.user" @sign-out="onSignOut" />
 
-    <span
-      v-if="progress !== ''"
-      :key="progressKey"
-      class="app-layout__progress"
-      :class="'app-layout__progress--' + progress"
-      aria-hidden="true"
-    />
-
     <!-- Не <main>: на самих страницах он уже есть -->
     <div class="app-layout__page">
+      <span
+        v-if="progress !== ''"
+        :key="progressKey"
+        class="app-layout__progress"
+        :class="'app-layout__progress--' + progress"
+        aria-hidden="true"
+      />
+
       <RouterView v-slot="{ Component, route: currentRoute }">
         <Transition name="app-page" mode="out-in">
           <component :is="Component" :key="pageKey(currentRoute)" />
@@ -95,6 +109,7 @@ onBeforeUnmount(() => {
 }
 
 .app-layout__page {
+  position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -103,19 +118,19 @@ onBeforeUnmount(() => {
 
 .app-layout__progress {
   position: absolute;
-  top: var(--header-height);
+  top: 0;
   left: 0;
   z-index: 11;
   width: 0;
   height: 2px;
   border-radius: 0 2px 2px 0;
-  background: linear-gradient(90deg, var(--color-accent), var(--graph-active));
+  background: linear-gradient(
+    90deg,
+    var(--color-accent),
+    var(--color-accent-secondary, var(--color-accent-hover))
+  );
   box-shadow: 0 0 8px var(--color-accent);
   pointer-events: none;
-}
-
-.app-layout--sidebar .app-layout__progress {
-  left: 236px;
 }
 
 .app-layout__progress--run {

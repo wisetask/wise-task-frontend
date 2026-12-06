@@ -21,6 +21,7 @@ const router = useRouter();
 
 const isCollapsed = ref(localStorage.getItem(COLLAPSED_KEY) === "1");
 const isMobileOpen = ref(false);
+const compactMode = computed(() => isCollapsed.value && !isMobileOpen.value);
 const isMenuOpen = ref(false);
 const userArea = ref<HTMLElement | null>(null);
 const avatarButton = ref<HTMLButtonElement | null>(null);
@@ -127,7 +128,7 @@ onBeforeUnmount(() => {
   <aside
     class="app-sidebar"
     :class="{
-      'app-sidebar--collapsed': isCollapsed,
+      'app-sidebar--collapsed': compactMode,
       'app-sidebar--mobile-open': isMobileOpen,
     }"
     aria-label="Боковая навигация"
@@ -136,15 +137,25 @@ onBeforeUnmount(() => {
       <RouterLink
         :to="activeDomain.defaultPath"
         class="app-sidebar__logo"
-        :title="isCollapsed ? 'WiseTask' : undefined"
+        :title="compactMode ? 'WiseTask' : undefined"
       >
         <DomainLogo :domain-id="activeDomain.id" />
-        <span v-if="!isCollapsed" class="app-sidebar__logo-text">WiseTask</span>
+        <span v-if="!compactMode" class="app-sidebar__logo-text">WiseTask</span>
       </RouterLink>
+
+      <button
+        v-if="isMobileOpen"
+        type="button"
+        class="app-sidebar__mobile-close"
+        aria-label="Закрыть меню"
+        @click="isMobileOpen = false"
+      >
+        <UiIcon name="close" :size="18" />
+      </button>
     </div>
 
-    <div class="app-sidebar__domain" :class="{ 'app-sidebar__domain--collapsed': isCollapsed }">
-      <DomainSwitcher :compact="isCollapsed" :full-width="!isCollapsed" />
+    <div class="app-sidebar__domain" :class="{ 'app-sidebar__domain--collapsed': compactMode }">
+      <DomainSwitcher :compact="compactMode" :full-width="!compactMode" />
     </div>
 
     <nav class="app-sidebar__nav" aria-label="Разделы модуля">
@@ -154,10 +165,10 @@ onBeforeUnmount(() => {
         :to="section.to"
         class="app-sidebar__link"
         :class="{ 'app-sidebar__link--active': isSectionActive(route.path, section.to) }"
-        :title="isCollapsed ? section.title : undefined"
+        :title="compactMode ? section.title : undefined"
       >
         <UiIcon :name="section.icon" :size="18" class="app-sidebar__link-icon" />
-        <span v-if="!isCollapsed" class="app-sidebar__link-text">{{ section.title }}</span>
+        <span v-if="!compactMode" class="app-sidebar__link-text">{{ section.title }}</span>
       </RouterLink>
     </nav>
 
@@ -173,10 +184,10 @@ onBeforeUnmount(() => {
           v-if="user === null"
           variant="primary"
           class="app-sidebar__signin"
-          :title="isCollapsed ? 'Войти' : undefined"
+          :title="compactMode ? 'Войти' : undefined"
           @click="router.push('/sign-in')"
         >
-          <UiIcon v-if="isCollapsed" name="user" :size="18" />
+          <UiIcon v-if="compactMode" name="user" :size="18" />
           <span v-else>Войти</span>
         </UiButton>
 
@@ -187,11 +198,11 @@ onBeforeUnmount(() => {
             class="app-sidebar__profile-btn"
             aria-haspopup="true"
             :aria-expanded="isMenuOpen"
-            :title="isCollapsed ? displayName : undefined"
+            :title="compactMode ? displayName : undefined"
             @click="isMenuOpen = !isMenuOpen"
           >
             <span class="app-sidebar__avatar">{{ initials }}</span>
-            <span v-if="!isCollapsed" class="app-sidebar__username">{{ displayName }}</span>
+            <span v-if="!compactMode" class="app-sidebar__username">{{ displayName }}</span>
           </button>
 
           <UserMenu
@@ -207,12 +218,12 @@ onBeforeUnmount(() => {
       <button
         type="button"
         class="app-sidebar__collapse-btn"
-        :title="isCollapsed ? 'Развернуть панель' : 'Свернуть панель'"
-        :aria-label="isCollapsed ? 'Развернуть панель' : 'Свернуть панель'"
+        :title="compactMode ? 'Развернуть панель' : 'Свернуть панель'"
+        :aria-label="compactMode ? 'Развернуть панель' : 'Свернуть панель'"
         @click="toggleCollapse"
       >
-        <UiIcon :name="isCollapsed ? 'sidebarExpand' : 'sidebarCollapse'" :size="18" />
-        <span v-if="!isCollapsed">Свернуть</span>
+        <UiIcon :name="compactMode ? 'sidebarExpand' : 'sidebarCollapse'" :size="18" />
+        <span v-if="!compactMode">Свернуть</span>
       </button>
     </div>
   </aside>
@@ -241,6 +252,7 @@ onBeforeUnmount(() => {
 .app-sidebar__head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   min-height: 36px;
   padding: 0 var(--space-1);
 }
@@ -396,6 +408,12 @@ onBeforeUnmount(() => {
   font-weight: 800;
 }
 
+.app-sidebar--collapsed .app-sidebar__avatar {
+  width: auto;
+  height: auto;
+  background: transparent;
+}
+
 .app-sidebar__username {
   overflow: hidden;
   font-size: var(--font-size-sm);
@@ -447,6 +465,10 @@ onBeforeUnmount(() => {
   display: none;
 }
 
+.app-sidebar__mobile-close {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .sidebar-mobile-trigger {
     position: fixed;
@@ -456,13 +478,13 @@ onBeforeUnmount(() => {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-surface);
     color: var(--color-text);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--shadow-popover);
     cursor: pointer;
   }
 
@@ -471,7 +493,8 @@ onBeforeUnmount(() => {
     inset: 0;
     z-index: 19;
     display: block;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(2px);
   }
 
   .app-sidebar {
@@ -479,13 +502,37 @@ onBeforeUnmount(() => {
     top: 0;
     bottom: 0;
     left: 0;
-    width: 248px;
+    width: 268px;
+    padding: var(--space-3);
     transform: translateX(-100%);
     transition: transform 220ms var(--ease-out);
   }
 
   .app-sidebar--mobile-open {
     transform: translateX(0);
+  }
+
+  .app-sidebar__head {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+
+  .app-sidebar__mobile-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .app-sidebar__collapse-btn {
+    display: none;
   }
 }
 </style>
