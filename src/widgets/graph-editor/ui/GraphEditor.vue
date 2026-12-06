@@ -56,7 +56,7 @@ const tool = defineModel<EditorTool>("tool", { default: "vertex" });
 
 const selection = ref<GraphSelection | null>(null);
 
-const emit = defineEmits<{ pick: [kind: string] }>();
+const emit = defineEmits<{ pick: [kind: string]; dropFile: [file: File] }>();
 
 watch(selection, (value) => {
   if (value !== null) {
@@ -99,6 +99,9 @@ const canvas = ref<InstanceType<typeof GraphCanvas> | null>(null);
 const history = useGraphHistory(graph);
 const canUndo = history.canUndo;
 const canRedo = history.canRedo;
+
+const isDraggingFile = ref(false);
+let dragDepth = 0;
 
 const { isSpaceHeld } = useEditorKeys({
   isEnabled: () => !props.readonly,
@@ -239,6 +242,35 @@ function runHotkey(action: HotkeyAction, isRepeat: boolean) {
     canvas.value.deleteSelected();
   } else if (action === "cancel") {
     canvas.value.cancel();
+  }
+}
+
+function hasFiles(event: DragEvent): boolean {
+  const types = event.dataTransfer?.types;
+  return types ? Array.from(types).includes("Files") : false;
+}
+
+function onStageDragEnter(event: DragEvent) {
+  if (props.readonly || !hasFiles(event)) return;
+  dragDepth++;
+  isDraggingFile.value = true;
+}
+
+function onStageDragLeave(event: DragEvent) {
+  if (!hasFiles(event)) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) {
+    isDraggingFile.value = false;
+  }
+}
+
+function onStageDrop(event: DragEvent) {
+  dragDepth = 0;
+  isDraggingFile.value = false;
+  if (props.readonly) return;
+  const file = event.dataTransfer?.files?.[0];
+  if (file) {
+    emit("dropFile", file);
   }
 }
 
@@ -391,7 +423,13 @@ defineExpose({
 
 <template>
   <div class="graph-editor" :class="{ 'graph-editor--readonly': readonly }">
-    <div class="graph-editor__stage">
+    <div
+      class="graph-editor__stage"
+      @dragenter.capture.prevent="onStageDragEnter"
+      @dragover.capture.prevent
+      @dragleave.capture="onStageDragLeave"
+      @drop.capture.prevent="onStageDrop"
+    >
       <div class="graph-editor__canvas">
         <GraphCanvas
           ref="canvas"
@@ -485,6 +523,17 @@ defineExpose({
       <div v-if="$slots.actions" class="graph-editor__actions">
         <slot name="actions" />
       </div>
+
+      <Transition name="graph-editor-drop">
+        <div v-if="isDraggingFile && !readonly" class="graph-editor__drop-card" role="status">
+          <svg class="graph-editor__drop-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 15 V4 M8 8 L12 4 L16 8" />
+            <path d="M4 15 V18 A2 2 0 0 0 6 20 H18 A2 2 0 0 0 20 18 V15" />
+          </svg>
+          <span class="graph-editor__drop-title">Загрузить граф</span>
+          <span class="graph-editor__drop-sub">Отпустите файл <strong>.json</strong> здесь</span>
+        </div>
+      </Transition>
     </div>
 
     <div
@@ -682,6 +731,70 @@ defineExpose({
   stroke-width: 1.6;
   stroke-linecap: round;
   animation: graph-editor-spin 900ms var(--ease-spring) both;
+}
+
+.graph-editor__drop-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: min(340px, calc(100% - 48px));
+  padding: var(--space-5) var(--space-6);
+  border: 2px dashed var(--color-accent);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  color: var(--color-text);
+  box-shadow: var(--shadow-popover);
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.graph-editor__drop-icon {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.graph-editor__drop-title {
+  font-size: var(--font-size-md);
+  font-weight: 800;
+}
+
+.graph-editor__drop-sub {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.graph-editor__drop-sub strong {
+  color: var(--color-accent);
+}
+
+.graph-editor-drop-enter-active {
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 240ms var(--ease-spring);
+}
+
+.graph-editor-drop-leave-active {
+  transition:
+    opacity 120ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.graph-editor-drop-enter-from,
+.graph-editor-drop-leave-to {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.92);
 }
 
 .graph-editor__spark {

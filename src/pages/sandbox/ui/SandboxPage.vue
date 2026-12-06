@@ -25,12 +25,15 @@ import {
 } from "@/widgets/graph-editor";
 import { browserStorage, loadGraph, saveGraph } from "../lib/savedGraph";
 
+const MAX_GRAPH_FILE_SIZE = 10 * 1024 * 1024;
+
 const storage = browserStorage();
 const savedGraph = loadGraph(storage);
 const graph = ref<Graph>(savedGraph === null ? createEmptyGraph(false) : savedGraph);
 const tool = ref<EditorTool>("vertex");
 const viewOnly = ref(false);
 const picks = ref(0);
+
 function onPick(kind: string) {
   if (kind === "vertex") {
     picks.value = picks.value + 1;
@@ -42,6 +45,7 @@ const tourProgress = computed(() => ({
   edges: graph.value.edges.length,
   picks: picks.value,
 }));
+
 const rules = ref<EditorRules>(allowEverything());
 const rulesOpen = ref(false);
 const editor = ref<InstanceType<typeof GraphEditor> | null>(null);
@@ -141,13 +145,22 @@ function chooseFile() {
   }
 }
 
-async function onFileChosen(event: Event) {
-  const input = event.target as HTMLInputElement;
-  const file = input.files !== null ? input.files[0] : undefined;
-  input.value = "";
-  if (file === undefined || editor.value === null) {
+async function loadGraphFromFile(file: File) {
+  if (editor.value === null) {
     return;
   }
+  if (file.size === 0) {
+    showNotice("Выбранный файл пустой.", true);
+    return;
+  }
+  if (file.size > MAX_GRAPH_FILE_SIZE) {
+    showNotice(
+      `Файл слишком большой. Максимальный размер ${MAX_GRAPH_FILE_SIZE / 1024 / 1024} МБ.`,
+      true,
+    );
+    return;
+  }
+
   const result = graphFromFileText(await file.text());
   if (!result.ok) {
     showNotice(result.error, true);
@@ -161,6 +174,15 @@ async function onFileChosen(event: Event) {
     showNotice(text + " Это повторы или рёбра к несуществующим вершинам.", true);
   } else {
     showNotice("Открыт граф из файла " + file.name + ". Ctrl+Z вернёт прежний.", false);
+  }
+}
+
+async function onFileChosen(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files !== null ? input.files[0] : undefined;
+  input.value = "";
+  if (file !== undefined) {
+    await loadGraphFromFile(file);
   }
 }
 
@@ -191,6 +213,7 @@ function clearGraph() {
         :rules="rules"
         analysis
         @pick="onPick"
+        @drop-file="loadGraphFromFile"
       >
         <template #tools>
           <div class="sandbox__tools" role="toolbar" aria-label="Песочница">
