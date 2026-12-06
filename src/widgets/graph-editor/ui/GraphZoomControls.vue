@@ -105,11 +105,18 @@ const percentTitle =
   display: flex;
   align-items: center;
   gap: var(--space-1);
+  height: 42px;
   padding: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
+}
+
+.graph-zoom :deep(button) {
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  padding: 0;
 }
 
 .graph-zoom__icon {
