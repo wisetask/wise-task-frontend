@@ -25,7 +25,7 @@ import {
 } from "@/widgets/graph-editor";
 import { browserStorage, loadGraph, saveGraph } from "../lib/savedGraph";
 
-const MAX_GRAPH_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_GRAPH_FILE_SIZE = 1 * 1024 * 1024;
 
 const storage = browserStorage();
 const savedGraph = loadGraph(storage);

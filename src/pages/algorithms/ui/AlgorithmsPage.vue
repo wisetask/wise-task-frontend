@@ -267,7 +267,13 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="algos__canvas" :class="{ 'algos__canvas--editing': editing }">
-          <GraphEditor v-if="editing" v-model:graph="graph" class="algos__editor" analysis />
+          <GraphEditor
+            v-if="editing"
+            v-model:graph="graph"
+            :load-from-file="false"
+            class="algos__editor"
+            analysis
+          />
           <GraphCanvas
             v-else
             :key="canvasKey"

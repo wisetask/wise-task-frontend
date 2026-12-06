@@ -43,11 +43,13 @@ const props = withDefaults(
     readonly?: boolean;
     rules?: EditorRules;
     analysis?: boolean;
+    loadFromFile?: boolean;
   }>(),
   {
     readonly: false,
     rules: () => allowEverything(),
     analysis: false,
+    loadFromFile: true,
   },
 );
 
@@ -251,7 +253,7 @@ function hasFiles(event: DragEvent): boolean {
 }
 
 function onStageDragEnter(event: DragEvent) {
-  if (props.readonly || !hasFiles(event)) return;
+  if (props.readonly || !props.loadFromFile || !hasFiles(event)) return;
   dragDepth++;
   isDraggingFile.value = true;
 }
@@ -267,7 +269,7 @@ function onStageDragLeave(event: DragEvent) {
 function onStageDrop(event: DragEvent) {
   dragDepth = 0;
   isDraggingFile.value = false;
-  if (props.readonly) return;
+  if (props.readonly || !props.loadFromFile) return;
   const file = event.dataTransfer?.files?.[0];
   if (file) {
     emit("dropFile", file);
@@ -525,13 +527,17 @@ defineExpose({
       </div>
 
       <Transition name="graph-editor-drop">
-        <div v-if="isDraggingFile && !readonly" class="graph-editor__drop-card" role="status">
+        <div
+          v-if="isDraggingFile && !readonly && loadFromFile"
+          class="graph-editor__drop-card"
+          role="status"
+        >
           <svg class="graph-editor__drop-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 15 V4 M8 8 L12 4 L16 8" />
             <path d="M4 15 V18 A2 2 0 0 0 6 20 H18 A2 2 0 0 0 20 18 V15" />
           </svg>
           <span class="graph-editor__drop-title">Загрузить граф</span>
-          <span class="graph-editor__drop-sub">Отпустите файл <strong>.json</strong> здесь</span>
+          <span class="graph-editor__drop-sub">Отпустите файл здесь</span>
         </div>
       </Transition>
     </div>
