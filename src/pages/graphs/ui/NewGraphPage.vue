@@ -218,7 +218,7 @@ async function save() {
 
 <style scoped>
 .new-graph {
-  width: min(100%, 76rem);
+  width: 100%;
   margin-inline: auto;
   padding: var(--space-6);
 }
@@ -232,7 +232,7 @@ async function save() {
 }
 
 .new-graph__editor {
-  min-height: 34rem;
+  min-height: max(34rem, calc(100dvh - 16rem));
 }
 
 .new-graph__number {
