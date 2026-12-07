@@ -123,11 +123,20 @@ describe("graph editor", () => {
     expect(graphOf(wrapper).vertices).toHaveLength(3);
 
     await clickVertex(wrapper, 0, false);
+    await svg.trigger("pointermove", position);
+    const preview = svg.find("circle.graph-canvas__grow");
+    expect(preview.attributes()).toMatchObject({ cx: "120", cy: "210" });
+
+    await svg.trigger("pointermove", { clientX: 300, clientY: 100 });
+    expect(svg.find("circle.graph-canvas__grow").exists()).toBe(false);
+
+    await svg.trigger("pointermove", position);
     await svg.trigger("pointerdown", { ...position, button: 0 });
     await svg.trigger("pointerup", { ...position, button: 0 });
     await svg.trigger("click", position);
     await flushPromises();
 
+    expect(svg.find("circle.graph-canvas__grow").exists()).toBe(false);
     const graph = graphOf(wrapper);
     expect(graph.vertices).toHaveLength(4);
     expect(graph.vertices[3]).toMatchObject({ x: 120, y: 210 });

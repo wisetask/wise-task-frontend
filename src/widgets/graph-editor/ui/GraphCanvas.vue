@@ -654,7 +654,7 @@ const edgeSource = computed(() => {
 });
 
 const growPreview = computed(() => {
-  if (!edgeDrag.isDragging.value || !props.rules.canAdd || snapTargetId.value !== null) {
+  if (props.panMode || !props.rules.canAdd || snapTargetId.value !== null) {
     return false;
   }
   if (edgeSourceId.value === null || cursorPoint.value === null) {
