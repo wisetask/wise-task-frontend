@@ -22,7 +22,10 @@ async function fetchSolutionGraph(id: string): Promise<Graph | null> {
     if (solution.__typename !== "SolutionGraph") {
       return null;
     }
-    const full = await tryLoadFullGraph(solution.graph);
+    if (solution.graphs.length === 0) {
+      return null;
+    }
+    const full = await tryLoadFullGraph(solution.graphs[0]);
     if (full === null) {
       return null;
     }

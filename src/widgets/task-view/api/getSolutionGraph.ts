@@ -23,7 +23,7 @@ export const GetAttemptGraphQuery = graphql(`
       __typename
       id
       ... on SolutionGraph {
-        graph {
+        graphs {
           id
           isDirect
           vertexList {

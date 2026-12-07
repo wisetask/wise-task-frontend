@@ -56,7 +56,7 @@ export const GetSolutionQuery = graphql(`
         }
       }
       ... on SolutionGraph {
-        graph {
+        graphs {
           id
           isDirect
           vertexList {

@@ -36,6 +36,7 @@ export interface BackendTask {
 
 export interface TaskCheck {
   pluginId: string;
+  pluginType?: string;
   text: string;
   mistakeText: string;
 }
@@ -114,6 +115,7 @@ export function toTaskView(
     }
     checks.push({
       pluginId: pluginId,
+      pluginType: condition.pluginType,
       text: checkText(condition),
       mistakeText: condition.mistakeText ?? "",
     });

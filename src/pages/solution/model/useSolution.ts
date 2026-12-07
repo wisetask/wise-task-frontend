@@ -47,7 +47,10 @@ export function useSolution() {
         return;
       }
       const taskGraph: BackendGraph | null = await tryLoadFullGraph(task.graph);
-      const answerGraph: BackendGraph | null = await tryLoadFullGraph(solution.graph);
+      let answerGraph: BackendGraph | null = null;
+      if (solution.graphs.length > 0) {
+        answerGraph = await tryLoadFullGraph(solution.graphs[0]);
+      }
       if (request !== lastRequest) {
         return;
       }

@@ -11,7 +11,7 @@ const config: CodegenConfig = {
       preset: "client",
       config: {
         useTypeImports: true,
-        scalars: { Long: "number" },
+        scalars: { Long: "number", DateTime: "string" },
       },
     },
   },
