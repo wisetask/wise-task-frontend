@@ -27,6 +27,10 @@ const userStore = useUserStore();
 
 `checkAccess(user, rule)` (`lib/checkAccess.ts`) решает, можно ли пользователю на страницу. `rule` - пометки маршрута: `{ requiresAuth: true }` (нужен вход) или `{ roles: ["AUTHOR", "ADMIN"] }` (только эти роли, вход тоже нужен). Возвращает `"allow"`, `"sign-in"` или `"forbidden"`. Пометки стоят в `meta` маршрутов в `app/router.ts`, там же guard, который по ответу ведёт на `/sign-in?redirect=...` или на `/forbidden`.
 
+## Права на задачу
+
+`canChangeTask(user, authorId)` (`lib/taskAccess.ts`) — можно ли менять и удалять задачу: администратору любую, автору только свою. Так же решает бэк в `updateTaskGraph` и `deleteTask`.
+
 ## Токен
 
 `parseToken(token)` (`lib/parseToken.ts`) достаёт из токена `id`, `email` и `exp` или возвращает `null`, если токен битый. По `exp` хранилище не отправляет на бэк заведомо просроченный токен.
