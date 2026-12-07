@@ -72,6 +72,8 @@ const fullName = computed(() => (props.user.firstName + " " + props.user.lastNam
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .user-menu__item:hover {

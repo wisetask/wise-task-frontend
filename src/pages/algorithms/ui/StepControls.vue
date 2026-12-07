@@ -203,6 +203,8 @@ function onScrub(event: Event) {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .controls__count strong {

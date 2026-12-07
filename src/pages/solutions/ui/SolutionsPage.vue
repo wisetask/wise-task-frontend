@@ -815,6 +815,8 @@ onBeforeUnmount(() => {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .solutions__message {
@@ -971,6 +973,8 @@ onBeforeUnmount(() => {
   color: var(--cat);
   font-size: 12px;
   font-weight: 600;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .solutions__name {
@@ -1391,6 +1395,8 @@ onBeforeUnmount(() => {
 .solutions-side__legend {
   margin-top: var(--space-3);
   animation-name: solutions-side-in;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .solutions-side__legend-row {

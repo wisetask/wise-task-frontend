@@ -1244,6 +1244,8 @@ onBeforeUnmount(() => {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .constructor__save-dot {

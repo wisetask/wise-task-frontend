@@ -129,6 +129,8 @@ function verdict(): string {
   color: var(--color-on-accent, #fff);
   font-size: 12px;
   font-weight: 700;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .prompt__question {

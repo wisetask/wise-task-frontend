@@ -234,6 +234,8 @@ onBeforeUnmount(() => {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   font-weight: 600;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .picker__plugins {

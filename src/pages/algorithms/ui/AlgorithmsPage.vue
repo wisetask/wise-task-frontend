@@ -591,6 +591,8 @@ onBeforeUnmount(() => {
   list-style: none;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .algos__legend-item {
