@@ -93,6 +93,13 @@ export const router = createRouter({
           component: () => import("@/pages/task"),
         },
         {
+          path: "tasks/:id/edit",
+          name: "task-edit",
+          meta: AUTHORS,
+          props: true,
+          component: () => import("@/pages/task-constructor").then((page) => page.TaskEditPage),
+        },
+        {
           path: "solutions",
           name: "solutions",
           meta: SIGNED_IN,
