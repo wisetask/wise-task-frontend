@@ -75,33 +75,14 @@ export function checkText(condition: BackendCondition): string {
   return "Проверка";
 }
 
-export function graphToLoad(graph: BackendGraph | null | undefined): string | null {
-  if (!graph) {
-    return null;
-  }
-  if (graph.vertexList.length > 0 || !graph.id) {
-    return null;
-  }
-  return graph.id;
-}
-
-export function toTaskView(
-  task: BackendTask,
-  loadedGraph: BackendGraph | null = null,
-): TaskView | null {
+export function toTaskView(task: BackendTask): TaskView | null {
   if (task.__typename !== "TaskGraph") {
     return null;
   }
-  let backendGraph: BackendGraph | null = null;
-  if (loadedGraph !== null) {
-    backendGraph = loadedGraph;
-  } else if (task.graph) {
-    backendGraph = task.graph;
-  }
   let graph: Graph | null = null;
   let skippedEdges = 0;
-  if (backendGraph !== null) {
-    const imported = fromBackendGraph(backendGraph);
+  if (task.graph) {
+    const imported = fromBackendGraph(task.graph);
     if (imported.graph.vertices.length > 0) {
       graph = imported.graph;
       skippedEdges = imported.skippedEdges;
