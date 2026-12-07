@@ -593,16 +593,7 @@ const edgeDrag = useEdgeDrag({
     if (edgeSourceId.value !== sourceId) {
       return;
     }
-    cancelEdge();
-    let target = vertexAt(props.graph, point, VERTEX_RADIUS);
-    if (target === null) {
-      target = snapVertex(props.graph, point, sourceId, SNAP_RADIUS);
-    }
-    if (target !== null && target.id !== sourceId) {
-      edits.connect(sourceId, target.id);
-    } else if (target === null && props.rules.canAdd && farEnoughToGrow(sourceId, point)) {
-      edits.growFrom(sourceId, limitToView(point));
-    }
+    finishEdgeAt(sourceId, point);
   },
 });
 
@@ -722,6 +713,18 @@ function cancelEdge() {
   edgeSourceId.value = null;
   cursorPoint.value = null;
   snapTargetId.value = null;
+}
+
+function finishEdgeAt(sourceId: string, point: Point) {
+  cancelEdge();
+  const target =
+    vertexAt(props.graph, point, VERTEX_RADIUS) ??
+    snapVertex(props.graph, point, sourceId, SNAP_RADIUS);
+  if (target !== null && target.id !== sourceId) {
+    edits.connect(sourceId, target.id);
+  } else if (target === null && props.rules.canAdd && farEnoughToGrow(sourceId, point)) {
+    edits.growFrom(sourceId, limitToView(point));
+  }
 }
 
 function aimEdge(point: Point) {
@@ -897,7 +900,9 @@ function onCanvasClick(event: MouseEvent) {
   if (props.tool === "vertex") {
     edits.addVertexAt(toWorld(event));
   } else if (props.tool === "edge") {
-    cancelEdge();
+    if (edgeSourceId.value !== null && !props.panMode) {
+      finishEdgeAt(edgeSourceId.value, toWorld(event));
+    }
   } else if (props.tool === "select") {
     select(null);
   }

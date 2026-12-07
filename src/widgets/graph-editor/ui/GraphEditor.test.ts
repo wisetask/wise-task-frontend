@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { addEdge, addVertex, createEmptyGraph, type Graph } from "@/entities/graph";
 import type { EditorRules } from "../lib/rules";
@@ -112,6 +112,30 @@ describe("graph editor", () => {
     expect(graph.edges.length).toBe(1);
     expect(graph.edges[0].source).toBe(graph.vertices[0].id);
     expect(graph.edges[0].target).toBe(graph.vertices[2].id);
+  });
+
+  it("creates a connected vertex by clicking empty space after choosing an edge source", async () => {
+    const wrapper = mountEditor(threeVertices(), "edge");
+    const svg = wrapper.find("svg.graph-canvas__svg");
+    vi.spyOn(svg.element, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 600, 400));
+    const position = { clientX: 120, clientY: 210 };
+    await svg.trigger("click", position);
+    expect(graphOf(wrapper).vertices).toHaveLength(3);
+
+    await clickVertex(wrapper, 0, false);
+    await svg.trigger("pointerdown", { ...position, button: 0 });
+    await svg.trigger("pointerup", { ...position, button: 0 });
+    await svg.trigger("click", position);
+    await flushPromises();
+
+    const graph = graphOf(wrapper);
+    expect(graph.vertices).toHaveLength(4);
+    expect(graph.vertices[3]).toMatchObject({ x: 120, y: 210 });
+    expect(graph.edges).toHaveLength(1);
+    expect(graph.edges[0]).toMatchObject({
+      source: graph.vertices[0].id,
+      target: graph.vertices[3].id,
+    });
   });
 
   it("undoes and redoes with Ctrl+Z and Ctrl+Y", async () => {
