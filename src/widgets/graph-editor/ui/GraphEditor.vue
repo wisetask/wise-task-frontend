@@ -49,7 +49,7 @@ const props = withDefaults(
     readonly: false,
     rules: () => allowEverything(),
     analysis: false,
-    loadFromFile: true,
+    loadFromFile: false,
   },
 );
 

@@ -211,6 +211,7 @@ function clearGraph() {
         class="sandbox__editor"
         :readonly="viewOnly"
         :rules="rules"
+        :load-from-file="true"
         analysis
         @pick="onPick"
         @drop-file="loadGraphFromFile"
