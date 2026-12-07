@@ -235,7 +235,12 @@ describe("task draft", () => {
     expect(view.name).toBe("Дерево");
     expect(view.graph).toBeNull();
     expect(view.checks).toEqual([
-      { pluginId: "condition-1", text: "Число вершин", mistakeText: "" },
+      {
+        pluginId: "condition-1",
+        pluginType: "GRAPH_CHARACTERISTIC",
+        text: "Число вершин",
+        mistakeText: "",
+      },
     ]);
     draft.graph = addVertex(draft.graph, 0, 0);
     view = studentView(draft);

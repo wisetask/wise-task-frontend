@@ -29,6 +29,33 @@ export interface PluginInfoInput {
   order: number;
 }
 
+export interface BackendPluginInfo {
+  plugin?: { id: string; name: string } | null;
+  pluginType: PluginType;
+  value: string;
+  sign?: string | null;
+  mistakeText?: string | null;
+}
+
+export function conditionsFromTask(list: readonly BackendPluginInfo[]): TaskCondition[] {
+  const result: TaskCondition[] = [];
+  for (const info of list) {
+    if (!info.plugin) {
+      continue;
+    }
+    result.push({
+      id: createId(),
+      pluginId: info.plugin.id,
+      pluginName: info.plugin.name,
+      pluginType: info.pluginType,
+      sign: info.sign ?? "",
+      value: info.value,
+      mistakeText: info.mistakeText ?? "",
+    });
+  }
+  return result;
+}
+
 export function conditionFromPlugin(plugin: Plugin): TaskCondition {
   const isCharacteristic = plugin.pluginType === "GRAPH_CHARACTERISTIC";
   return {

@@ -22,9 +22,6 @@ function typeClass(type: PluginType): string {
   if (type === "GRAPH_NEW_GRAPH") {
     return "condition--graph";
   }
-  if (type === "GRAPH_STRING") {
-    return "condition--string";
-  }
   return "condition--property";
 }
 </script>
@@ -169,10 +166,6 @@ function typeClass(type: PluginType): string {
 
 .condition--graph {
   --type: var(--graph-active);
-}
-
-.condition--string {
-  --type: color-mix(in oklch, var(--color-accent), var(--color-danger));
 }
 
 .condition__legend {

@@ -26,6 +26,18 @@
 
 После изменения запроса в `api/createTask.ts` нужно перезапустить `npm run codegen`.
 
+## Изменение задачи
+
+Созданную задачу можно изменить: на странице задачи у автора и администратора есть ссылка «Изменить задачу». Она ведёт на `/tasks/:id/edit`.
+
+- `ui/TaskEditPage.vue` — страница по этому адресу. Загружает задачу (`useEditTask`, запрос `getTask` из `api/getTaskForEdit.ts`) и проверяет права (`canChangeTask` из `entities/user`). Пока задача грузится, или если её нет, или нет прав, показывает сообщение (`editPageMessage`) со ссылкой «Вернуться к задаче». Когда всё хорошо, рисует обычный конструктор с пропсом `editTask`.
+- `editTask` (`EditableTask` из `model/editDraft.ts`) — id и название задачи, `isHiddenMistake` и черновик из неё (`draftFromTask`: поля, граф, правила, вид графа, проверки через `conditionsFromTask`).
+- В режиме изменения конструктор не читает и не пишет черновик в браузере: черновик новой задачи остаётся нетронутым. Кнопки «Очистить черновик» нет, вместо «Создать задачу» — «Сохранить изменения», под шапкой полоса `EditTaskBanner` с «Отменить». Все тексты, которые отличаются в двух режимах, лежат в `model/submitTexts.ts`.
+- «Сохранить изменения» отправляет `updateTaskGraph` (`api/updateTask.ts`) через `useUpdateTask` с тем же `toTaskGraphInput(draft)`, id задачи и её `isHiddenMistake`. После успеха открывается страница задачи. Ошибки — `createErrorMessage(error, true)`.
+- Старые решения студентов бэк не пересчитывает, об этом написано в полосе.
+
+После изменения запросов в `api/getTaskForEdit.ts` и `api/updateTask.ts` нужно перезапустить `npm run codegen`.
+
 ## Черновик
 
 Черновик сохраняется в `localStorage` браузера при каждом изменении (ключ `wisetask.constructor.draft`) и подгружается при следующем открытии страницы, поэтому перезагрузка ничего не теряет. Под названием задачи написано, сохраняется ли черновик: если браузер не даёт писать (приватный режим, нет места), страница работает как раньше, но после перезагрузки начнёт с пустой задачи.
@@ -68,7 +80,12 @@
 - `model/taskInput.ts` — черновик в формат бэка и обратно для правил и вида графа: `toTaskGraphInput`, `ruleInput`, `rulesFromInput`, `graphTypeInput`, `directionFromInput`;
 - `api/createTask.ts` — мутация `createTaskGraph`;
 - `model/useCreateTask.ts` — отправка задачи: `createTask(draft)` возвращает `{ id, name }` созданной задачи или `null`, плюс `loading` и `error`;
-- `lib/createError.ts` — текст ошибки создания для страницы;
+- `lib/createError.ts` — текст ошибки создания или сохранения для страницы;
+- `api/getTaskForEdit.ts`, `api/updateTask.ts` — запрос задачи для изменения и мутация `updateTaskGraph`;
+- `model/editDraft.ts` — задача с бэка → черновик: `draftFromTask`, `editableTask`;
+- `model/useEditTask.ts`, `model/useUpdateTask.ts` — загрузка задачи и сохранение изменений;
+- `model/editPageMessage.ts` — что показать на странице изменения вместо конструктора;
+- `model/submitTexts.ts` — тексты кнопки и подсказок для создания и изменения;
 - `lib/savedDraft.ts` — сохранение черновика в браузере: `loadDraft`, `saveDraft`, `clearDraft`. Старые черновики с полем `isHiddenMistake` открываются, поле просто пропускается;
 - `model/graphTemplates.ts` — шаблоны графов: `GRAPH_TEMPLATES`, `templateShape`, `buildTemplate`, `findTemplate`;
 - `model/readinessRing.ts` — кольцо готовности: `readinessShare`, `ringLength`, `ringOffset`, `readinessMood`;
@@ -77,13 +94,14 @@
 - `model/blueprint.ts` — эскизы для фона: `sketchPlan`, `sketchSpot`, `nextSketch`, `coordLabel`;
 - `lib/vertexBurst.ts` — вершины, разлетающиеся из кнопки после создания задачи;
 - `ui/ConstructorBackdrop.vue` — фон-чертёж со штампом;
-- `ui/TaskConstructorPage.vue` — сама страница с вкладками.
+- `ui/TaskConstructorPage.vue` — сама страница с вкладками;
+- `ui/TaskEditPage.vue` (стили в `TaskEditPage.css`) — страница изменения задачи;
+- `ui/EditTaskBanner.vue` (стили в `EditTaskBanner.css`) — полоса «Вы изменяете задачу».
 
 ## Что дальше
 
 - тексты подсказок под полями от Егора;
-- `graphType` в запросе, когда он появится на бэке;
-- редактирование созданной задачи (`getTask` и `updateTaskGraph`);
+- предупреждать, сколько у задачи уже решений, перед сохранением изменений;
 - пускать на страницу только автора и админа (T09).
 
 ## Запрещённые символы

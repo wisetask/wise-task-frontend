@@ -39,4 +39,17 @@ describe("createErrorMessage", () => {
       "Не получилось создать задачу, попробуйте позже.",
     );
   });
+
+  it("talks about saving changes when a task is edited", () => {
+    const offline = new ApolloError({ networkError: new Error("Failed to fetch") });
+    expect(createErrorMessage(offline, true)).toBe(
+      "Нет связи с сервером. Изменения не сохранены, попробуйте ещё раз.",
+    );
+    expect(createErrorMessage(backendError("FORBIDDEN", "Access Denied"), true)).toBe(
+      "Изменять задачу может только её автор или администратор.",
+    );
+    expect(createErrorMessage(backendError("INTERNAL_ERROR", "Boom"), true)).toBe(
+      "Не получилось сохранить изменения, попробуйте позже.",
+    );
+  });
 });

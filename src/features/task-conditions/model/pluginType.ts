@@ -7,9 +7,6 @@ export function pluginTypeTitle(type: PluginType): string {
   if (type === "GRAPH_NEW_GRAPH") {
     return "Новый граф";
   }
-  if (type === "GRAPH_STRING") {
-    return "Строка";
-  }
   return "Свойство";
 }
 
@@ -19,9 +16,6 @@ export function pluginTypeHint(type: PluginType): string {
   }
   if (type === "GRAPH_NEW_GRAPH") {
     return "Строит новый граф и проверяет его";
-  }
-  if (type === "GRAPH_STRING") {
-    return "Сравнивает строку";
   }
   return "Проверяет, выполняется ли свойство";
 }

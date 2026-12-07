@@ -65,7 +65,7 @@ describe("task for the backend", () => {
     }
     expect(input.condition).toEqual([]);
     expect(input.isHiddenMistake).toBe(false);
-    expect("graphType" in input).toBe(false);
+    expect(input.graphType).toBe("DIRECT");
   });
 
   it("sends no graph and allows everything when the student draws the graph", () => {

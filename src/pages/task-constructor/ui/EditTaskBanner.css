@@ -1,0 +1,42 @@
+.edit-banner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
+  font-size: var(--font-size-sm);
+}
+
+.edit-banner__icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.edit-banner__text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+
+.edit-banner__text span {
+  color: var(--color-text-muted);
+}
+
+.edit-banner__back {
+  flex: none;
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.edit-banner__back:hover {
+  color: var(--color-accent);
+}

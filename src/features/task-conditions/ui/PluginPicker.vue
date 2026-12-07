@@ -85,9 +85,6 @@ function typeClass(type: PluginType): string {
   if (type === "GRAPH_NEW_GRAPH") {
     return "picker__plugin--graph";
   }
-  if (type === "GRAPH_STRING") {
-    return "picker__plugin--string";
-  }
   return "picker__plugin--property";
 }
 
@@ -278,10 +275,6 @@ onBeforeUnmount(() => {
 
 .picker__plugin--graph {
   --type: var(--graph-active);
-}
-
-.picker__plugin--string {
-  --type: color-mix(in oklch, var(--color-accent), var(--color-danger));
 }
 
 .picker__plugin--added::after {

@@ -42,15 +42,6 @@ const demoPlugins: Plugin[] = [
     pluginType: "GRAPH_NEW_GRAPH",
     isValid: true,
   },
-  {
-    id: "degrees",
-    name: "Последовательность степеней",
-    description: "Проверьте степени вершин",
-    category: "Характеристики",
-    graphType: "ANY",
-    pluginType: "GRAPH_STRING",
-    isValid: true,
-  },
 ];
 
 function addPlugin(plugin: Plugin) {

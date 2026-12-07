@@ -1,5 +1,4 @@
-export type PluginType =
-  "GRAPH_PROPERTY" | "GRAPH_CHARACTERISTIC" | "GRAPH_NEW_GRAPH" | "GRAPH_STRING";
+export type PluginType = "GRAPH_PROPERTY" | "GRAPH_CHARACTERISTIC" | "GRAPH_NEW_GRAPH";
 
 export type GraphType = "DIRECT" | "UNDIRECT" | "ANY";
 

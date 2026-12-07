@@ -1,7 +1,6 @@
 import { ref, shallowRef } from "vue";
-import type { BackendGraph } from "@/entities/graph";
 import { apolloClient } from "@/shared/api";
-import { loadFullGraph, toTaskView, type TaskView } from "@/widgets/task-view";
+import { toTaskView, type TaskView } from "@/widgets/task-view";
 import { GetTaskQuery } from "../api/getTask";
 
 export function useTask() {
@@ -31,14 +30,7 @@ export function useTask() {
       }
       const task = data.getTask;
       authorId.value = task.author ? task.author.id : "";
-      let taskGraph: BackendGraph | null = null;
-      if (task.__typename === "TaskGraph") {
-        taskGraph = await loadFullGraph(task.graph);
-      }
-      if (request !== lastRequest) {
-        return;
-      }
-      const result = toTaskView(task, taskGraph);
+      const result = toTaskView(task);
       if (result === null) {
         isUnsupported.value = true;
       } else {

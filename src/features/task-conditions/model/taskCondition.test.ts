@@ -5,6 +5,7 @@ import {
   changeCondition,
   conditionError,
   conditionFromPlugin,
+  conditionsFromTask,
   moveCondition,
   removeCondition,
   toPluginInfoInput,
@@ -39,7 +40,7 @@ describe("task conditions", () => {
       value: "1",
       mistakeText: plugin.description,
     });
-    for (const pluginType of ["GRAPH_PROPERTY", "GRAPH_NEW_GRAPH", "GRAPH_STRING"] as const) {
+    for (const pluginType of ["GRAPH_PROPERTY", "GRAPH_NEW_GRAPH"] as const) {
       expect(conditionFromPlugin({ ...plugin, pluginType })).toMatchObject({
         pluginType,
         sign: "",
@@ -125,5 +126,33 @@ describe("pluginFitsTask", () => {
     expect(pluginFitsTask({ ...plugin, graphType: "DIRECT" }, graphType)).toBe(direct);
     expect(pluginFitsTask({ ...plugin, graphType: "UNDIRECT" }, graphType)).toBe(undirect);
     expect(pluginFitsTask(plugin, graphType)).toBe(anyGraph);
+  });
+
+  it("turns task conditions from the backend back into editable ones", () => {
+    const list = conditionsFromTask([
+      {
+        plugin: { id: "vertices", name: "Число вершин" },
+        pluginType: "GRAPH_CHARACTERISTIC",
+        value: "5",
+        sign: ">",
+        mistakeText: "Мало вершин",
+      },
+      { plugin: null, pluginType: "GRAPH_PROPERTY", value: "Выполняется" },
+      {
+        plugin: { id: "connected", name: "Граф связный" },
+        pluginType: "GRAPH_PROPERTY",
+        value: "Выполняется",
+      },
+    ]);
+    expect(list.length).toBe(2);
+    expect(list[0]).toMatchObject({
+      pluginId: "vertices",
+      pluginName: "Число вершин",
+      sign: ">",
+      value: "5",
+      mistakeText: "Мало вершин",
+    });
+    expect(list[1]).toMatchObject({ pluginId: "connected", sign: "", mistakeText: "" });
+    expect(toPluginInfoInput(list)[1].order).toBe(2);
   });
 });

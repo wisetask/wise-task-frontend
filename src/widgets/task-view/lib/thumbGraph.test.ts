@@ -29,10 +29,16 @@ describe("rememberThumbGraph", () => {
     expect(query).not.toHaveBeenCalled();
   });
 
-  it("falls back to the server when the list gave only the id", async () => {
-    query.mockRejectedValueOnce(new Error("offline"));
+  it("remembers a task without vertices as having no graph", async () => {
     rememberThumbGraph("task-empty", { id: "g2", isDirect: false, vertexList: [], edgeList: [] });
     const graph = await loadThumbGraph("task-empty");
+    expect(graph).toBeNull();
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("asks the server when the list did not give the graph", async () => {
+    query.mockRejectedValueOnce(new Error("offline"));
+    const graph = await loadThumbGraph("task-unknown");
     expect(graph).toBeNull();
     expect(query).toHaveBeenCalledTimes(1);
   });

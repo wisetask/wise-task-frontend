@@ -3,7 +3,6 @@ import {
   answerStartsFromTask,
   canPickDirection,
   checkText,
-  graphToLoad,
   startAnswer,
   taskHints,
   toTaskView,
@@ -64,21 +63,6 @@ describe("task view", () => {
     expect(view.checks.length).toBe(2);
     expect(view.checks[0].mistakeText).toBe("Соседние вершины одного цвета");
     expect(view.checks[1].text).toBe("Число цветов");
-  });
-
-  it("loads the graph separately when the task gives only its id", () => {
-    const task = coloringTask();
-    expect(graphToLoad(task.graph)).toBeNull();
-    const full = task.graph;
-    if (!full) {
-      return;
-    }
-    task.graph = { id: "g1", isDirect: true, vertexList: [], edgeList: [] };
-    expect(graphToLoad(task.graph)).toBe("g1");
-    const view = toTaskView(task, full);
-    expect(view?.graph?.vertices.length).toBe(2);
-    expect(graphToLoad(null)).toBeNull();
-    expect(graphToLoad({ isDirect: false, vertexList: [], edgeList: [] })).toBeNull();
   });
 
   it("treats a graph without vertices as no graph", () => {

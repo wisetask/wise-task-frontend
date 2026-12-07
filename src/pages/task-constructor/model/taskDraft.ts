@@ -266,7 +266,12 @@ export function studentView(draft: TaskDraft): TaskView {
   }
   const checks: TaskCheck[] = [];
   for (const condition of draft.conditions) {
-    checks.push({ pluginId: condition.id, text: condition.pluginName, mistakeText: "" });
+    checks.push({
+      pluginId: condition.id,
+      pluginType: condition.pluginType,
+      text: condition.pluginName,
+      mistakeText: "",
+    });
   }
   return {
     id: "draft",
