@@ -1,4 +1,5 @@
 scalar Long
+scalar DateTime
 
 input PaginationRequestInput {
   pageSize: Int

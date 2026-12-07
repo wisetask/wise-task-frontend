@@ -9,7 +9,6 @@ export {
   answerStartsFromTask,
   canPickDirection,
   checkText,
-  graphToLoad,
   rulesFromBackend,
   startAnswer,
   taskHints,
@@ -32,5 +31,4 @@ export {
   type CheckResult,
   type Mistake,
 } from "./lib/checkResult";
-export { loadFullGraph, tryLoadFullGraph } from "./lib/loadGraph";
 export { PREVIEW_RADIUS, previewBox, type PreviewBox } from "./lib/graphPreview";

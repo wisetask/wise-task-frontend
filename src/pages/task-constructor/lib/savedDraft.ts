@@ -88,8 +88,7 @@ function readConditions(value: unknown): TaskCondition[] | null {
     if (
       pluginType !== "GRAPH_PROPERTY" &&
       pluginType !== "GRAPH_CHARACTERISTIC" &&
-      pluginType !== "GRAPH_NEW_GRAPH" &&
-      pluginType !== "GRAPH_STRING"
+      pluginType !== "GRAPH_NEW_GRAPH"
     ) {
       return null;
     }

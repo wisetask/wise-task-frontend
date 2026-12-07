@@ -11,7 +11,7 @@
 `model/backendFormat.ts` переводит граф в формат бэка и обратно (`Graph`, `GraphInput` из `schema/graph.graphqls`):
 
 - `fromBackendGraph(data)` - граф с бэка в нашу модель. Возвращает `{ graph, skippedEdges }`. Редактор не умеет кратные рёбра, поэтому повтор ребра (в неориентированном графе и `1–2`, и `2–1`) и рёбра к несуществующим вершинам пропускаются, а `skippedEdges` говорит, сколько их было, чтобы можно было предупредить пользователя. Пустая подпись вершины становится её номером, неизвестный цвет - серым, вершина без координат встаёт в сетку.
-- `toGraphInput(graph, id)` - наш граф для мутаций (`CreateGraphRequest`, `TaskGraphInput.graph`, `SolutionGraphInput.graph`). Вершины нумеруются с 1 в порядке списка, координаты и веса округляются до целых: бэк хранит только `Int`. `id` - id графа на бэке, если он уже сохранён, иначе `null`.
+- `toGraphInput(graph, id)` - наш граф для мутаций (`CreateGraphRequest`, `TaskGraphInput.graph`, `SolutionGraphInput.graphs`). Вершины нумеруются с 1 в порядке списка, координаты и веса округляются до целых: бэк хранит только `Int`. `id` - id графа на бэке, если он уже сохранён, иначе `null`.
 - `hasFractionalWeights(graph)` - есть ли дробные веса, которые потеряются при сохранении.
 
 `model/graphFile.ts` - граф в файл и из файла: `graphToFileText` пишет JSON в формате `GraphInput`, `graphFromFileText` читает его обратно и возвращает `{ ok: true, graph, skippedEdges }` или `{ ok: false, error }` с понятным текстом ошибки, `graphFileName` придумывает имя файла по названию графа.

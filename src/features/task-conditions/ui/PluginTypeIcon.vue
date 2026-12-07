@@ -22,10 +22,6 @@ defineProps<{ type: PluginType }>();
       <circle cx="19" cy="17" r="2" />
       <path d="M19 9 V15" />
     </template>
-    <template v-else-if="type === 'GRAPH_STRING'">
-      <path d="M4 18 L8 6 L12 18 M5.5 14 H10.5" />
-      <path class="plugin-type-icon__accent" d="M15 10 H20 M15 14 H20 M15 18 H18" />
-    </template>
     <template v-else>
       <circle cx="12" cy="12" r="8" />
       <path class="plugin-type-icon__accent" d="M8 12.5 L11 15.5 L16.5 9" />

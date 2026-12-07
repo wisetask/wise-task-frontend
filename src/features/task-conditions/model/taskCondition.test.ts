@@ -39,7 +39,7 @@ describe("task conditions", () => {
       value: "1",
       mistakeText: plugin.description,
     });
-    for (const pluginType of ["GRAPH_PROPERTY", "GRAPH_NEW_GRAPH", "GRAPH_STRING"] as const) {
+    for (const pluginType of ["GRAPH_PROPERTY", "GRAPH_NEW_GRAPH"] as const) {
       expect(conditionFromPlugin({ ...plugin, pluginType })).toMatchObject({
         pluginType,
         sign: "",

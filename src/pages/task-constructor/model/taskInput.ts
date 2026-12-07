@@ -20,6 +20,7 @@ export interface TaskGraphInput {
   taskType: "GRAPH";
   isPublic: boolean;
   isHiddenMistake: boolean;
+  graphType: GraphTypeInput;
   graph: GraphInput | null;
   rule: RuleInput;
   condition: PluginInfoInput[];
@@ -79,6 +80,7 @@ export function toTaskGraphInput(draft: TaskDraft): TaskGraphInput {
     taskType: "GRAPH",
     isPublic: draft.isPublic,
     isHiddenMistake: false,
+    graphType: graphTypeInput(draft.rules.direction),
     graph: graph,
     rule: rule,
     condition: toPluginInfoInput(draft.conditions),
