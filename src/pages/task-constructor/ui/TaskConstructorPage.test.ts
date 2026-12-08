@@ -89,6 +89,96 @@ function libraryGraph() {
   };
 }
 
+function pluginCatalogClient() {
+  return new ApolloClient({
+    cache: new InMemoryCache(),
+    link: new ApolloLink(
+      () =>
+        new Observable((observer) => {
+          observer.next({
+            data: {
+              getAllPlugins: {
+                __typename: "GetAllPluginsResponse",
+                items: [
+                  {
+                    __typename: "Plugin",
+                    id: "connected",
+                    name: "Граф связный",
+                    description: "Граф должен быть связным",
+                    category: "Свойства",
+                    pluginType: "GRAPH_PROPERTY",
+                    graphType: "UNDIRECT",
+                    isValid: true,
+                  },
+                  {
+                    __typename: "Plugin",
+                    id: "complete",
+                    name: "Граф полный",
+                    description: "Каждая вершина соединена с остальными",
+                    category: "Свойства",
+                    pluginType: "GRAPH_PROPERTY",
+                    graphType: "UNDIRECT",
+                    isValid: true,
+                  },
+                ],
+                pagination: { __typename: "PaginationResponse", hasNext: false },
+              },
+            },
+          });
+          observer.complete();
+        }),
+    ),
+  });
+}
+
+function createDataTransfer(): DataTransfer {
+  const values = new Map<string, string>();
+  const types: string[] = [];
+  return {
+    effectAllowed: "all",
+    dropEffect: "none",
+    types,
+    setData(type: string, value: string) {
+      values.set(type, value);
+      if (!types.includes(type)) {
+        types.push(type);
+      }
+    },
+    getData(type: string) {
+      return values.get(type) ?? "";
+    },
+    clearData(type?: string) {
+      if (type === undefined) {
+        values.clear();
+        types.splice(0);
+      } else {
+        values.delete(type);
+        const index = types.indexOf(type);
+        if (index !== -1) {
+          types.splice(index, 1);
+        }
+      }
+    },
+    setDragImage() {},
+    files: [] as unknown as FileList,
+    items: [] as unknown as DataTransferItemList,
+  } as DataTransfer;
+}
+
+function dispatchDragEvent(
+  element: Element,
+  type: string,
+  dataTransfer: DataTransfer,
+  clientY = 0,
+) {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperties(event, {
+    dataTransfer: { value: dataTransfer },
+    clientY: { value: clientY },
+  });
+  element.dispatchEvent(event);
+}
+
 describe("library in the task constructor", () => {
   it("imports the link, opens the graph tab and keeps unrelated query parameters", async () => {
     vi.spyOn(apolloClient, "query").mockResolvedValue({
@@ -442,5 +532,158 @@ describe("task constructor page", () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyS", key: "s", ctrlKey: true }));
     await flushPromises();
     expect(wrapper.get(".constructor__toast").text()).toContain("сохраняется сам");
+  });
+
+  it("adds a plugin by dragging it from the catalog to the checklist", async () => {
+    const client = pluginCatalogClient();
+    const wrapper = mountPage(client);
+    try {
+      await wrapper.get("#constructor-tab-conditions").trigger("click");
+      await flushPromises();
+      const plugin = wrapper.get(".picker__plugin");
+      const dataTransfer = createDataTransfer();
+      dispatchDragEvent(plugin.element, "dragstart", dataTransfer);
+      const checklist = wrapper.get(".constructor__checklist");
+      dispatchDragEvent(checklist.element, "dragover", dataTransfer);
+      dispatchDragEvent(checklist.element, "drop", dataTransfer);
+      await flushPromises();
+      expect(wrapper.findAll(".condition")).toHaveLength(1);
+      expect(wrapper.get("legend").text()).toBe("1. Граф связный");
+    } finally {
+      wrapper.unmount();
+      client.stop();
+    }
+  });
+
+  it("changes the order of conditions by dragging them", async () => {
+    const client = pluginCatalogClient();
+    const wrapper = mountPage(client);
+    try {
+      await wrapper.get("#constructor-tab-conditions").trigger("click");
+      await flushPromises();
+      await wrapper.get('button[aria-label="Добавить: Граф связный"]').trigger("click");
+      await wrapper.get('button[aria-label="Добавить: Граф полный"]').trigger("click");
+      const conditions = wrapper.findAll(".condition");
+      expect(conditions).toHaveLength(2);
+      expect(conditions[0].get("legend").text()).toContain("Граф связный");
+      expect(conditions[1].get("legend").text()).toContain("Граф полный");
+      const dataTransfer = createDataTransfer();
+      const firstHandle = wrapper.findAll(".condition__drag-handle")[0];
+      dispatchDragEvent(firstHandle.element, "dragstart", dataTransfer);
+      const secondCondition = wrapper.findAll(".condition")[1];
+      vi.spyOn(secondCondition.element, "getBoundingClientRect").mockReturnValue({
+        top: 0,
+        bottom: 100,
+        left: 0,
+        right: 200,
+        width: 200,
+        height: 100,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      } as DOMRect);
+      dispatchDragEvent(secondCondition.element, "drop", dataTransfer, 75);
+      await flushPromises();
+      const reordered = wrapper.findAll(".condition");
+      expect(reordered[0].get("legend").text()).toContain("Граф полный");
+      expect(reordered[1].get("legend").text()).toContain("Граф связный");
+    } finally {
+      wrapper.unmount();
+      client.stop();
+    }
+  });
+
+  it("adds a plugin by dragging it from the catalog to the checklist", async () => {
+    const client = pluginCatalogClient();
+    const wrapper = mountPage(client);
+    try {
+      await wrapper.get("#constructor-tab-conditions").trigger("click");
+      await flushPromises();
+      const plugin = wrapper.find(".picker__plugin");
+      expect(plugin.exists()).toBe(true);
+      const dataTransfer = createDataTransfer();
+      dispatchDragEvent(plugin.element, "dragstart", dataTransfer);
+      const checklist = wrapper.get(".constructor__checklist");
+      dispatchDragEvent(checklist.element, "dragover", dataTransfer);
+      dispatchDragEvent(checklist.element, "drop", dataTransfer);
+      await flushPromises();
+      expect(wrapper.findAll(".condition")).toHaveLength(1);
+      expect(wrapper.get("legend").text()).toBe("1. Граф связный");
+    } finally {
+      wrapper.unmount();
+      client.stop();
+    }
+  });
+
+  it("changes the order of conditions by dragging them", async () => {
+    const client = pluginCatalogClient();
+    const wrapper = mountPage(client);
+    try {
+      await wrapper.get("#constructor-tab-conditions").trigger("click");
+      await flushPromises();
+      await wrapper.get('button[aria-label="Добавить: Граф связный"]').trigger("click");
+      await wrapper.get('button[aria-label="Добавить: Граф полный"]').trigger("click");
+      const conditions = wrapper.findAll(".condition");
+      expect(conditions).toHaveLength(2);
+      expect(conditions[0].get("legend").text()).toContain("Граф связный");
+      expect(conditions[1].get("legend").text()).toContain("Граф полный");
+      const dataTransfer = createDataTransfer();
+      const firstHandle = wrapper.findAll(".condition__drag-handle")[0];
+      dispatchDragEvent(firstHandle.element, "dragstart", dataTransfer);
+      const secondCondition = wrapper.findAll(".condition")[1];
+      vi.spyOn(secondCondition.element, "getBoundingClientRect").mockReturnValue({
+        top: 0,
+        bottom: 100,
+        left: 0,
+        right: 200,
+        width: 200,
+        height: 100,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      } as DOMRect);
+      dispatchDragEvent(secondCondition.element, "drop", dataTransfer, 75);
+      await flushPromises();
+      const reordered = wrapper.findAll(".condition");
+      expect(reordered[0].get("legend").text()).toContain("Граф полный");
+      expect(reordered[1].get("legend").text()).toContain("Граф связный");
+    } finally {
+      wrapper.unmount();
+      client.stop();
+    }
+  });
+
+  it("scrolls the conditions panel when dragging a condition near its edge", async () => {
+    const client = pluginCatalogClient();
+    const wrapper = mountPage(client);
+    try {
+      await wrapper.get("#constructor-tab-conditions").trigger("click");
+      await flushPromises();
+      await wrapper.get('button[aria-label="Добавить: Граф связный"]').trigger("click");
+      await wrapper.get('button[aria-label="Добавить: Граф полный"]').trigger("click");
+      const panel = wrapper.get(".constructor__panel--form");
+      const panelElement = panel.element as HTMLElement;
+      vi.spyOn(panelElement, "getBoundingClientRect").mockReturnValue({
+        top: 0,
+        bottom: 500,
+        left: 0,
+        right: 800,
+        width: 800,
+        height: 500,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      } as DOMRect);
+      panelElement.scrollTop = 100;
+      const firstHandle = wrapper.findAll(".condition__drag-handle")[0];
+      const dataTransfer = createDataTransfer();
+      dispatchDragEvent(firstHandle.element, "dragstart", dataTransfer);
+      const secondCondition = wrapper.findAll(".condition")[1];
+      dispatchDragEvent(secondCondition.element, "dragover", dataTransfer, 490);
+      expect(panelElement.scrollTop).toBe(120);
+    } finally {
+      wrapper.unmount();
+      client.stop();
+    }
   });
 });

@@ -45,6 +45,22 @@ function getDropPosition(event: DragEvent, index: number): number {
   return index + (isAfter ? 1 : 0);
 }
 
+function autoScrollConditions(event: DragEvent) {
+  const element = event.currentTarget as HTMLElement;
+  const scrollContainer = element.closest(".constructor__panel--form");
+  if (!(scrollContainer instanceof HTMLElement)) {
+    return;
+  }
+  const rect = scrollContainer.getBoundingClientRect();
+  const edgeSize = 80;
+  const scrollStep = 20;
+  if (event.clientY < rect.top + edgeSize) {
+    scrollContainer.scrollTop -= scrollStep;
+  } else if (event.clientY > rect.bottom - edgeSize) {
+    scrollContainer.scrollTop += scrollStep;
+  }
+}
+
 function setDropPosition(event: DragEvent, index: number) {
   if (draggedIndex.value === null) {
     return;
@@ -54,6 +70,7 @@ function setDropPosition(event: DragEvent, index: number) {
   if (event.dataTransfer) {
     event.dataTransfer.dropEffect = "move";
   }
+  autoScrollConditions(event);
   dropIndex.value = getDropPosition(event, index);
 }
 

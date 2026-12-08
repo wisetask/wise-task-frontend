@@ -1178,8 +1178,11 @@ onBeforeUnmount(() => {
             @pick="addPlugin"
           />
         </div>
-        <div ref="checklist" class="constructor__checklist" 
-            @dragover="onPluginDragOver" @drop="onPluginDrop"
+        <div
+          ref="checklist"
+          class="constructor__checklist"
+          @dragover="onPluginDragOver"
+          @drop="onPluginDrop"
         >
           <h2 class="constructor__side-title">Проверки задачи</h2>
           <p class="constructor__hint">
