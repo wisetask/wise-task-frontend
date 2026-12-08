@@ -131,6 +131,30 @@ body {
   height: 100%;
 }
 
+button,
+select,
+label,
+legend,
+summary,
+kbd,
+[role="button"],
+[role="tab"],
+[role="tablist"],
+[role="toolbar"],
+[role="menuitem"],
+[role="radio"],
+[role="switch"] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

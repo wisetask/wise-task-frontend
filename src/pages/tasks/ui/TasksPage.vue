@@ -1338,6 +1338,8 @@ onBeforeUnmount(() => {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .tasks__message {
@@ -2038,6 +2040,8 @@ onBeforeUnmount(() => {
 .tasks-side__legend {
   margin-top: var(--space-2);
   animation-name: tasks-side-in;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .tasks-side__legend-row {

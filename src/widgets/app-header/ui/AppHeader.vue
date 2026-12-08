@@ -171,6 +171,8 @@ onBeforeUnmount(() => {
   font-weight: 800;
   letter-spacing: -0.4px;
   text-decoration: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .app-header__logo:focus-visible {
@@ -267,6 +269,8 @@ onBeforeUnmount(() => {
   background: var(--color-surface-muted);
   overflow-x: auto;
   scrollbar-width: thin;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .app-header__link {
