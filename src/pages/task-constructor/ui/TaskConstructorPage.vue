@@ -436,6 +436,33 @@ function addPlugin(plugin: Plugin) {
   });
 }
 
+const PLUGIN_DRAG_TYPE = "application/x-wise-task-plugin";
+function onPluginDragOver(event: DragEvent) {
+  const dt = event.dataTransfer;
+  if (!dt) return;
+  const types = [...dt.types];
+  if (!types.includes(PLUGIN_DRAG_TYPE)) {
+    return;
+  }
+  event.preventDefault();
+  dt.dropEffect = "copy";
+}
+
+function onPluginDrop(event: DragEvent) {
+  const dt = event.dataTransfer;
+  if (!dt) return;
+  const types = [...dt.types];
+  if (!types.includes(PLUGIN_DRAG_TYPE)) {
+    return;
+  }
+  event.preventDefault();
+  const pluginId = dt.getData(PLUGIN_DRAG_TYPE);
+  if (!pluginId) return;
+  const plugin = plugins.value.find((item) => item.id === pluginId);
+  if (plugin === undefined) return;
+  addPlugin(plugin);
+}
+
 function insertTemplate(id: TemplateId) {
   const graph = buildTemplate(id, draft.value.graph.isDirected);
   const egg = graphEgg(graph);
@@ -1151,7 +1178,9 @@ onBeforeUnmount(() => {
             @pick="addPlugin"
           />
         </div>
-        <div ref="checklist" class="constructor__checklist">
+        <div ref="checklist" class="constructor__checklist" 
+            @dragover="onPluginDragOver" @drop="onPluginDrop"
+        >
           <h2 class="constructor__side-title">Проверки задачи</h2>
           <p class="constructor__hint">
             Проверки идут по порядку. Студент видит только их названия, а текст ошибки — когда

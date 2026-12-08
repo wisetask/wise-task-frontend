@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { UiButton, UiTextField } from "@/shared/ui";
+import { ref } from "vue";
 import {
   changeCondition,
   comparisonSigns,
@@ -14,6 +15,8 @@ import { pluginTypeTitle } from "../model/pluginType";
 import PluginTypeIcon from "./PluginTypeIcon.vue";
 
 const conditions = defineModel<TaskCondition[]>({ required: true });
+const draggedIndex = ref<number | null>(null);
+const dropIndex = ref<number | null>(null);
 
 function typeClass(type: PluginType): string {
   if (type === "GRAPH_CHARACTERISTIC") {
@@ -23,6 +26,56 @@ function typeClass(type: PluginType): string {
     return "condition--graph";
   }
   return "condition--property";
+}
+const CONDITION_DRAG_TYPE = "application/x-wise-task-condition";
+
+function startConditionDrag(event: DragEvent, index: number) {
+  draggedIndex.value = index;
+  const dt = event.dataTransfer;
+  if (!dt) return;
+  dt.effectAllowed = "move";
+  dt.setData("text/plain", String(index));
+  dt.setData(CONDITION_DRAG_TYPE, String(index));
+}
+
+function getDropPosition(event: DragEvent, index: number): number {
+  const element = event.currentTarget as HTMLElement;
+  const rect = element.getBoundingClientRect();
+  const isAfter = event.clientY >= rect.top + rect.height / 2;
+  return index + (isAfter ? 1 : 0);
+}
+
+function setDropPosition(event: DragEvent, index: number) {
+  if (draggedIndex.value === null) {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.dataTransfer) {
+    event.dataTransfer.dropEffect = "move";
+  }
+  dropIndex.value = getDropPosition(event, index);
+}
+
+function dropCondition(event: DragEvent, index: number) {
+  // не наш drag (плагин из каталога) — пусть обработает checklist
+  if (draggedIndex.value === null) {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  const from = draggedIndex.value;
+  const insertionIndex = getDropPosition(event, index);
+  const to = from < insertionIndex ? insertionIndex - 1 : insertionIndex;
+  if (from !== to) {
+    conditions.value = moveCondition(conditions.value, from, to);
+  }
+  resetDrag();
+}
+
+function resetDrag() {
+  draggedIndex.value = null;
+  dropIndex.value = null;
 }
 </script>
 
@@ -41,11 +94,40 @@ function typeClass(type: PluginType): string {
       v-for="(condition, index) in conditions"
       :key="condition.id"
       class="condition"
-      :class="typeClass(condition.pluginType)"
+      :class="[
+        typeClass(condition.pluginType),
+        {
+          'condition--dragging': draggedIndex === index,
+          'condition--drop-before': dropIndex === index,
+          'condition--drop-after': dropIndex === index + 1,
+        },
+      ]"
+      @dragover="setDropPosition($event, index)"
+      @drop="dropCondition($event, index)"
     >
       <legend class="condition__legend">
+        <span
+          class="condition__drag-handle"
+          role="button"
+          tabindex="0"
+          draggable="true"
+          aria-label="Переместить условие"
+          title="Перетащить условие"
+          @dragstart="startConditionDrag($event, index)"
+          @dragend="resetDrag"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="5" cy="4" r="1" />
+            <circle cx="11" cy="4" r="1" />
+            <circle cx="5" cy="8" r="1" />
+            <circle cx="11" cy="8" r="1" />
+            <circle cx="5" cy="12" r="1" />
+            <circle cx="11" cy="12" r="1" />
+          </svg>
+        </span>
         <PluginTypeIcon :type="condition.pluginType" />
-        <span class="condition__number">{{ index + 1 }}.</span> {{ condition.pluginName }}
+        <span class="condition__number">{{ index + 1 }}.</span>
+        {{ condition.pluginName }}
       </legend>
       <span class="condition__type">{{ pluginTypeTitle(condition.pluginType) }}</span>
       <div v-if="condition.pluginType === 'GRAPH_CHARACTERISTIC'" class="comparison">
@@ -160,6 +242,32 @@ function typeClass(type: PluginType): string {
   box-shadow: var(--shadow-popover);
 }
 
+.condition--dragging {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+
+.condition--drop-before::before,
+.condition--drop-after::after {
+  content: "";
+  position: absolute;
+  right: var(--space-3);
+  left: var(--space-3);
+  height: 3px;
+  border-radius: 999px;
+  background: var(--color-focus);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.condition--drop-before::before {
+  top: -7px;
+}
+
+.condition--drop-after::after {
+  bottom: -7px;
+}
+
 .condition--number {
   --type: var(--color-accent);
 }
@@ -176,6 +284,44 @@ function typeClass(type: PluginType): string {
   border-radius: 999px;
   background: color-mix(in srgb, var(--type) 12%, var(--color-surface));
   font-weight: 600;
+}
+
+.condition__drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: grab;
+  transition:
+    background var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.condition__drag-handle:hover {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.condition__drag-handle:active {
+  cursor: grabbing;
+}
+
+.condition__drag-handle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.condition__drag-handle svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
 }
 
 .condition__legend .plugin-type-icon {
