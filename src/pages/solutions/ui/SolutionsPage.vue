@@ -574,14 +574,16 @@ onBeforeUnmount(() => {
       </template>
       <div ref="sentinel" class="solutions__sentinel" aria-hidden="true" />
 
-      <SolutionPreviewPopover
-        v-if="preview !== null"
-        :key="preview.group.key"
-        :group="preview.group"
-        :left="preview.left"
-        :top="preview.top"
-        :color-class="catClass(preview.group.category)"
-      />
+      <Teleport to="body">
+        <SolutionPreviewPopover
+          v-if="preview !== null"
+          :key="preview.group.key"
+          :group="preview.group"
+          :left="preview.left"
+          :top="preview.top"
+          :color-class="catClass(preview.group.category)"
+        />
+      </Teleport>
     </main>
 
     <aside class="solutions-side solutions-side--right" aria-label="Ещё">
