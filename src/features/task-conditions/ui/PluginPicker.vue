@@ -101,6 +101,16 @@ function pick(plugin: Plugin) {
   }, 900);
 }
 
+const PLUGIN_DRAG_TYPE = "application/x-wise-task-plugin";
+function startPluginDrag(event: DragEvent, plugin: Plugin) {
+  const dt = event.dataTransfer;
+  if (!dt) return;
+
+  dt.effectAllowed = "copy";
+  dt.setData("text/plain", plugin.id);
+  dt.setData(PLUGIN_DRAG_TYPE, plugin.id);
+}
+
 onBeforeUnmount(() => {
   window.clearTimeout(addedTimer);
 });
@@ -142,6 +152,8 @@ onBeforeUnmount(() => {
             { 'picker__plugin--added': addedId === item.plugin.id },
           ]"
           :style="itemStyle(item)"
+          draggable="true"
+          @dragstart="startPluginDrag($event, item.plugin)"
         >
           <span class="picker__type" :title="pluginTypeHint(item.plugin.pluginType)">
             <PluginTypeIcon :type="item.plugin.pluginType" />
@@ -261,6 +273,7 @@ onBeforeUnmount(() => {
     transform var(--duration) var(--ease-out),
     box-shadow var(--duration) var(--ease-out);
   animation: picker-in 420ms var(--ease-out) calc(var(--index) * 40ms) backwards;
+  cursor: grab;
 }
 
 .picker__plugin:hover {
