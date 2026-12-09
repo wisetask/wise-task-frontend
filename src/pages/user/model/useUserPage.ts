@@ -64,8 +64,14 @@ export function useUserPage(userId: string) {
     for (const item of items) {
       solutions.value.push(toUserSolution(item));
     }
-    hasMore.value = page.pagination ? page.pagination.hasNext : false;
-    totalCount.value = page.pagination ? page.pagination.totalCount : solutions.value.length;
+    hasMore.value = false;
+    totalCount.value = solutions.value.length;
+    if (page.pagination) {
+      hasMore.value = page.pagination.hasNext === true;
+      if (typeof page.pagination.totalCount === "number") {
+        totalCount.value = page.pagination.totalCount;
+      }
+    }
     nextPage += 1;
   }
 
