@@ -2,6 +2,7 @@
 import { ref, watch } from "vue";
 import { pluginTypeHint, pluginTypeTitle } from "@/features/task-conditions";
 import { UiBadge, UiButton } from "@/shared/ui";
+import { PluginRunner } from "@/widgets/plugin-runner";
 import { graphTypeTitle, type AdminPlugin, type PickedJar } from "../lib/pluginForm";
 import {
   canCheckImplementation,
@@ -174,6 +175,24 @@ function onPick(picked: PickedJar) {
     </div>
 
     <p v-if="actionError !== ''" class="details__error" role="alert">{{ actionError }}</p>
+
+    <section
+      v-if="plugin.isValid || canManage"
+      class="details__check"
+      aria-labelledby="plugin-run-title"
+    >
+      <h3 id="plugin-run-title" class="details__check-title">Проверить на графе</h3>
+      <p class="details__check-lead">
+        Нарисуйте граф и запустите плагин — сервер вернёт его ответ. Так плагин можно проверить, не
+        создавая задачу.
+      </p>
+      <PluginRunner
+        :key="plugin.id"
+        :plugin-id="plugin.id"
+        :plugin-type="plugin.pluginType"
+        :graph-type="plugin.graphType"
+      />
+    </section>
 
     <section
       v-if="canCheckImplementation(plugin.pluginType)"
