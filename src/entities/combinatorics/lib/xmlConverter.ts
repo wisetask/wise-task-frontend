@@ -1,6 +1,6 @@
 import { AstEvaluationError, XmlParsingError } from "../model/errors";
 import { AstEvaluator } from "../model/evaluator";
-import type { AstNode, SetNode, TaskAst } from "../model/types";
+import type { AstNode, SetNode, TaskAst, VerifierMode } from "../model/types";
 
 interface XmlParsingContext {
   params: Map<string, number>;
@@ -12,9 +12,6 @@ interface XmlParsingContext {
 type SetParser = (element: Element, ctx: XmlParsingContext) => SetNode;
 type FunctionParser = (element: Element, ctx: XmlParsingContext) => AstNode;
 
-/**
- * Декодирует бинарный XML с автоопределением windows-1251 / utf-8.
- */
 export function decodeLegacyXml(buffer: ArrayBuffer): string {
   const headProbe = new TextDecoder("ascii").decode(buffer.slice(0, 200));
   const encodingMatch = headProbe.match(/encoding=["']([^"']+)["']/i);
@@ -102,6 +99,14 @@ function parseMathToAst(
     const token = tokens[cursor++];
     if (!token) return { type: "Const", value: 0 };
 
+    if (token === "-") {
+      const operand = parseFactor();
+      if (operand.type === "Const" && typeof operand.value === "number") {
+        return { type: "Const", value: -operand.value };
+      }
+      return { type: "Negate", value: operand };
+    }
+
     if (token === "(") {
       const node = parseExpression();
       if (tokens[cursor] === ")") cursor++;
@@ -152,11 +157,38 @@ function parseConstElement(el: Element): unknown {
   return Number.isNaN(val) ? 0 : val;
 }
 
-const parseEnumerationSet: SetParser = (el) => {
+function cloneValue<T>(val: T): T {
+  return JSON.parse(JSON.stringify(val)) as T;
+}
+
+const parseEnumerationSet: SetParser = (el, ctx) => {
   const constElements = Array.from(el.children).filter((c) => c.tagName === "constElement");
+  const values: unknown[] = [];
+
+  for (const child of constElements) {
+    const parsed = parseConstElement(child);
+    // В оригинальном EnumerationSet.java атрибут называется "dublicate" (поддерживаем оба варианта)
+    const repeatRaw = child.getAttribute("dublicate") ?? child.getAttribute("duplicate");
+    const repeatCount = repeatRaw !== null ? Math.max(1, ctx.evalExpr(repeatRaw)) : 1;
+    for (let i = 0; i < repeatCount; i++) {
+      values.push(cloneValue(parsed));
+    }
+  }
+
   return {
     type: "EnumerationList",
-    values: constElements.map((c) => parseConstElement(c)),
+    values,
+  };
+};
+
+const parsePermutationSet: SetParser = (el, ctx) => {
+  const child = el.firstElementChild;
+  if (!child) throw new XmlParsingError("PermutationSet / LayoutSet missing base set");
+  const lengthAttr = el.getAttribute("length");
+  return {
+    type: "PermutationSet",
+    ...(lengthAttr !== null ? { length: ctx.evalExpr(lengthAttr) } : {}),
+    element: ctx.convertSet(child),
   };
 };
 
@@ -185,12 +217,13 @@ const SET_PARSERS: Record<string, SetParser> = {
       } else if (child.tagName === "for") {
         const first = ctx.evalExpr(child.getAttribute("first"));
         const last = ctx.evalExpr(child.getAttribute("last"));
+        const incAttr = child.getAttribute("inc");
+        const inc = incAttr !== null ? ctx.evalExpr(incAttr) || 1 : 1;
         const innerSet = child.querySelector(":scope > set");
         if (!innerSet) {
           throw new XmlParsingError("Внутри <for> в DecartSet отсутствует тег <set>");
         }
-        const count = Math.max(0, last - first + 1);
-        for (let i = 0; i < count; i++) {
+        for (let i = first; inc > 0 ? i <= last : i >= last; i += inc) {
           dimensions.push(ctx.convertSet(innerSet));
         }
       }
@@ -201,6 +234,7 @@ const SET_PARSERS: Record<string, SetParser> = {
       dimensions,
     };
   },
+
   CombinationSet: (el, ctx) => {
     const child = el.firstElementChild;
     if (!child) throw new XmlParsingError("CombinationSet missing base set");
@@ -211,14 +245,45 @@ const SET_PARSERS: Record<string, SetParser> = {
     };
   },
 
-  PermutationSet: (el, ctx) => {
+  PermutationSet: parsePermutationSet,
+  LayoutSet: parsePermutationSet,
+
+  PermutationWithRepetitionSet: (el, ctx) => {
     const child = el.firstElementChild;
-    if (!child) throw new XmlParsingError("PermutationSet missing base set");
-    const lengthAttr = el.getAttribute("length");
+    if (!child) throw new XmlParsingError("PermutationWithRepetitionSet missing base set");
     return {
-      type: "PermutationSet",
-      length: lengthAttr ? ctx.evalExpr(lengthAttr) : undefined,
+      type: "PermutationWithRepetitionSet",
       element: ctx.convertSet(child),
+    };
+  },
+
+  DistinctSet: (el, ctx) => {
+    const sets = Array.from(el.children).filter((c) => c.tagName === "set");
+    if (sets.length === 0 || sets.length > 2) {
+      throw new XmlParsingError("DistinctSet должен содержать 1 или 2 вложенных тега <set>");
+    }
+    const baseSet = ctx.convertSet(sets[0]);
+    if (sets.length === 1) {
+      return {
+        type: "DistinctSet",
+        element: baseSet,
+      };
+    }
+    const substNode = sets[1];
+    if (substNode.getAttribute("type") !== "SubstitutionSet") {
+      throw new XmlParsingError(
+        "Второе множество в DistinctSet должно иметь type='SubstitutionSet'",
+      );
+    }
+    const basisEls = Array.from(substNode.children).filter((c) => c.tagName === "constElement");
+    const substitutions = basisEls.map((c) => {
+      const raw = parseConstElement(c);
+      return Array.isArray(raw) ? raw.map(Number) : [Number(raw)];
+    });
+    return {
+      type: "DistinctSet",
+      element: baseSet,
+      substitutions,
     };
   },
 
@@ -241,18 +306,33 @@ const FUNCTION_TYPE_PARSERS: Record<string, FunctionParser> = {
   Count: (el, ctx) => {
     const child = el.firstElementChild;
     const axisAttr = el.getAttribute("axis");
+    let axis: number | undefined;
+    if (axisAttr !== null) {
+      const parsedAxis = parseMathToAst(axisAttr, ctx.params, true);
+      if (parsedAxis.type === "Const" && typeof parsedAxis.value === "number") {
+        axis = Math.max(0, parsedAxis.value);
+      } else {
+        axis = Math.max(0, ctx.evalExpr(axisAttr) - 1);
+      }
+    }
     return {
       type: "ValueFrequencies",
       target: child ? ctx.convertFunction(child) : { type: "Var", name: "item" },
-      ...(axisAttr !== null ? { axis: Math.max(0, parseInt(axisAttr, 10) - 1) } : {}),
+      ...(axis !== undefined ? { axis } : {}),
     };
   },
 
   Add: (el, ctx) => {
     const children = Array.from(el.children).map((c) => ctx.convertFunction(c));
-    if (children.length === 1 && children[0].type === "Every") {
-      const { var: varName, range, body } = children[0];
-      return { type: "Count", var: varName, range, body };
+    if (children.length === 0) {
+      return { type: "Const", value: 0 };
+    }
+    if (children.length === 1) {
+      if (children[0].type === "Every") {
+        const { var: varName, range, body } = children[0];
+        return { type: "Count", var: varName, range, body };
+      }
+      return children[0];
     }
     if (children.length === 2) {
       return { type: "Add", left: children[0], right: children[1] };
@@ -265,12 +345,51 @@ const FUNCTION_TYPE_PARSERS: Record<string, FunctionParser> = {
     };
   },
 
+  Sub: (el, ctx) => {
+    const children = Array.from(el.children).map((c) => ctx.convertFunction(c));
+    if (children.length === 0) {
+      return { type: "Const", value: 0 };
+    }
+    if (children.length === 1) {
+      return { type: "Negate", value: children[0] };
+    }
+    let acc: AstNode = { type: "Sub", left: children[0], right: children[1] };
+    for (let i = 2; i < children.length; i++) {
+      acc = { type: "Sub", left: acc, right: children[i] };
+    }
+    return acc;
+  },
+
   Abs: (el, ctx) => {
     const child = el.firstElementChild;
     if (!child) throw new XmlParsingError("Abs node missing child");
     return {
       type: "Abs",
       value: ctx.convertFunction(child),
+    };
+  },
+
+  Even: (el, ctx) => {
+    const child = el.firstElementChild;
+    return child ? { type: "Even", target: ctx.convertFunction(child) } : { type: "Even" };
+  },
+
+  Odd: (el, ctx) => {
+    const child = el.firstElementChild;
+    return child ? { type: "Odd", target: ctx.convertFunction(child) } : { type: "Odd" };
+  },
+
+  Like: (el, ctx) => {
+    const children = Array.from(el.children).map((c) => ctx.convertFunction(c));
+    if (children.length < 2) throw new XmlParsingError("Like требует два аргумента");
+    return { type: "Like", left: children[0], right: children[1] };
+  },
+
+  ToDigit: (el, ctx) => {
+    const child = el.firstElementChild;
+    return {
+      type: "ToDigit",
+      target: child ? ctx.convertFunction(child) : { type: "Var", name: "item" },
     };
   },
 
@@ -297,7 +416,6 @@ const FUNCTION_TYPE_PARSERS: Record<string, FunctionParser> = {
 };
 
 type BinaryAstType =
-  | "Sub"
   | "Mul"
   | "Div"
   | "Mod"
@@ -309,7 +427,6 @@ type BinaryAstType =
   | "LessOrEqual";
 
 const binaryTypeMap: Record<string, BinaryAstType> = {
-  Sub: "Sub",
   Mul: "Mul",
   Div: "Div",
   Mod: "Mod",
@@ -351,12 +468,15 @@ const TAG_PARSERS: Record<string, FunctionParser> = {
   for: (el, ctx) => {
     const bodyNode = el.firstElementChild;
     if (!bodyNode) throw new XmlParsingError('Empty "for" loop body');
+    const incAttr = el.getAttribute("inc");
+    const step = incAttr !== null ? ctx.evalExpr(incAttr) : undefined;
     return {
       type: "Every",
       var: el.getAttribute("name") || "i",
       range: {
         start: ctx.evalExpr(el.getAttribute("first")),
         end: ctx.evalExpr(el.getAttribute("last")),
+        ...(step !== undefined && step !== 1 ? { step } : {}),
       },
       body: ctx.convertFunction(bodyNode),
     };
@@ -370,6 +490,21 @@ const TAG_PARSERS: Record<string, FunctionParser> = {
     return FUNCTION_TYPE_PARSERS[fType](el, ctx);
   },
 };
+
+function mapJavaVerifierTypeToMode(rawType: string | null): VerifierMode {
+  switch (rawType) {
+    case "ListVerifier":
+      return "list";
+    case "IndexVerifier":
+      return "index";
+    case "AnswerVerifier":
+      return "answer";
+    case "SimpleVerifier":
+    case "CountVerifier":
+    default:
+      return "count";
+  }
+}
 
 export class XmlTaskConverter implements XmlParsingContext {
   private doc: Document;
@@ -429,11 +564,27 @@ export class XmlTaskConverter implements XmlParsingContext {
     const { desc, images } = cleanLegacyDescription(rawDesc);
 
     const sourceSetXml = root.querySelector("mathDescription > sourceSet > set");
-    const verifierXml = root.querySelector("mathDescription > verifier > function");
+    const verifierEl = root.querySelector("mathDescription > verifier");
+    const verifierXml = verifierEl?.querySelector(":scope > function");
 
-    if (!sourceSetXml || !verifierXml) {
-      throw new XmlParsingError("В XML отсутствуют обязательные теги sourceSet или verifier");
+    if (!verifierXml) {
+      throw new XmlParsingError("В XML отсутствует обязательный тег verifier/function");
     }
+
+    const mode = mapJavaVerifierTypeToMode(verifierEl?.getAttribute("type") ?? null);
+    if (mode !== "answer" && !sourceSetXml) {
+      throw new XmlParsingError("В XML отсутствует обязательный тег sourceSet/set");
+    }
+
+    const normalizeRaw = verifierEl?.getAttribute("normalize");
+    const indexingEl = verifierEl?.querySelector(":scope > indexingElement > constElement");
+
+    const paramsObj: Record<string, number> = {};
+    this.params.forEach((v, k) => {
+      paramsObj[k] = v;
+    });
+
+    const hasVerifierOptions = mode !== "count" || normalizeRaw !== null || indexingEl !== null;
 
     return {
       id: crypto.randomUUID(),
@@ -443,7 +594,19 @@ export class XmlTaskConverter implements XmlParsingContext {
         ...(images.length > 0 ? { images } : {}),
       },
       systemInfo: { isAutoConverted: true, sourceFormat: "legacy-xml" },
-      sourceSet: this.convertSet(sourceSetXml),
+      ...(Object.keys(paramsObj).length > 0 ? { params: paramsObj } : {}),
+      ...(hasVerifierOptions
+        ? {
+            verifierOptions: {
+              ...(mode !== "count" ? { mode } : {}),
+              ...(normalizeRaw !== null ? { normalize: normalizeRaw } : {}),
+              ...(indexingEl ? { indexingElement: parseConstElement(indexingEl) } : {}),
+            },
+          }
+        : {}),
+      sourceSet: sourceSetXml
+        ? this.convertSet(sourceSetXml)
+        : { type: "NumericSet", start: 0, end: 0 },
       verifier: this.convertFunction(verifierXml),
     };
   }
@@ -477,6 +640,16 @@ function escapeXml(str: string): string {
     .replace(/"/g, "&quot;");
 }
 
+function serializeConstElements(values: unknown[], indent: string): string {
+  return values
+    .map((v) =>
+      Array.isArray(v)
+        ? `${indent}<constElement>${v.map((x) => `<constElement>${x}</constElement>`).join("")}</constElement>`
+        : `${indent}<constElement>${v}</constElement>`,
+    )
+    .join("\n");
+}
+
 function serializeSetToXml(set: SetNode, indent = "      "): string {
   switch (set.type) {
     case "NumericSet":
@@ -494,18 +667,60 @@ function serializeSetToXml(set: SetNode, indent = "      "): string {
       const inner = serializeSetToXml(set.element, indent + "  ");
       return `${indent}<set type="PermutationSet"${lenAttr}>\n${inner}\n${indent}</set>`;
     }
+    case "PermutationWithRepetitionSet": {
+      const inner = serializeSetToXml(set.element, indent + "  ");
+      return `${indent}<set type="PermutationWithRepetitionSet">\n${inner}\n${indent}</set>`;
+    }
+    case "DistinctSet": {
+      const inner = serializeSetToXml(set.element, indent + "  ");
+      if (!set.substitutions || set.substitutions.length === 0) {
+        return `${indent}<set type="DistinctSet">\n${inner}\n${indent}</set>`;
+      }
+      const dim = set.substitutions[0]?.length ?? 0;
+      const basis = serializeConstElements(set.substitutions, indent + "    ");
+      return [
+        `${indent}<set type="DistinctSet">`,
+        inner,
+        `${indent}  <set type="SubstitutionSet" dim="${dim}">`,
+        basis,
+        `${indent}  </set>`,
+        `${indent}</set>`,
+      ].join("\n");
+    }
     case "EnumerationList": {
-      const items = set.values
-        .map((v) =>
-          Array.isArray(v)
-            ? `${indent}  <constElement>${v.map((x) => `<constElement>${x}</constElement>`).join("")}</constElement>`
-            : `${indent}  <constElement>${v}</constElement>`,
-        )
-        .join("\n");
+      const items = serializeConstElements(set.values, indent + "  ");
       return `${indent}<set type="EnumerationSet">\n${items}\n${indent}</set>`;
     }
+    case "UnionSet":
+    case "SubSet":
+      throw new XmlParsingError(
+        `Множество '${set.type}' не имеет прямого аналога в схеме Legacy XML (используйте JSON-формат)`,
+      );
+  }
+}
+
+function astExprToXmlFormula(node: AstNode): string {
+  switch (node.type) {
+    case "Const":
+      return String(node.value);
+    case "Var":
+      return `\${${node.name}}`;
+    case "Negate":
+      return `-(${astExprToXmlFormula(node.value)})`;
+    case "Add": {
+      const terms = node.args ?? [node.left, node.right];
+      return terms.map(astExprToXmlFormula).join(" + ");
+    }
+    case "Sub":
+      return `${astExprToXmlFormula(node.left)} - (${astExprToXmlFormula(node.right)})`;
+    case "Mul":
+      return `(${astExprToXmlFormula(node.left)}) * (${astExprToXmlFormula(node.right)})`;
+    case "Div":
+      return `(${astExprToXmlFormula(node.left)}) / (${astExprToXmlFormula(node.right)})`;
     default:
-      throw new XmlParsingError(`Сериализация множества '${set.type}' в XML не поддерживается`);
+      throw new XmlParsingError(
+        `Выражение типа '${node.type}' нельзя сериализовать в строковый атрибут axis Legacy XML`,
+      );
   }
 }
 
@@ -520,8 +735,11 @@ function formatIndexToAxis(index: AstNode | number): string {
   ) {
     return `\${${index.left.name}}`;
   }
+  if (index.type === "Sub" && index.right.type === "Const" && index.right.value === 1) {
+    return astExprToXmlFormula(index.left);
+  }
   if (index.type === "Var") return `\${${index.name}} + 1`;
-  return "1";
+  return `${astExprToXmlFormula(index)} + 1`;
 }
 
 function serializeAstToXml(node: AstNode, indent = "      "): string {
@@ -546,9 +764,34 @@ function serializeAstToXml(node: AstNode, indent = "      "): string {
       const inner = serializeAstToXml(targetNode, indent + "  ");
       return `${indent}<function type="Count"${axisAttr}>\n${inner}\n${indent}</function>`;
     }
+    case "Negate": {
+      const inner = serializeAstToXml(node.value, indent + "  ");
+      return `${indent}<function type="Sub">\n${inner}\n${indent}</function>`;
+    }
     case "Abs": {
       const inner = serializeAstToXml(node.value, indent + "  ");
       return `${indent}<function type="Abs">\n${inner}\n${indent}</function>`;
+    }
+    case "Even":
+    case "Odd": {
+      if (
+        !node.target ||
+        (typeof node.target === "object" &&
+          node.target.type === "Var" &&
+          node.target.name === "item")
+      ) {
+        return `${indent}<function type="${node.type}"/>`;
+      }
+      const targetNode: AstNode =
+        typeof node.target === "string" ? { type: "Var", name: node.target } : node.target;
+      const inner = serializeAstToXml(targetNode, indent + "  ");
+      return `${indent}<function type="${node.type}">\n${inner}\n${indent}</function>`;
+    }
+    case "ToDigit": {
+      const targetNode: AstNode =
+        typeof node.target === "string" ? { type: "Var", name: node.target } : node.target;
+      const inner = serializeAstToXml(targetNode, indent + "  ");
+      return `${indent}<function type="ToDigit">\n${inner}\n${indent}</function>`;
     }
     case "Not": {
       const inner = serializeAstToXml(node.condition, indent + "  ");
@@ -556,11 +799,15 @@ function serializeAstToXml(node: AstNode, indent = "      "): string {
     }
     case "Count": {
       const innerBody = serializeAstToXml(node.body, indent + "    ");
-      return `${indent}<function type="Add">\n${indent}  <for name="${escapeXml(node.var)}" first="${node.range.start}" last="${node.range.end}">\n${innerBody}\n${indent}  </for>\n${indent}</function>`;
+      const incAttr =
+        node.range.step !== undefined && node.range.step !== 1 ? ` inc="${node.range.step}"` : "";
+      return `${indent}<function type="Add">\n${indent}  <for name="${escapeXml(node.var)}" first="${node.range.start}" last="${node.range.end}"${incAttr}>\n${innerBody}\n${indent}  </for>\n${indent}</function>`;
     }
     case "Every": {
       const innerBody = serializeAstToXml(node.body, indent + "  ");
-      return `${indent}<for name="${escapeXml(node.var)}" first="${node.range.start}" last="${node.range.end}">\n${innerBody}\n${indent}</for>`;
+      const incAttr =
+        node.range.step !== undefined && node.range.step !== 1 ? ` inc="${node.range.step}"` : "";
+      return `${indent}<for name="${escapeXml(node.var)}" first="${node.range.start}" last="${node.range.end}"${incAttr}>\n${innerBody}\n${indent}</for>`;
     }
     case "And":
     case "Or": {
@@ -568,6 +815,11 @@ function serializeAstToXml(node: AstNode, indent = "      "): string {
         .map((c) => serializeAstToXml(c, indent + "  "))
         .join("\n");
       return `${indent}<function type="${node.type}">\n${children}\n${indent}</function>`;
+    }
+    case "Implies": {
+      const leftNot: AstNode = { type: "Not", condition: node.left ?? { type: "Const", value: 1 } };
+      const right = node.right ?? { type: "Const", value: 1 };
+      return serializeAstToXml({ type: "Or", conditions: [leftNot, right] }, indent);
     }
     case "Add": {
       const list = node.args ?? [node.left, node.right];
@@ -583,7 +835,8 @@ function serializeAstToXml(node: AstNode, indent = "      "): string {
     case "Greater":
     case "Less":
     case "GreaterOrEqual":
-    case "LessOrEqual": {
+    case "LessOrEqual":
+    case "Like": {
       const left = serializeAstToXml(node.left, indent + "  ");
       const right = serializeAstToXml(node.right, indent + "  ");
       return `${indent}<function type="${node.type}">\n${left}\n${right}\n${indent}</function>`;
@@ -593,13 +846,42 @@ function serializeAstToXml(node: AstNode, indent = "      "): string {
   }
 }
 
+function mapModeToJavaVerifierType(mode?: VerifierMode): string {
+  switch (mode) {
+    case "list":
+      return "ListVerifier";
+    case "index":
+      return "IndexVerifier";
+    case "answer":
+      return "AnswerVerifier";
+    case "count":
+    default:
+      return "SimpleVerifier";
+  }
+}
+
 export function taskAstToXml(task: TaskAst): string {
   const title = escapeXml(task.metadata.name);
   const desc = escapeXml(task.metadata.desc);
   const sourceSetXml = serializeSetToXml(task.sourceSet, "      ");
   const verifierXml = serializeAstToXml(task.verifier, "      ");
 
-  return [
+  const vType = mapModeToJavaVerifierType(task.verifierOptions?.mode);
+  const normAttr =
+    task.verifierOptions?.normalize !== undefined
+      ? ` normalize="${escapeXml(String(task.verifierOptions.normalize))}"`
+      : "";
+
+  const indexingXml =
+    task.verifierOptions?.indexingElement !== undefined
+      ? [
+          `      <indexingElement>`,
+          serializeConstElements([task.verifierOptions.indexingElement], "        "),
+          `      </indexingElement>`,
+        ].join("\n")
+      : "";
+
+  const lines = [
     `<?xml version="1.0" encoding="UTF-8"?>`,
     `<task title="${title}">`,
     `  <description>${desc}</description>`,
@@ -607,10 +889,13 @@ export function taskAstToXml(task: TaskAst): string {
     `    <sourceSet>`,
     sourceSetXml,
     `    </sourceSet>`,
-    `    <verifier>`,
+    `    <verifier type="${vType}"${normAttr}>`,
     verifierXml,
-    `    </verifier>`,
-    `  </mathDescription>`,
-    `</task>`,
-  ].join("\n");
+  ];
+  if (indexingXml) {
+    lines.push(indexingXml);
+  }
+  lines.push(`    </verifier>`, `  </mathDescription>`, `</task>`);
+
+  return lines.join("\n");
 }

@@ -7,6 +7,7 @@ import {
   type AstNode,
   type SetNode,
   type TaskAst,
+  type RationalFraction,
 } from "@/entities/combinatorics";
 import { downloadText } from "@/shared/lib/downloadText";
 import { clearCombDraft, loadCombDraft, saveCombDraft } from "../lib/savedCombDraft";
@@ -29,6 +30,9 @@ export type CombConstructorTab = "main" | "model" | "student";
 export interface RunnerStats {
   valid: number;
   total: number;
+  fraction?: RationalFraction;
+  listValues?: number[];
+  foundIndex?: number;
   durationMs: number;
 }
 
@@ -250,22 +254,6 @@ export function useCombConstructor() {
           isInternalSync = false;
         });
       }
-    },
-    { deep: true },
-  );
-
-  watch(
-    task,
-    (nextTask) => {
-      isDraftSaved.value = saveCombDraft(nextTask);
-      savePulse.value += 1;
-
-      if (isInternalSync) return;
-      hasUnsavedDbChanges.value = true;
-      isInternalSync = true;
-      fullJsonText.value = JSON.stringify(nextTask, null, 2);
-      fullJsonError.value = null;
-      isInternalSync = false;
     },
     { deep: true },
   );
@@ -515,6 +503,8 @@ export function useCombConstructor() {
             "UnionSet",
             "SubSet",
             "EnumerationList",
+            "PermutationWithRepetitionSet",
+            "DistinctSet",
           ].includes(parsed.type);
           incoming = { kind: isSetType ? "set" : "ast", node: parsed };
         }
@@ -713,6 +703,8 @@ export function useCombConstructor() {
         ...(loaded.metadata?.category ? { category: loaded.metadata.category } : {}),
         ...(loaded.metadata?.tags?.length ? { tags: [...loaded.metadata.tags] } : {}),
         ...(loaded.metadata?.images?.length ? { images: [...loaded.metadata.images] } : {}),
+        ...(loaded.params ? { params: { ...loaded.params } } : {}),
+        ...(loaded.verifierOptions ? { verifierOptions: cloneNode(loaded.verifierOptions) } : {}),
       },
       systemInfo: {
         isAutoConverted: loaded.systemInfo?.isAutoConverted ?? false,
@@ -812,6 +804,9 @@ export function useCombConstructor() {
       const stats: RunnerStats = {
         valid: res.valid,
         total: res.total,
+        fraction: res.fraction,
+        listValues: res.listValues,
+        foundIndex: res.foundIndex,
         durationMs: res.durationMs,
       };
       runnerStats.value = stats;

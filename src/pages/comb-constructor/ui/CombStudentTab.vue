@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { evaluateCombFormula, type SetNode, type TaskAst } from "@/entities/combinatorics";
-import { CombTaskAnswerPanel, CombTaskAttempts, type AttemptItem } from "@/pages/comb-tasks/";
+import { parseCombUserAnswer, type SetNode, type TaskAst } from "@/entities/combinatorics";
+import {
+  CombTaskAnswerPanel,
+  CombTaskAttempts,
+  verifyCombSubmission,
+  type AttemptItem,
+} from "@/pages/comb-tasks/";
 import type { RunnerStats } from "../model/useCombConstructor";
 
 const props = defineProps<{
@@ -33,21 +38,29 @@ function describeSet(node: SetNode): string {
       return `объединение ${node.sets.length} множеств`;
     case "EnumerationList":
       return `перечисление (${node.values.length} элементов)`;
+    case "PermutationWithRepetitionSet":
+      return `перестановки с повторениями из: ${describeSet(node.element)}`;
+    case "DistinctSet":
+      return `уникальные классы эквивалентности из: ${describeSet(node.element)}`;
   }
 }
 
 const sourceSetSummary = computed(() => describeSet(props.task.sourceSet));
 
 function onTestFormula(rawFormula: string) {
-  let userValue: number;
+  let userItems;
   try {
-    userValue = evaluateCombFormula(rawFormula);
+    userItems = parseCombUserAnswer(rawFormula);
   } catch {
     return;
   }
 
   emit("runVerification", (stats) => {
     if (!stats) return;
+    const isCorrect = verifyCombSubmission(props.task, userItems, stats);
+    const formattedVal =
+      userItems.length === 0 ? "∅" : userItems.map((r) => r.toFraction().formatted).join("; ");
+
     const time = new Date().toLocaleTimeString("ru-RU", {
       hour: "2-digit",
       minute: "2-digit",
@@ -57,8 +70,8 @@ function onTestFormula(rawFormula: string) {
         id: ++seq,
         time,
         formula: rawFormula,
-        computedValue: userValue,
-        isCorrect: userValue === stats.valid,
+        computedValue: formattedVal,
+        isCorrect,
         totalSpace: stats.total,
         durationMs: stats.durationMs,
       },
@@ -112,7 +125,12 @@ function onTestFormula(rawFormula: string) {
       </article>
 
       <div class="comb-student-tab__solve">
-        <CombTaskAnswerPanel v-model="answerInput" :loading="isRunning" @submit="onTestFormula" />
+        <CombTaskAnswerPanel
+          v-model="answerInput"
+          :mode="task.verifierOptions?.mode"
+          :loading="isRunning"
+          @submit="onTestFormula"
+        />
         <CombTaskAttempts
           :attempts="attempts"
           :is-computing="isRunning"

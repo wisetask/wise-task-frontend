@@ -6,6 +6,8 @@ const VALID_SET_TYPES = new Set([
   "DecartSet",
   "CombinationSet",
   "PermutationSet",
+  "PermutationWithRepetitionSet",
+  "DistinctSet",
   "UnionSet",
   "SubSet",
   "EnumerationList",
@@ -22,7 +24,10 @@ const VALID_AST_TYPES = new Set([
   "Mul",
   "Div",
   "Mod",
+  "Negate",
   "Abs",
+  "Even",
+  "Odd",
   "Equals",
   "NotEquals",
   "Greater",
@@ -40,6 +45,8 @@ const VALID_AST_TYPES = new Set([
   "Min",
   "Max",
   "AllUnique",
+  "Like",
+  "ToDigit",
 ]);
 
 interface JsonSpan {
@@ -51,9 +58,6 @@ interface JsonSpan {
   elements?: JsonSpan[];
 }
 
-/**
- * Лёгкий парсер позиций JSON-узлов для точной привязки диагностик к строкам редактора.
- */
 function indexJsonSpans(text: string): JsonSpan | null {
   let i = 0;
   const len = text.length;
@@ -188,13 +192,28 @@ function closestMatch(input: string, candidates: Iterable<string>): string | nul
   return best;
 }
 
-/**
- * Оценивает форму и статическую мощность множества (если вычислима).
- */
 interface SetShape {
   isArray: boolean;
   fixedLength?: number;
   cardinality?: number;
+}
+
+function checkCommentField(
+  rec: Record<string, unknown>,
+  span: JsonSpan | undefined,
+  from: number,
+  to: number,
+  diagnostics: Diagnostic[],
+) {
+  if ("comment" in rec && rec.comment !== undefined && typeof rec.comment !== "string") {
+    const cSpan = span?.children?.get("comment");
+    diagnostics.push({
+      from: cSpan?.valueStart ?? from,
+      to: cSpan?.valueEnd ?? to,
+      severity: "warning",
+      message: "Поле 'comment' должно быть строкой.",
+    });
+  }
 }
 
 function analyzeSetNode(
@@ -231,15 +250,7 @@ function analyzeSetNode(
     return { isArray: false };
   }
 
-  if ("comment" in rec && rec.comment !== undefined && typeof rec.comment !== "string") {
-    const cSpan = span?.children?.get("comment");
-    diagnostics.push({
-      from: cSpan?.valueStart ?? from,
-      to: cSpan?.valueEnd ?? to,
-      severity: "warning",
-      message: "Поле 'comment' должно быть строкой.",
-    });
-  }
+  checkCommentField(rec, span, from, to, diagnostics);
 
   const s = rec as unknown as SetNode;
   switch (s.type) {
@@ -331,6 +342,40 @@ function analyzeSetNode(
         });
       }
       return { isArray: true, fixedLength: len };
+    }
+
+    case "PermutationWithRepetitionSet": {
+      const inner = analyzeSetNode(s.element, span?.children?.get("element"), diagnostics);
+      return { isArray: true, fixedLength: inner.cardinality };
+    }
+
+    case "DistinctSet": {
+      const inner = analyzeSetNode(s.element, span?.children?.get("element"), diagnostics);
+      if (s.substitutions !== undefined) {
+        const subSpan = span?.children?.get("substitutions");
+        if (!Array.isArray(s.substitutions)) {
+          diagnostics.push({
+            from: subSpan?.valueStart ?? from,
+            to: subSpan?.valueEnd ?? to,
+            severity: "error",
+            message:
+              "DistinctSet.substitutions должен быть массивом 1-based подстановок (number[][]).",
+          });
+        } else if (inner.fixedLength !== undefined) {
+          for (const perm of s.substitutions) {
+            if (!Array.isArray(perm) || perm.length !== inner.fixedLength) {
+              diagnostics.push({
+                from: subSpan?.valueStart ?? from,
+                to: subSpan?.valueEnd ?? to,
+                severity: "warning",
+                message: `Длина подстановки должна совпадать с длиной кортежа (${inner.fixedLength}).`,
+              });
+              break;
+            }
+          }
+        }
+      }
+      return { isArray: true, fixedLength: inner.fixedLength };
     }
 
     case "SubSet": {
@@ -427,15 +472,7 @@ function analyzeAstNode(
     return;
   }
 
-  if ("comment" in rec && rec.comment !== undefined && typeof rec.comment !== "string") {
-    const cSpan = span?.children?.get("comment");
-    diagnostics.push({
-      from: cSpan?.valueStart ?? from,
-      to: cSpan?.valueEnd ?? to,
-      severity: "warning",
-      message: "Поле 'comment' должно быть строкой.",
-    });
-  }
+  checkCommentField(rec, span, from, to, diagnostics);
 
   const a = rec as unknown as AstNode;
   switch (a.type) {
@@ -596,13 +633,13 @@ function analyzeAstNode(
     case "Mod": {
       analyzeAstNode(a.left, span?.children?.get("left"), scopeVars, itemShape, diagnostics);
       analyzeAstNode(a.right, span?.children?.get("right"), scopeVars, itemShape, diagnostics);
-      if (a.right && a.right.type === "Const" && a.right.value === 0) {
+      if (a.type === "Div" && a.right && a.right.type === "Const" && a.right.value === 0) {
         const rSpan = span?.children?.get("right");
         diagnostics.push({
           from: rSpan?.valueStart ?? from,
           to: rSpan?.valueEnd ?? to,
           severity: "error",
-          message: `Статическое деление на ноль в узле ${a.type}.`,
+          message: "Статическое деление на ноль в узле Div.",
         });
       }
       break;
@@ -616,8 +653,9 @@ function analyzeAstNode(
     case "Greater":
     case "Less":
     case "GreaterOrEqual":
-    case "LessOrEqual": {
-      if (a.type === "Add" && Array.isArray(a.args)) {
+    case "LessOrEqual":
+    case "Like": {
+      if ((a.type === "Add" || a.type === "Sub") && Array.isArray(a.args)) {
         const argSpans = span?.children?.get("args")?.elements;
         a.args.forEach((arg, idx) =>
           analyzeAstNode(arg, argSpans?.[idx], scopeVars, itemShape, diagnostics),
@@ -630,7 +668,33 @@ function analyzeAstNode(
     }
 
     case "Abs":
+    case "Negate":
       analyzeAstNode(a.value, span?.children?.get("value"), scopeVars, itemShape, diagnostics);
+      break;
+
+    case "Even":
+    case "Odd":
+      if (a.target === undefined) {
+        if (itemShape.isArray) {
+          diagnostics.push({
+            from,
+            to,
+            severity: "warning",
+            message: `${a.type} без target применяется ко всему item, но sourceSet порождает массивы. Укажите target (например, GetItem).`,
+          });
+        }
+      } else if (typeof a.target === "string") {
+        if (!scopeVars.has(a.target)) {
+          diagnostics.push({
+            from,
+            to,
+            severity: "warning",
+            message: `Переменная '${a.target}' не найдена в области видимости.`,
+          });
+        }
+      } else {
+        analyzeAstNode(a.target, span?.children?.get("target"), scopeVars, itemShape, diagnostics);
+      }
       break;
 
     case "Every":
@@ -647,6 +711,7 @@ function analyzeAstNode(
       } else if (
         typeof a.range.start === "number" &&
         typeof a.range.end === "number" &&
+        (a.range.step === undefined || a.range.step === 1) &&
         a.range.start > a.range.end
       ) {
         diagnostics.push({
@@ -676,7 +741,8 @@ function analyzeAstNode(
     case "AllUnique":
     case "Sum":
     case "Min":
-    case "Max": {
+    case "Max":
+    case "ToDigit": {
       if (typeof a.target === "string") {
         if (!scopeVars.has(a.target)) {
           diagnostics.push({
@@ -730,6 +796,13 @@ export function lintTaskAstJson(rawText: string): Diagnostic[] {
   }
 
   const obj = parsed as Record<string, unknown>;
+  const baseScope = new Set(["item"]);
+  if (obj.params && typeof obj.params === "object") {
+    for (const k of Object.keys(obj.params as Record<string, unknown>)) {
+      baseScope.add(k);
+    }
+  }
+
   let itemShape: SetShape = { isArray: false };
 
   if (!obj.sourceSet) {
@@ -754,7 +827,7 @@ export function lintTaskAstJson(rawText: string): Diagnostic[] {
     analyzeAstNode(
       obj.verifier,
       rootSpan?.children?.get("verifier"),
-      new Set(["item"]),
+      baseScope,
       itemShape,
       diagnostics,
     );

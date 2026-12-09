@@ -5,12 +5,18 @@ import type {
   AggregateNode,
   AstNode,
   CompareNode,
+  LikeNode,
   LogicNode,
   MathNode,
+  NegateNode,
   NotNode,
+  ParityNode,
   SetNode,
   TaskAst,
+  ToDigitNode,
 } from "./types";
+
+export const JAVA_INTEGER_MAX_VALUE = 2_147_483_647;
 
 export type EvalValue =
   number | boolean | string | null | undefined | EvalValue[] | { [key: string]: EvalValue };
@@ -20,6 +26,20 @@ export type Environment = Record<string, EvalValue>;
 export interface EvaluationContext {
   evaluate(node: AstNode, env: Environment): EvalValue;
   generateSourceSet(node: SetNode): IterableIterator<EvalValue>;
+}
+
+export interface RationalFraction {
+  numerator: string;
+  denominator: string;
+  formatted: string;
+}
+
+export interface TaskSolveOutput {
+  valid: number;
+  total: number;
+  fraction?: RationalFraction;
+  listValues?: number[];
+  foundIndex?: number;
 }
 
 type NodeEvaluator<T extends AstNode["type"] = AstNode["type"]> = (
@@ -41,6 +61,55 @@ type SetGeneratorRegistry = {
   [K in SetNode["type"]]: SetGenerator<K>;
 };
 
+function bigIntGcd(a: bigint, b: bigint): bigint {
+  let x = a < 0n ? -a : a;
+  let y = b < 0n ? -b : b;
+  while (y !== 0n) {
+    const t = x % y;
+    x = y;
+    y = t;
+  }
+  return x === 0n ? 1n : x;
+}
+
+export class Rational {
+  readonly numerator: bigint;
+  readonly denominator: bigint;
+
+  constructor(numerator: bigint | number, denominator: bigint | number = 1n) {
+    let num = typeof numerator === "bigint" ? numerator : BigInt(Math.trunc(numerator));
+    let den = typeof denominator === "bigint" ? denominator : BigInt(Math.trunc(denominator));
+    if (den === 0n) {
+      throw new AstEvaluationError("Знаменатель дроби не может быть равен нулю.");
+    }
+    if (den < 0n) {
+      num = -num;
+      den = -den;
+    }
+    const g = bigIntGcd(num, den);
+    this.numerator = num / g;
+    this.denominator = den / g;
+  }
+
+  divide(other: Rational): Rational {
+    if (other.numerator === 0n) {
+      throw new AstEvaluationError("Деление на ноль при нормализации результата.");
+    }
+    return new Rational(this.numerator * other.denominator, this.denominator * other.numerator);
+  }
+
+  toFraction(): RationalFraction {
+    return {
+      numerator: this.numerator.toString(),
+      denominator: this.denominator.toString(),
+      formatted:
+        this.denominator === 1n
+          ? this.numerator.toString()
+          : `${this.numerator.toString()}/${this.denominator.toString()}`,
+    };
+  }
+}
+
 function asNumber(val: EvalValue, node?: AstNode): number {
   if (typeof val === "number") return val;
   if (typeof val === "boolean") return val ? 1 : 0;
@@ -50,6 +119,43 @@ function asNumber(val: EvalValue, node?: AstNode): number {
 function asArray(val: EvalValue, node?: AstNode): EvalValue[] {
   if (Array.isArray(val)) return val;
   throw new AstEvaluationError(`Ожидался массив, получено: ${typeof val}`, node);
+}
+
+function deepEqual(a: EvalValue, b: EvalValue): boolean {
+  if (a === b) return true;
+  if (typeof a === "boolean" && typeof b === "number") return (a ? 1 : 0) === b;
+  if (typeof a === "number" && typeof b === "boolean") return a === (b ? 1 : 0);
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (!deepEqual(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+function canonicalSortKey(val: EvalValue): string {
+  if (val === null || val === undefined || typeof val !== "object") {
+    return typeof val === "number" ? `n:${String(val).padStart(20, "0")}` : `s:${String(val)}`;
+  }
+  if (Array.isArray(val)) {
+    return `a:[${val.map(canonicalSortKey).join(",")}]`;
+  }
+  return `o:${JSON.stringify(val)}`;
+}
+
+export function computeToDigit(val: EvalValue, node?: AstNode): number {
+  if (!Array.isArray(val)) {
+    return asNumber(val, node);
+  }
+  let res = 0;
+  let power = 1;
+  for (let i = val.length - 1; i >= 0; i--) {
+    res += power * asNumber(val[i], node);
+    power *= 10;
+  }
+  return res;
 }
 
 function evaluateQuantifier(
@@ -66,9 +172,15 @@ function evaluateQuantifier(
     typeof node.range.end === "object"
       ? asNumber(ctx.evaluate(node.range.end, env), node)
       : node.range.end;
+  const step =
+    node.range.step === undefined
+      ? 1
+      : typeof node.range.step === "object"
+        ? asNumber(ctx.evaluate(node.range.step, env), node)
+        : node.range.step;
 
   let count = 0;
-  for (const val of iterators.range(start, end)) {
+  for (const val of iterators.range(start, end, step)) {
     env[node.var] = val;
     const result = ctx.evaluate(node.body, env);
 
@@ -138,8 +250,22 @@ export const NODE_EVALUATORS: NodeEvaluatorRegistry = {
       : asNumber(ctx.evaluate(node.left, env), node) +
           asNumber(ctx.evaluate(node.right, env), node);
   },
-  Sub: (node: MathNode, env, ctx) =>
-    asNumber(ctx.evaluate(node.left, env), node) - asNumber(ctx.evaluate(node.right, env), node),
+  Sub: (node: MathNode, env, ctx) => {
+    if (node.args && node.args.length > 0) {
+      if (node.args.length === 1) {
+        return -asNumber(ctx.evaluate(node.args[0], env), node);
+      }
+      return node.args
+        .slice(1)
+        .reduce(
+          (acc: number, arg: AstNode) => acc - asNumber(ctx.evaluate(arg, env), node),
+          asNumber(ctx.evaluate(node.args[0], env), node),
+        );
+    }
+    return (
+      asNumber(ctx.evaluate(node.left, env), node) - asNumber(ctx.evaluate(node.right, env), node)
+    );
+  },
   Mul: (node: MathNode, env, ctx) =>
     asNumber(ctx.evaluate(node.left, env), node) * asNumber(ctx.evaluate(node.right, env), node),
   Div: (node: MathNode, env, ctx) => {
@@ -151,20 +277,46 @@ export const NODE_EVALUATORS: NodeEvaluatorRegistry = {
   },
   Mod: (node: MathNode, env, ctx) => {
     const divisor = asNumber(ctx.evaluate(node.right, env), node);
+    // В оригинальном Java Mod.java при base == 0 возвращается Integer.MAX_VALUE
     if (divisor === 0) {
-      throw new AstEvaluationError("Деление на ноль в узле Mod", node);
+      return JAVA_INTEGER_MAX_VALUE;
     }
     return asNumber(ctx.evaluate(node.left, env), node) % divisor;
   },
+  Negate: (node: NegateNode, env, ctx) => -asNumber(ctx.evaluate(node.value, env), node),
   Abs: (node: AbsNode, env, ctx) => Math.abs(asNumber(ctx.evaluate(node.value, env), node)),
+
+  // --- Чётность ---
+  Even: (node: ParityNode, env, ctx) => {
+    const val =
+      node.target === undefined
+        ? env.item
+        : typeof node.target === "string"
+          ? env[node.target]
+          : ctx.evaluate(node.target, env);
+    return asNumber(val, node) % 2 === 0;
+  },
+  Odd: (node: ParityNode, env, ctx) => {
+    const val =
+      node.target === undefined
+        ? env.item
+        : typeof node.target === "string"
+          ? env[node.target]
+          : ctx.evaluate(node.target, env);
+    return Math.abs(asNumber(val, node) % 2) === 1;
+  },
 
   // --- Сравнения ---
   Equals: (node, env, ctx) =>
-    ctx.evaluate((node as CompareNode).left, env) ===
-    ctx.evaluate((node as CompareNode).right, env),
+    deepEqual(
+      ctx.evaluate((node as CompareNode).left, env),
+      ctx.evaluate((node as CompareNode).right, env),
+    ),
   NotEquals: (node, env, ctx) =>
-    ctx.evaluate((node as CompareNode).left, env) !==
-    ctx.evaluate((node as CompareNode).right, env),
+    !deepEqual(
+      ctx.evaluate((node as CompareNode).left, env),
+      ctx.evaluate((node as CompareNode).right, env),
+    ),
   Greater: (node, env, ctx) =>
     asNumber(ctx.evaluate((node as CompareNode).left, env), node) >
     asNumber(ctx.evaluate((node as CompareNode).right, env), node),
@@ -189,7 +341,7 @@ export const NODE_EVALUATORS: NodeEvaluatorRegistry = {
     !ctx.evaluate(node.left, env) ||
     Boolean(node.right && ctx.evaluate(node.right, env)),
 
-  // --- Кванторы ---
+  // --- Кванторы и частоты ---
   Every: (node, env, ctx) => evaluateQuantifier("Every", node, env, ctx),
   Exists: (node, env, ctx) => evaluateQuantifier("Exists", node, env, ctx),
   Count: (node, env, ctx) => evaluateQuantifier("Count", node, env, ctx),
@@ -215,7 +367,7 @@ export const NODE_EVALUATORS: NodeEvaluatorRegistry = {
     return freqs.sort((a, b) => a - b);
   },
 
-  // --- Агрегация ---
+  // --- Агрегация и операции над кортежами ---
   AllUnique: (node: AggregateNode, env, ctx) => {
     const rawTarget =
       typeof node.target === "string" ? env[node.target] : ctx.evaluate(node.target, env);
@@ -246,6 +398,28 @@ export const NODE_EVALUATORS: NodeEvaluatorRegistry = {
     const target = asArray(rawTarget, node).map((v) => asNumber(v, node));
     return Math.max(...target);
   },
+  Like: (node: LikeNode, env, ctx) => {
+    const leftArr = asArray(ctx.evaluate(node.left, env), node);
+    const rightArr = asArray(ctx.evaluate(node.right, env), node);
+    if (leftArr.length !== rightArr.length) return false;
+
+    const sortedA = [...leftArr].sort((a, b) =>
+      canonicalSortKey(a).localeCompare(canonicalSortKey(b)),
+    );
+    const sortedB = [...rightArr].sort((a, b) =>
+      canonicalSortKey(a).localeCompare(canonicalSortKey(b)),
+    );
+
+    for (let i = 0; i < sortedA.length; i++) {
+      if (!deepEqual(sortedA[i], sortedB[i])) return false;
+    }
+    return true;
+  },
+  ToDigit: (node: ToDigitNode, env, ctx) => {
+    const rawTarget =
+      typeof node.target === "string" ? env[node.target] : ctx.evaluate(node.target, env);
+    return computeToDigit(rawTarget, node);
+  },
 };
 
 export const SET_GENERATORS: SetGeneratorRegistry = {
@@ -264,6 +438,19 @@ export const SET_GENERATORS: SetGeneratorRegistry = {
   PermutationSet: (node, ctx) => {
     const elements = Array.from(ctx.generateSourceSet(node.element));
     return iterators.permutations(elements, node.length ?? elements.length);
+  },
+
+  PermutationWithRepetitionSet: (node, ctx) => {
+    const elements = Array.from(ctx.generateSourceSet(node.element));
+    return iterators.permutationsWithRepetition(elements);
+  },
+
+  DistinctSet: (node, ctx) => {
+    const tuples = Array.from(ctx.generateSourceSet(node.element)).map((item) =>
+      Array.isArray(item) ? item : [item],
+    );
+    const dim = tuples[0]?.length ?? 0;
+    return iterators.distinctBySubstitutions(tuples, dim, node.substitutions);
   },
 
   UnionSet: (node, ctx) => {
@@ -293,6 +480,23 @@ export const SET_GENERATORS: SetGeneratorRegistry = {
   EnumerationList: (node) => (node.values as EvalValue[])[Symbol.iterator](),
 };
 
+function parseNormalizeRational(raw: number | string): Rational {
+  if (typeof raw === "number") {
+    if (!Number.isFinite(raw) || raw === 0) {
+      throw new AstEvaluationError(`Некорректный делитель normalize: ${raw}`);
+    }
+    return new Rational(BigInt(Math.round(raw)));
+  }
+  const trimmed = raw.trim();
+  const slashIdx = trimmed.indexOf("/");
+  if (slashIdx !== -1) {
+    const num = BigInt(trimmed.slice(0, slashIdx).trim());
+    const den = BigInt(trimmed.slice(slashIdx + 1).trim());
+    return new Rational(num, den);
+  }
+  return new Rational(BigInt(trimmed));
+}
+
 export class AstEvaluator implements EvaluationContext {
   evaluate<K extends AstNode["type"]>(
     node: Extract<AstNode, { type: K }>,
@@ -316,19 +520,72 @@ export class AstEvaluator implements EvaluationContext {
   }
 
   countValid(task: TaskAst, maxIterations = 2_500_000): { valid: number; total: number } {
+    const res = this.solve(task, undefined, maxIterations);
+    return { valid: res.valid, total: res.total };
+  }
+
+  solve(
+    task: TaskAst,
+    runtimeParams?: Record<string, number | string>,
+    maxIterations = 2_500_000,
+  ): TaskSolveOutput {
+    const baseEnv: Environment = {
+      ...(task.params ?? {}),
+      ...(runtimeParams ?? {}),
+    };
+
+    const mode = task.verifierOptions?.mode ?? "count";
+
+    if (mode === "answer") {
+      const rawAns = this.evaluate(task.verifier, baseEnv);
+      const numAns = asNumber(rawAns, task.verifier);
+      let fraction = new Rational(BigInt(Math.trunc(numAns))).toFraction();
+      if (task.verifierOptions?.normalize !== undefined) {
+        const norm = parseNormalizeRational(task.verifierOptions.normalize);
+        fraction = new Rational(BigInt(Math.trunc(numAns))).divide(norm).toFraction();
+      }
+      return { valid: numAns, total: 1, fraction };
+    }
+
     let valid = 0;
     let total = 0;
+    const listValues: number[] = [];
+    let foundIndex: number | undefined;
+    const targetElem = task.verifierOptions?.indexingElement as EvalValue;
 
     for (const item of this.generateSourceSet(task.sourceSet)) {
       total++;
       if (total > maxIterations) {
         throw new AstEvaluationError(`Превышен лимит перебора (${maxIterations} вариантов).`);
       }
-      if (this.evaluate(task.verifier, { item })) {
+
+      const env: Environment = { ...baseEnv, item };
+      if (this.evaluate(task.verifier, env)) {
         valid++;
+        if (mode === "list") {
+          listValues.push(computeToDigit(item));
+        } else if (mode === "index" && foundIndex === undefined) {
+          if (deepEqual(item, targetElem)) {
+            foundIndex = valid; // 1-based порядковый номер (IndexVerifier.java)
+          }
+        }
       }
     }
 
-    return { valid, total };
+    let fraction: RationalFraction | undefined;
+    if (task.verifierOptions?.normalize !== undefined) {
+      const norm = parseNormalizeRational(task.verifierOptions.normalize);
+      fraction = new Rational(BigInt(valid)).divide(norm).toFraction();
+    } else {
+      fraction = new Rational(BigInt(valid)).toFraction();
+    }
+
+    return {
+      valid,
+      total,
+      fraction,
+      ...(mode === "list" ? { listValues } : {}),
+      ...(mode === "index" ? { foundIndex } : {}),
+    };
   }
 }

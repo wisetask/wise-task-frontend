@@ -22,6 +22,16 @@ export interface SetMetrics {
   isArray: boolean;
 }
 
+function factorial(n: number): number {
+  if (n < 0) return 0;
+  let res = 1;
+  for (let i = 2; i <= n; i++) {
+    res *= i;
+    if (!Number.isFinite(res)) return Number.POSITIVE_INFINITY;
+  }
+  return res;
+}
+
 function nCk(n: number, k: number): number {
   if (k < 0 || k > n) return 0;
   const m = Math.min(k, n - k);
@@ -70,6 +80,39 @@ export function estimateSetMetrics(node: SetNode): SetMetrics {
       const len = node.length ?? base.cardinality;
       const card = base.cardinality !== null && len !== null ? nPk(base.cardinality, len) : null;
       return { cardinality: card, itemLength: len, isArray: true };
+    }
+    case "PermutationWithRepetitionSet": {
+      const base = estimateSetMetrics(node.element);
+      if (node.element.type === "EnumerationList") {
+        const counts = new Map<string, number>();
+        for (const v of node.element.values) {
+          const k = JSON.stringify(v);
+          counts.set(k, (counts.get(k) ?? 0) + 1);
+        }
+        let denom = 1;
+        for (const c of counts.values()) {
+          denom *= factorial(c);
+        }
+        const total = factorial(node.element.values.length);
+        const card =
+          Number.isFinite(total) && Number.isFinite(denom)
+            ? Math.round(total / denom)
+            : Number.POSITIVE_INFINITY;
+        return { cardinality: card, itemLength: node.element.values.length, isArray: true };
+      }
+      return {
+        cardinality: base.cardinality !== null ? factorial(base.cardinality) : null,
+        itemLength: base.cardinality,
+        isArray: true,
+      };
+    }
+    case "DistinctSet": {
+      const base = estimateSetMetrics(node.element);
+      return {
+        cardinality: base.cardinality,
+        itemLength: base.itemLength,
+        isArray: true,
+      };
     }
     case "SubSet": {
       const base = estimateSetMetrics(node.element);
@@ -131,7 +174,13 @@ export function getChildEntries(
 }> {
   if (kind === "set") {
     const s = node as SetNode;
-    if (s.type === "CombinationSet" || s.type === "PermutationSet" || s.type === "SubSet") {
+    if (
+      s.type === "CombinationSet" ||
+      s.type === "PermutationSet" ||
+      s.type === "PermutationWithRepetitionSet" ||
+      s.type === "DistinctSet" ||
+      s.type === "SubSet"
+    ) {
       return [{ key: "element", role: "element", path: [...path, "element"], node: s.element }];
     }
     if (s.type === "DecartSet") {
@@ -175,10 +224,17 @@ export function getChildEntries(
     case "Sum":
     case "Min":
     case "Max":
+    case "ToDigit":
+      return typeof a.target === "object" && a.target !== null
+        ? [{ key: "target", role: "target", path: [...path, "target"], node: a.target }]
+        : [];
+    case "Even":
+    case "Odd":
       return typeof a.target === "object" && a.target !== null
         ? [{ key: "target", role: "target", path: [...path, "target"], node: a.target }]
         : [];
     case "Abs":
+    case "Negate":
       return [{ key: "value", role: "value", path: [...path, "value"], node: a.value }];
     case "Not":
       return [{ key: "condition", role: "not", path: [...path, "condition"], node: a.condition }];
@@ -216,6 +272,7 @@ export function getChildEntries(
     case "Mul":
     case "Div":
     case "Mod":
+    case "Like":
       return [
         { key: "left", role: "left", path: [...path, "left"], node: a.left },
         { key: "right", role: "right", path: [...path, "right"], node: a.right },
@@ -275,11 +332,21 @@ export function flattenVisibleTree(
 
 export const SET_TYPE_OPTIONS: Array<{ value: SetNodeType; short: string; label: string }> = [
   { value: "CombinationSet", short: "CombinationSet", label: "Сочетания C(n, k)" },
-  { value: "PermutationSet", short: "PermutationSet", label: "Перестановки A(n, k)" },
+  { value: "PermutationSet", short: "PermutationSet", label: "Размещения / Перестановки A(n, k)" },
+  {
+    value: "PermutationWithRepetitionSet",
+    short: "PermutationWithRepetitionSet",
+    label: "Перестановки с повторениями (мультимножество)",
+  },
   { value: "DecartSet", short: "DecartSet", label: "Декартово произведение (×)" },
   { value: "NumericSet", short: "NumericSet", label: "Числовой отрезок [a..b]" },
-  { value: "SubSet", short: "SubSet", label: "Подмножества (2^X)" },
   { value: "EnumerationList", short: "EnumerationList", label: "Перечисление элементов" },
+  {
+    value: "DistinctSet",
+    short: "DistinctSet",
+    label: "Фактор-множество по подстановкам (DistinctSet)",
+  },
+  { value: "SubSet", short: "SubSet", label: "Подмножества (2^X)" },
   { value: "UnionSet", short: "UnionSet", label: "Объединение множеств (∪)" },
 ];
 
@@ -297,7 +364,7 @@ export const AST_TYPE_GROUPS: Array<{
     ],
   },
   {
-    group: "Сравнения",
+    group: "Сравнения и чётность",
     items: [
       { value: "Equals", label: "Equals — Равно (=)" },
       { value: "NotEquals", label: "NotEquals — Не равно (≠)" },
@@ -305,6 +372,8 @@ export const AST_TYPE_GROUPS: Array<{
       { value: "Less", label: "Less — Меньше (<)" },
       { value: "GreaterOrEqual", label: "GreaterOrEqual — Больше или равно (≥)" },
       { value: "LessOrEqual", label: "LessOrEqual — Меньше или равно (≤)" },
+      { value: "Even", label: "Even — Чётное число" },
+      { value: "Odd", label: "Odd — Нечётное число" },
     ],
   },
   {
@@ -314,7 +383,9 @@ export const AST_TYPE_GROUPS: Array<{
       { value: "Every", label: "Every — Для всех (∀)" },
       { value: "Exists", label: "Exists — Существует (∃)" },
       { value: "ValueFrequencies", label: "ValueFrequencies — Частоты элементов" },
+      { value: "Like", label: "Like — Сравнение как мультимножеств" },
       { value: "AllUnique", label: "AllUnique — Все элементы различны" },
+      { value: "ToDigit", label: "ToDigit — Склейка цифр в число" },
       { value: "Sum", label: "Sum — Сумма элементов" },
       { value: "Min", label: "Min — Минимум" },
       { value: "Max", label: "Max — Максимум" },
@@ -328,6 +399,7 @@ export const AST_TYPE_GROUPS: Array<{
       { value: "Mul", label: "Mul — Умножение (×)" },
       { value: "Div", label: "Div — Деление нацело (÷)" },
       { value: "Mod", label: "Mod — Остаток (%)" },
+      { value: "Negate", label: "Negate — Унарный минус (−x)" },
       { value: "Abs", label: "Abs — Модуль |x|" },
     ],
   },
@@ -354,6 +426,12 @@ export function summarizeSetNode(node: SetNode): string {
       return `k = ${node.length}`;
     case "PermutationSet":
       return node.length !== undefined ? `k = ${node.length}` : "все";
+    case "PermutationWithRepetitionSet":
+      return "мультимножество";
+    case "DistinctSet": {
+      const cnt = node.substitutions?.length ?? 0;
+      return cnt > 0 ? `базис: ${cnt}` : "уникальные";
+    }
     case "DecartSet":
       return `${node.dimensions.length} осей`;
     case "SubSet":
@@ -384,10 +462,20 @@ export function summarizeAstNode(node: AstNode): string {
       return `${node.target}.${node.path.join(".")}`;
     case "Every":
     case "Exists":
-    case "Count":
-      return `${node.var} ∈ [${node.range.start}..${node.range.end}]`;
+    case "Count": {
+      const stepStr =
+        node.range.step !== undefined && node.range.step !== 1 ? `, step=${node.range.step}` : "";
+      return `${node.var} ∈ [${node.range.start}..${node.range.end}${stepStr}]`;
+    }
     case "ValueFrequencies":
       return node.axis !== undefined ? `axis=${node.axis}` : "";
+    case "Even":
+    case "Odd":
+      return node.target === undefined
+        ? "(item)"
+        : typeof node.target === "string"
+          ? `($${node.target})`
+          : "";
     case "And":
     case "Or":
       return `(${node.conditions?.length ?? 0})`;
@@ -411,6 +499,25 @@ export function createDefaultSetNode(type: SetNodeType): SetNode {
         type: "PermutationSet",
         length: 3,
         element: { type: "NumericSet", start: 1, end: 5 },
+      };
+    case "PermutationWithRepetitionSet":
+      return {
+        type: "PermutationWithRepetitionSet",
+        element: { type: "EnumerationList", values: [1, 1, 2, 2] },
+      };
+    case "DistinctSet":
+      return {
+        type: "DistinctSet",
+        element: {
+          type: "DecartSet",
+          dimensions: [
+            { type: "NumericSet", start: 0, end: 1 },
+            { type: "NumericSet", start: 0, end: 1 },
+            { type: "NumericSet", start: 0, end: 1 },
+            { type: "NumericSet", start: 0, end: 1 },
+          ],
+        },
+        substitutions: [[2, 3, 4, 1]],
       };
     case "DecartSet":
       return {
@@ -456,8 +563,31 @@ export function createDefaultAstNode(type: AstNodeType): AstNode {
       return { type: "GetPath", target: "item", path: [0] };
     case "ValueFrequencies":
       return { type: "ValueFrequencies", target: { type: "Var", name: "item" } };
+    case "Negate":
+      return { type: "Negate", value: { type: "Var", name: "item" } };
     case "Abs":
       return { type: "Abs", value: { type: "Var", name: "item" } };
+    case "Even":
+    case "Odd":
+      return {
+        type,
+        target: {
+          type: "GetItem",
+          target: { type: "Var", name: "item" },
+          index: { type: "Const", value: 0 },
+        },
+      };
+    case "Like":
+      return {
+        type: "Like",
+        left: { type: "Var", name: "item" },
+        right: { type: "Const", value: [1, 2] },
+      };
+    case "ToDigit":
+      return {
+        type: "ToDigit",
+        target: { type: "Var", name: "item" },
+      };
     case "Not":
       return {
         type: "Not",

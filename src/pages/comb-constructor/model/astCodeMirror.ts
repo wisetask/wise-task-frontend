@@ -74,6 +74,40 @@ export const AST_SNIPPET_TEMPLATES: Record<string, string> = {
     "right": { "type": "Const", "value": 1 }
   }
 }`,
+  like: `{
+  "type": "Like",
+  "left": { "type": "Var", "name": "item" },
+  "right": { "type": "Const", "value": [1, 2, 2, 5] }
+}`,
+  todigit: `{
+  "type": "Equals",
+  "left": {
+    "type": "Mod",
+    "left": { "type": "ToDigit", "target": { "type": "Var", "name": "item" } },
+    "right": { "type": "Const", "value": 15 }
+  },
+  "right": { "type": "Const", "value": 0 }
+}`,
+  permRep: `{
+  "type": "PermutationWithRepetitionSet",
+  "element": {
+    "type": "EnumerationList",
+    "values": [1, 1, 2, 2]
+  }
+}`,
+  distinct: `{
+  "type": "DistinctSet",
+  "element": {
+    "type": "DecartSet",
+    "dimensions": [
+      { "type": "NumericSet", "start": 0, "end": 1 },
+      { "type": "NumericSet", "start": 0, "end": 1 },
+      { "type": "NumericSet", "start": 0, "end": 1 },
+      { "type": "NumericSet", "start": 0, "end": 1 }
+    ]
+  },
+  "substitutions": [[2, 3, 4, 1]]
+}`,
   card2d: `{
   "type": "Equals",
   "left": {
@@ -310,6 +344,65 @@ const AST_SNIPPETS: Completion[] = [
       type: "snippet",
     },
   ),
+  snippetCompletion(
+    `{
+  "type": "Like",
+  "left": { "type": "Var", "name": "item" },
+  "right": { "type": "Const", "value": [\${1:1, 2, 2}] }
+}`,
+    {
+      label: "snippet: Like (сравнение мультимножеств)",
+      detail: "AST шаблон",
+      info: "Сравнивает два массива без учёта порядка элементов.",
+      type: "snippet",
+    },
+  ),
+  snippetCompletion(
+    `{
+  "type": "ToDigit",
+  "target": { "type": "Var", "name": "item" }
+}`,
+    {
+      label: "snippet: ToDigit (склейка цифр в число)",
+      detail: "AST шаблон",
+      info: "Преобразует массив цифр [1, 2, 3] в число 123.",
+      type: "snippet",
+    },
+  ),
+  snippetCompletion(
+    `{
+  "type": "PermutationWithRepetitionSet",
+  "element": {
+    "type": "EnumerationList",
+    "values": [\${1:1, 1, 2, 2}]
+  }
+}`,
+    {
+      label: "snippet: PermutationWithRepetitionSet (мультимножество)",
+      detail: "SetNode шаблон",
+      info: "Уникальные перестановки с повторениями.",
+      type: "snippet",
+    },
+  ),
+  snippetCompletion(
+    `{
+  "type": "DistinctSet",
+  "element": {
+    "type": "DecartSet",
+    "dimensions": [
+      { "type": "NumericSet", "start": 0, "end": 1 },
+      { "type": "NumericSet", "start": 0, "end": 1 }
+    ]
+  },
+  "substitutions": [[\${1:2, 1}]]
+}`,
+    {
+      label: "snippet: DistinctSet (фактор-множество)",
+      detail: "SetNode шаблон",
+      info: "Уникальные орбиты относительно базиса подстановок.",
+      type: "snippet",
+    },
+  ),
 ];
 
 const TYPE_COMPLETIONS: Completion[] = Array.from(DOC_BY_TYPE.entries()).map(
@@ -326,7 +419,25 @@ const FIELD_COMPLETIONS: Completion[] = [
   {
     label: '"comment"',
     apply: '"comment": ""',
-    detail: "Пояснение к узлу (отображается в дереве)",
+    detail: "Пояснение к узлу (видно в дереве)",
+    type: "property",
+  },
+  {
+    label: '"verifierOptions"',
+    apply: '"verifierOptions": {\n  "mode": "count",\n  "normalize": 1\n}',
+    detail: "Режим верификатора и делитель вероятности",
+    type: "property",
+  },
+  {
+    label: '"params"',
+    apply: '"params": {}',
+    detail: "Параметры задачи",
+    type: "property",
+  },
+  {
+    label: '"substitutions"',
+    apply: '"substitutions": [[2, 3, 4, 1]]',
+    detail: "Базисные 1-based подстановки для DistinctSet",
     type: "property",
   },
   {
@@ -358,7 +469,7 @@ const FIELD_COMPLETIONS: Completion[] = [
   {
     label: '"target"',
     apply: '"target": { "type": "Var", "name": "item" }',
-    detail: "Целевой массив",
+    detail: "Целевой массив или число",
     type: "property",
   },
   {
@@ -538,7 +649,6 @@ const combEditorTheme = EditorView.theme({
     borderLeftColor: "var(--color-accent)",
     borderLeftWidth: "2px",
   },
-  /* Стилизация тултипов и панели диагностики линтера */
   ".cm-tooltip": {
     border: "1px solid var(--color-border)",
     borderRadius: "var(--radius-md)",

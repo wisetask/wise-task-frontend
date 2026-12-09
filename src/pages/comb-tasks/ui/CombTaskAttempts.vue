@@ -6,7 +6,7 @@ export interface AttemptItem {
   id: number;
   time: string;
   formula: string;
-  computedValue: number;
+  computedValue: number | string;
   isCorrect: boolean;
   totalSpace: number;
   durationMs: number;
@@ -66,7 +66,12 @@ function copyProtocol() {
           {{ attempts[0].isCorrect ? "Верно! Задача решена" : "Неверный ответ" }}
         </strong>
         <span class="protocol-card__banner-sub">
-          Значение: <b>{{ attempts[0].computedValue.toLocaleString("ru-RU") }}</b>
+          Значение:
+          <b>{{
+            typeof attempts[0].computedValue === "number"
+              ? attempts[0].computedValue.toLocaleString("ru-RU")
+              : attempts[0].computedValue
+          }}</b>
           <template v-if="attempts[0].isCorrect">
             · проверено за {{ attempts[0].durationMs }} мс
           </template>
@@ -119,8 +124,13 @@ function copyProtocol() {
             <span class="protocol-term__time">[{{ item.time }}]</span>
             <span class="protocol-term__formula">{{ item.formula }}</span>
             <span class="protocol-term__eq"
-              >= {{ item.computedValue.toLocaleString("ru-RU") }}</span
-            >
+              >=
+              {{
+                typeof item.computedValue === "number"
+                  ? item.computedValue.toLocaleString("ru-RU")
+                  : item.computedValue
+              }}
+            </span>
             <span
               class="protocol-term__status"
               :class="item.isCorrect ? 'protocol-term__status--ok' : 'protocol-term__status--fail'"

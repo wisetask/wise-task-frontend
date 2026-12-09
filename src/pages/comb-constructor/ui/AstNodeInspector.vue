@@ -204,6 +204,53 @@ const pathText = computed({
   },
 });
 
+function addSubstitution() {
+  if (!props.node || props.node.type !== "DistinctSet") return;
+  const len = props.itemLength && props.itemLength > 0 ? props.itemLength : 4;
+  const shifted = Array.from({ length: len }, (_, i) => ((i + 1) % len) + 1);
+  patch({ substitutions: [...(props.node.substitutions ?? []), shifted] });
+}
+
+function updateSubstitution(idx: number, raw: string) {
+  if (!props.node || props.node.type !== "DistinctSet") return;
+  const parsed = raw
+    .split(",")
+    .map((s) => Number(s.trim()))
+    .filter((n) => Number.isInteger(n) && n >= 1);
+  const next = [...(props.node.substitutions ?? [])];
+  next[idx] = parsed;
+  patch({ substitutions: next });
+}
+
+function removeSubstitution(idx: number) {
+  if (!props.node || props.node.type !== "DistinctSet") return;
+  const next = (props.node.substitutions ?? []).filter((_, i) => i !== idx);
+  if (next.length === 0) {
+    const copy = { ...props.node };
+    delete copy.substitutions;
+    emit("update", copy);
+  } else {
+    patch({ substitutions: next });
+  }
+}
+
+function toggleParityTarget() {
+  if (!props.node || (props.node.type !== "Even" && props.node.type !== "Odd")) return;
+  if (props.node.target === undefined) {
+    patch({
+      target: {
+        type: "GetItem",
+        target: { type: "Var", name: "item" },
+        index: { type: "Const", value: 0 },
+      },
+    });
+  } else {
+    const next = { ...props.node };
+    delete next.target;
+    emit("update", next);
+  }
+}
+
 function addBranch() {
   if (!props.node) return;
   if (props.node.type === "DecartSet") {
@@ -378,6 +425,44 @@ function removeBranch(idx: number) {
         />
       </label>
 
+      <div v-else-if="node.type === 'DistinctSet'" class="inspector__branches">
+        <div class="inspector__branches-head">
+          <span>Базисные 1-based подстановки ({{ node.substitutions?.length ?? 0 }})</span>
+          <UiButton size="sm" @click="addSubstitution">+ Подстановка</UiButton>
+        </div>
+
+        <p
+          v-if="!node.substitutions || node.substitutions.length === 0"
+          class="inspector__index-tip"
+        >
+          Без подстановок <code>DistinctSet</code> оставляет уникальные кортежи (тривиальная
+          группа).
+        </p>
+
+        <div
+          v-for="(perm, idx) in node.substitutions ?? []"
+          :key="idx"
+          class="inspector__branch-item"
+        >
+          <input
+            type="text"
+            class="inspector__input inspector__input--mono"
+            style="flex: 1"
+            placeholder="2, 3, 4, 1"
+            :value="perm.join(', ')"
+            @change="updateSubstitution(idx, ($event.target as HTMLInputElement).value)"
+          />
+          <button
+            type="button"
+            class="inspector__branch-del"
+            title="Удалить подстановку"
+            @click="removeSubstitution(idx)"
+          >
+            <UiIcon name="close" :size="13" />
+          </button>
+        </div>
+      </div>
+
       <div v-else-if="node.type === 'SubSet'" class="inspector__row">
         <label class="inspector__field">
           <span>Мин. длина (min_length)</span>
@@ -472,6 +557,18 @@ function removeBranch(idx: number) {
         />
       </label>
 
+      <div v-else-if="node.type === 'Even' || node.type === 'Odd'" class="inspector__branches">
+        <div class="inspector__branches-head">
+          <span>Проверяемое значение</span>
+          <UiButton size="sm" @click="toggleParityTarget">
+            {{ node.target === undefined ? "Указать выражение (target)" : "Проверять item" }}
+          </UiButton>
+        </div>
+        <p v-if="node.target === undefined" class="inspector__index-tip">
+          Сейчас проверяется непосредственно переменная <code>item</code>.
+        </p>
+      </div>
+
       <template v-else-if="node.type === 'GetPath'">
         <label class="inspector__field">
           <span>Переменная</span>
@@ -506,15 +603,35 @@ function removeBranch(idx: number) {
       <template
         v-else-if="node.type === 'Every' || node.type === 'Exists' || node.type === 'Count'"
       >
-        <label class="inspector__field">
-          <span>Переменная цикла (var)</span>
-          <input
-            type="text"
-            class="inspector__input inspector__input--mono"
-            :value="node.var"
-            @input="patch({ var: ($event.target as HTMLInputElement).value || 'i' })"
-          />
-        </label>
+        <div class="inspector__row">
+          <label class="inspector__field">
+            <span>Переменная (var)</span>
+            <input
+              type="text"
+              class="inspector__input inspector__input--mono"
+              :value="node.var"
+              @input="patch({ var: ($event.target as HTMLInputElement).value || 'i' })"
+            />
+          </label>
+          <label class="inspector__field">
+            <span>Шаг (step)</span>
+            <input
+              type="number"
+              class="inspector__input"
+              placeholder="1"
+              :value="typeof node.range.step === 'number' ? node.range.step : ''"
+              @input="
+                const r = ($event.target as HTMLInputElement).value;
+                patch({
+                  range: {
+                    ...node.range,
+                    step: r === '' ? undefined : Number(r) || 1,
+                  },
+                });
+              "
+            />
+          </label>
+        </div>
         <div class="inspector__row">
           <label class="inspector__field">
             <span>От (start)</span>

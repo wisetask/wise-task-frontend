@@ -27,10 +27,14 @@ const snippetItems = [
   { key: "count", label: "Count (подсчёт элементов)" },
   { key: "card2d", label: "Карты 2D (номинал / масть)" },
   { key: "freq", label: "ValueFrequencies (частоты)" },
+  { key: "like", label: "Like (сравнение мультимножеств)" },
+  { key: "todigit", label: "ToDigit (склейка цифр в число)" },
   { key: "every", label: "Every (квантор ∀)" },
   { key: "and", label: "And (логическое И)" },
   { key: "unique", label: "AllUnique (все различны)" },
   { key: "combSet", label: "CombinationSet C(n, k)" },
+  { key: "permRep", label: "PermutationWithRepetitionSet" },
+  { key: "distinct", label: "DistinctSet (подстановки)" },
   { key: "decartSet", label: "DecartSet (произведение)" },
 ];
 

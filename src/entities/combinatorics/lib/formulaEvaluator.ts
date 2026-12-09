@@ -1,41 +1,52 @@
-function factorial(n: number): number {
-  if (!Number.isInteger(n) || n < 0) {
+import { Rational } from "../model/evaluator";
+
+function factorialBig(n: bigint): bigint {
+  if (n < 0n) {
     throw new Error(`Факториал определён только для целых n ≥ 0 (получено ${n})`);
   }
-  if (n > 170) {
+  if (n > 170n) {
     throw new Error(`Слишком большой факториал: ${n}!`);
   }
-  let res = 1;
-  for (let i = 2; i <= n; i++) res *= i;
+  let res = 1n;
+  for (let i = 2n; i <= n; i++) res *= i;
   return res;
 }
 
-function arrangements(n: number, k: number): number {
-  if (!Number.isInteger(n) || !Number.isInteger(k) || n < 0 || k < 0) {
+function arrangementsBig(n: bigint, k: bigint): bigint {
+  if (n < 0n || k < 0n) {
     throw new Error(`Некорректные аргументы A(${n}, ${k})`);
   }
-  if (k > n) return 0;
-  let res = 1;
-  for (let i = 0; i < k; i++) res *= n - i;
+  if (k > n) return 0n;
+  let res = 1n;
+  for (let i = 0n; i < k; i++) res *= n - i;
   return res;
 }
 
-function combinations(n: number, k: number): number {
-  if (!Number.isInteger(n) || !Number.isInteger(k) || n < 0 || k < 0) {
+function combinationsBig(n: bigint, k: bigint): bigint {
+  if (n < 0n || k < 0n) {
     throw new Error(`Некорректные аргументы C(${n}, ${k})`);
   }
-  if (k > n) return 0;
-  const m = Math.min(k, n - k);
-  let res = 1;
-  for (let i = 1; i <= m; i++) {
-    res = (res * (n - i + 1)) / i;
+  if (k > n) return 0n;
+  const m = k < n - k ? k : n - k;
+  let res = 1n;
+  for (let i = 1n; i <= m; i++) {
+    res = (res * (n - i + 1n)) / i;
   }
-  return Math.round(res);
+  return res;
 }
 
-export function evaluateCombFormula(raw: string): number {
+function toExactInt(r: Rational, context: string): bigint {
+  if (r.denominator !== 1n) {
+    throw new Error(
+      `В ${context} ожидалось целое число, получена дробь ${r.toFraction().formatted}`,
+    );
+  }
+  return r.numerator;
+}
+
+export function evaluateCombRational(raw: string): Rational {
   const tokens: string[] = [];
-  const regex = /\d+(?:\.\d+)?|[CAca]|[+\-*/^!(),;]/g;
+  const regex = /\d+|[CAca]|[+\-*/^!(),]/g;
   let match: RegExpExecArray | null;
   let matchedLength = 0;
 
@@ -57,45 +68,60 @@ export function evaluateCombFormula(raw: string): number {
   const peek = () => tokens[pos];
   const consume = () => tokens[pos++];
 
-  function parseExpr(): number {
+  function parseExpr(): Rational {
     let val = parseTerm();
     while (peek() === "+" || peek() === "-") {
       const op = consume();
       const right = parseTerm();
-      val = op === "+" ? val + right : val - right;
+      val =
+        op === "+"
+          ? new Rational(
+              val.numerator * right.denominator + right.numerator * val.denominator,
+              val.denominator * right.denominator,
+            )
+          : new Rational(
+              val.numerator * right.denominator - right.numerator * val.denominator,
+              val.denominator * right.denominator,
+            );
     }
     return val;
   }
 
-  function parseTerm(): number {
+  function parseTerm(): Rational {
     let val = parsePower();
     while (peek() === "*" || peek() === "/") {
       const op = consume();
       const right = parsePower();
       if (op === "/") {
-        if (right === 0) throw new Error("Деление на ноль");
-        val = val / right;
+        if (right.numerator === 0n) throw new Error("Деление на ноль");
+        val = val.divide(right);
       } else {
-        val = val * right;
+        val = new Rational(val.numerator * right.numerator, val.denominator * right.denominator);
       }
     }
     return val;
   }
 
-  function parsePower(): number {
+  function parsePower(): Rational {
     const base = parseUnary();
     if (peek() === "^") {
       consume();
-      const exp = parsePower();
-      return Math.pow(base, exp);
+      const exp = toExactInt(parsePower(), "показателе степени");
+      if (exp < 0n) {
+        const absExp = Number(-exp);
+        return new Rational(base.denominator ** BigInt(absExp), base.numerator ** BigInt(absExp));
+      }
+      const p = BigInt(Number(exp));
+      return new Rational(base.numerator ** p, base.denominator ** p);
     }
     return base;
   }
 
-  function parseUnary(): number {
+  function parseUnary(): Rational {
     if (peek() === "-") {
       consume();
-      return -parseUnary();
+      const u = parseUnary();
+      return new Rational(-u.numerator, u.denominator);
     }
     if (peek() === "+") {
       consume();
@@ -104,16 +130,17 @@ export function evaluateCombFormula(raw: string): number {
     return parsePostfix();
   }
 
-  function parsePostfix(): number {
+  function parsePostfix(): Rational {
     let val = parsePrimary();
     while (peek() === "!") {
       consume();
-      val = factorial(val);
+      const n = toExactInt(val, "факториале");
+      val = new Rational(factorialBig(n));
     }
     return val;
   }
 
-  function parsePrimary(): number {
+  function parsePrimary(): Rational {
     const tok = peek();
     if (!tok) {
       throw new Error("Неожиданный конец выражения");
@@ -133,21 +160,22 @@ export function evaluateCombFormula(raw: string): number {
       if (consume() !== "(") {
         throw new Error(`После ${fn} ожидается '('`);
       }
-      const n = parseExpr();
+      const n = toExactInt(parseExpr(), `${fn}(n, k)`);
       const sep = consume();
-      if (sep !== "," && sep !== ";") {
-        throw new Error(`Внутри ${fn}(n, k) ожидается ',' или ';'`);
+      if (sep !== ",") {
+        throw new Error(`Внутри ${fn}(n, k) ожидается ','`);
       }
-      const k = parseExpr();
+      const k = toExactInt(parseExpr(), `${fn}(n, k)`);
       if (consume() !== ")") {
         throw new Error(`Не закрыта скобка у ${fn}(n, k)`);
       }
-      return fn === "C" ? combinations(n, k) : arrangements(n, k);
+      const res = fn === "C" ? combinationsBig(n, k) : arrangementsBig(n, k);
+      return new Rational(res);
     }
 
-    if (/^\d/.test(tok)) {
+    if (/^\d+$/.test(tok)) {
       consume();
-      return Number(tok);
+      return new Rational(BigInt(tok));
     }
 
     throw new Error(`Неожиданный токен: '${tok}'`);
@@ -157,8 +185,25 @@ export function evaluateCombFormula(raw: string): number {
   if (pos < tokens.length) {
     throw new Error(`Лишний символ: '${tokens[pos]}'`);
   }
-  if (!Number.isFinite(result)) {
-    throw new Error("Результат не является конечным числом");
-  }
   return result;
+}
+
+export function evaluateCombFormula(raw: string): number {
+  const rat = evaluateCombRational(raw);
+  return Number(rat.numerator) / Number(rat.denominator);
+}
+
+export function parseCombUserAnswer(raw: string): Rational[] {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    throw new Error("Введите ответ");
+  }
+  if (trimmed.toLowerCase() === "empty") {
+    return [];
+  }
+  const parts = trimmed.split(";").map((p) => p.trim());
+  if (parts.some((p) => p === "")) {
+    throw new Error("Уберите лишнюю точку с запятой ';'");
+  }
+  return parts.map((part) => evaluateCombRational(part));
 }

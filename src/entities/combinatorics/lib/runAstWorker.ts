@@ -1,3 +1,4 @@
+import type { RationalFraction } from "../model/evaluator";
 import type { TaskAst } from "../model/types";
 import EvaluatorWorker from "./evaluator.worker?worker";
 import type { WorkerResponse } from "./evaluator.worker";
@@ -5,6 +6,9 @@ import type { WorkerResponse } from "./evaluator.worker";
 export interface AstSolveResult {
   valid: number;
   total: number;
+  fraction?: RationalFraction;
+  listValues?: number[];
+  foundIndex?: number;
   durationMs: number;
 }
 
@@ -21,9 +25,12 @@ function getWorker(): Worker {
 
 export function solveTaskInWorker(
   task: TaskAst,
-  options: { skipCache?: boolean } = {},
+  options: { skipCache?: boolean; runtimeParams?: Record<string, number | string> } = {},
 ): Promise<AstSolveResult> {
-  const skipCache = options.skipCache || task.id.startsWith("preview-");
+  const skipCache =
+    options.skipCache ||
+    task.id.startsWith("preview-") ||
+    (options.runtimeParams && Object.keys(options.runtimeParams).length > 0);
 
   if (!skipCache) {
     const cached = cache.get(task.id);
@@ -48,6 +55,9 @@ export function solveTaskInWorker(
         const res: AstSolveResult = {
           valid: event.data.valid ?? 0,
           total: event.data.total ?? 0,
+          fraction: event.data.fraction,
+          listValues: event.data.listValues,
+          foundIndex: event.data.foundIndex,
           durationMs: event.data.durationMs ?? 0,
         };
         if (!skipCache) {
@@ -58,7 +68,7 @@ export function solveTaskInWorker(
     };
 
     w.addEventListener("message", onMessage);
-    w.postMessage({ requestId, task: plainTask });
+    w.postMessage({ requestId, task: plainTask, runtimeParams: options.runtimeParams });
   });
 }
 

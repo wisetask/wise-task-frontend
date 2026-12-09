@@ -308,10 +308,26 @@ onBeforeUnmount(() => {
           <span
             v-else-if="runnerStats"
             class="comb-model-tab__run-stat comb-model-tab__run-stat--ok"
-            :title="`Подходящих исходов: ${runnerStats.valid} из ${runnerStats.total}, время: ${runnerStats.durationMs} мс`"
           >
-            Ответ: <b>{{ runnerStats.valid.toLocaleString("ru-RU") }}</b> /
-            {{ runnerStats.total.toLocaleString("ru-RU") }} ({{ runnerStats.durationMs }} мс)
+            <template v-if="task.verifierOptions?.mode === 'list' && runnerStats.listValues">
+              Список ({{ runnerStats.listValues.length }}):
+              <b
+                >{{ runnerStats.listValues.slice(0, 8).join("; ")
+                }}{{ runnerStats.listValues.length > 8 ? "; …" : "" }}</b
+              >
+            </template>
+            <template v-else>
+              Ответ:
+              <b>
+                {{
+                  task.verifierOptions?.normalize !== undefined && runnerStats.fraction
+                    ? runnerStats.fraction.formatted
+                    : runnerStats.valid.toLocaleString("ru-RU")
+                }}
+              </b>
+              / {{ runnerStats.total.toLocaleString("ru-RU") }}
+            </template>
+            ({{ runnerStats.durationMs }} мс)
           </span>
         </div>
 

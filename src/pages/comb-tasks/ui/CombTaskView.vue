@@ -57,6 +57,7 @@ const { isReady, task, sourceSetSummary, answerInput, attempts, isChecking, subm
         <CombTaskAnswerPanel
           v-model="answerInput"
           class="comb-workspace__calc"
+          :mode="task.verifierOptions?.mode"
           :loading="isChecking"
           @submit="submitFormula"
         />

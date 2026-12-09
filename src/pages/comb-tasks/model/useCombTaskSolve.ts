@@ -1,13 +1,52 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import {
-  evaluateCombFormula,
+  parseCombUserAnswer,
   solveTaskInWorker,
   useCombTaskStorage,
+  type AstSolveResult,
+  type Rational,
+  type TaskAst,
 } from "@/entities/combinatorics";
 import type { AttemptItem } from "../ui/CombTaskAttempts.vue";
 import { describeSetNode } from "./combTaskList";
 import { markCombTaskSolved, markCombTaskTried, pushRecentCombTask } from "./useCombTaskCatalog";
+
+export function verifyCombSubmission(
+  task: TaskAst,
+  userItems: Rational[],
+  expected: AstSolveResult,
+): boolean {
+  const mode = task.verifierOptions?.mode ?? "count";
+
+  if (mode === "list") {
+    const expectedList = expected.listValues ?? [];
+    if (userItems.length !== expectedList.length) return false;
+    if (userItems.some((r) => r.denominator !== 1n)) return false;
+
+    const userNums = userItems.map((r) => Number(r.numerator)).sort((a, b) => a - b);
+    const sysNums = [...expectedList].sort((a, b) => a - b);
+    return userNums.every((val, idx) => val === sysNums[idx]);
+  }
+
+  if (userItems.length !== 1) return false;
+  const userVal = userItems[0];
+
+  if (mode === "index") {
+    if (expected.foundIndex === undefined) return false;
+    return userVal.denominator === 1n && Number(userVal.numerator) === expected.foundIndex;
+  }
+
+  // mode === "count" или "answer" (учитывает точную дробь fraction при normalize)
+  if (expected.fraction) {
+    return (
+      userVal.numerator.toString() === expected.fraction.numerator &&
+      userVal.denominator.toString() === expected.fraction.denominator
+    );
+  }
+
+  return userVal.denominator === 1n && Number(userVal.numerator) === expected.valid;
+}
 
 export function useCombTaskSolve() {
   const route = useRoute();
@@ -46,10 +85,10 @@ export function useCombTaskSolve() {
     if (!currentTask || isChecking.value) return;
 
     const targetId = currentTask.id;
-    let userValue: number;
+    let userItems: Rational[];
 
     try {
-      userValue = evaluateCombFormula(rawFormula);
+      userItems = parseCombUserAnswer(rawFormula);
     } catch {
       return;
     }
@@ -59,7 +98,10 @@ export function useCombTaskSolve() {
       const expected = await solveTaskInWorker(currentTask);
       if (task.value?.id !== targetId) return;
 
-      const isCorrect = userValue === expected.valid;
+      const isCorrect = verifyCombSubmission(currentTask, userItems, expected);
+      const formattedVal =
+        userItems.length === 0 ? "∅" : userItems.map((r) => r.toFraction().formatted).join("; ");
+
       const time = new Date().toLocaleTimeString("ru-RU", {
         hour: "2-digit",
         minute: "2-digit",
@@ -70,7 +112,7 @@ export function useCombTaskSolve() {
           id: ++attemptSeq,
           time,
           formula: rawFormula,
-          computedValue: userValue,
+          computedValue: formattedVal,
           isCorrect,
           totalSpace: expected.total,
           durationMs: expected.durationMs,

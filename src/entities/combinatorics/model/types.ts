@@ -8,13 +8,17 @@ export type AstNode =
   | GetItemNode
   | GetPathNode
   | MathNode
+  | NegateNode
   | AbsNode
+  | ParityNode
   | CompareNode
   | LogicNode
   | NotNode
   | QuantifierNode
   | AggregateNode
-  | ValueFrequenciesNode;
+  | ValueFrequenciesNode
+  | LikeNode
+  | ToDigitNode;
 
 export interface ConstNode extends BaseAstNode {
   type: "Const";
@@ -51,9 +55,19 @@ export interface MathNode extends BaseAstNode {
   args?: AstNode[];
 }
 
+export interface NegateNode extends BaseAstNode {
+  type: "Negate";
+  value: AstNode;
+}
+
 export interface AbsNode extends BaseAstNode {
   type: "Abs";
   value: AstNode;
+}
+
+export interface ParityNode extends BaseAstNode {
+  type: "Even" | "Odd";
+  target?: AstNode | string;
 }
 
 export interface CompareNode extends BaseAstNode {
@@ -77,12 +91,23 @@ export interface NotNode extends BaseAstNode {
 export interface QuantifierNode extends BaseAstNode {
   type: "Every" | "Exists" | "Count";
   var: string;
-  range: { start: AstNode | number; end: AstNode | number };
+  range: { start: AstNode | number; end: AstNode | number; step?: AstNode | number };
   body: AstNode;
 }
 
 export interface AggregateNode extends BaseAstNode {
   type: "Sum" | "Min" | "Max" | "AllUnique";
+  target: AstNode | string;
+}
+
+export interface LikeNode extends BaseAstNode {
+  type: "Like";
+  left: AstNode;
+  right: AstNode;
+}
+
+export interface ToDigitNode extends BaseAstNode {
+  type: "ToDigit";
   target: AstNode | string;
 }
 
@@ -111,6 +136,17 @@ export type SetNode =
       comment?: string;
     }
   | {
+      type: "PermutationWithRepetitionSet";
+      element: SetNode;
+      comment?: string;
+    }
+  | {
+      type: "DistinctSet";
+      element: SetNode;
+      substitutions?: number[][];
+      comment?: string;
+    }
+  | {
       type: "UnionSet";
       sets: SetNode[];
       comment?: string;
@@ -128,6 +164,14 @@ export type SetNode =
       comment?: string;
     };
 
+export type VerifierMode = "count" | "list" | "index" | "answer";
+
+export interface TaskVerifierOptions {
+  mode?: VerifierMode;
+  normalize?: number | string;
+  indexingElement?: unknown;
+}
+
 export interface TaskAst {
   id: string;
   metadata: {
@@ -143,6 +187,8 @@ export interface TaskAst {
     sourceFormat?: "legacy-xml" | "native-json";
     isBuiltIn?: boolean;
   };
+  params?: Record<string, number | string>;
+  verifierOptions?: TaskVerifierOptions;
   sourceSet: SetNode;
   verifier: AstNode;
 }

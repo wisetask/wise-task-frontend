@@ -176,6 +176,10 @@ export function describeSetNode(node: SetNode): string {
       return `сочетания по ${node.length} из множества: ${describeSetNode(node.element)}`;
     case "PermutationSet":
       return `перестановки${node.length ? ` по ${node.length}` : ""} из множества: ${describeSetNode(node.element)}`;
+    case "PermutationWithRepetitionSet":
+      return `перестановки с повторениями из: ${describeSetNode(node.element)}`;
+    case "DistinctSet":
+      return `уникальные классы эквивалентности из: ${describeSetNode(node.element)}`;
     case "SubSet":
       return `подмножества из множества: ${describeSetNode(node.element)}`;
     case "UnionSet":
@@ -191,6 +195,10 @@ export function shortSetBadge(node: SetNode): string {
       return `C(n, ${node.length})`;
     case "PermutationSet":
       return node.length ? `A(n, ${node.length})` : "P(n)";
+    case "PermutationWithRepetitionSet":
+      return "P̃(n)";
+    case "DistinctSet":
+      return "Фактор-множ.";
     case "DecartSet":
       return `Декарт ×${node.dimensions.length}`;
     case "NumericSet":

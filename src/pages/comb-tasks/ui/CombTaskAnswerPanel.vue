@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
-import { evaluateCombFormula } from "@/entities/combinatorics";
+import { parseCombUserAnswer, type VerifierMode } from "@/entities/combinatorics";
 import { UiButton, UiIcon } from "@/shared/ui";
 import type { IconName } from "@/shared/ui/icons";
 
@@ -18,15 +18,36 @@ interface KeypadKeyConfig {
   cursorOffset?: number;
 }
 
-const props = withDefaults(defineProps<{ loading?: boolean }>(), { loading: false });
+const props = withDefaults(
+  defineProps<{
+    loading?: boolean;
+    mode?: VerifierMode;
+  }>(),
+  {
+    loading: false,
+    mode: "count",
+  },
+);
+
 const model = defineModel<string>({ default: "" });
 const emit = defineEmits<{ submit: [value: string] }>();
 
 const inputRef = ref<HTMLInputElement | null>(null);
 
+const inputPlaceholder = computed(() => {
+  switch (props.mode) {
+    case "list":
+      return "Элементы через ; (например: 13; 14; 23 или empty)";
+    case "index":
+      return "Порядковый номер (например: 2)";
+    default:
+      return "Формула или дробь: C(9, 1) * 32 или 1/72";
+  }
+});
+
 const previewState = computed<{
   ok: boolean;
-  value?: number;
+  formatted?: string;
   error?: string;
 }>(() => {
   const raw = model.value.trim();
@@ -37,8 +58,15 @@ const previewState = computed<{
   }
 
   try {
-    const val = evaluateCombFormula(raw);
-    return { ok: true, value: val };
+    const items = parseCombUserAnswer(raw);
+    if (props.mode !== "list" && items.length > 1) {
+      return { ok: false, error: "Для этой задачи ожидается одно значение, а не список через ';'" };
+    }
+    if (items.length === 0) {
+      return { ok: true, formatted: "∅ (пустое множество)" };
+    }
+    const formatted = items.map((r) => r.toFraction().formatted).join("; ");
+    return { ok: true, formatted };
   } catch (err) {
     return {
       ok: false,
@@ -98,7 +126,14 @@ const keypadGrid: KeypadKeyConfig[] = [
 
   { id: "0", label: "0", value: "0", type: "insert" },
   { id: "comma", label: ",", value: ",", type: "insert" },
-  { id: "semicolon", label: ";", value: ";", type: "insert" },
+  {
+    id: "semicolon",
+    label: ";",
+    value: "; ",
+    type: "insert",
+    style: props.mode === "list" ? "accent" : undefined,
+    title: "Разделитель вариантов (для задач на перечисление)",
+  },
   { id: "add", label: "+", value: "+", type: "insert", style: "op" },
   { id: "arrows", type: "arrows" },
 ];
@@ -178,7 +213,7 @@ function onSubmit() {
     <div class="answer-panel__head">
       <h2 class="answer-panel__title">Решение</h2>
       <span v-if="previewState.ok" class="answer-panel__preview">
-        = {{ previewState.value?.toLocaleString("ru-RU") }}
+        = {{ previewState.formatted }}
       </span>
     </div>
 
@@ -189,7 +224,7 @@ function onSubmit() {
         type="text"
         class="answer-panel__input"
         :class="{ 'answer-panel__input--invalid': model.trim() !== '' && !previewState.ok }"
-        placeholder="Формула: C(9, 1) * 32"
+        :placeholder="inputPlaceholder"
         :disabled="loading"
         autocomplete="off"
         spellcheck="false"
