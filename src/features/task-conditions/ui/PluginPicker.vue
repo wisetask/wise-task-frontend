@@ -105,9 +105,7 @@ const PLUGIN_DRAG_TYPE = "application/x-wise-task-plugin";
 function startPluginDrag(event: DragEvent, plugin: Plugin) {
   const dt = event.dataTransfer;
   if (!dt) return;
-
   dt.effectAllowed = "copy";
-  dt.setData("text/plain", plugin.id);
   dt.setData(PLUGIN_DRAG_TYPE, plugin.id);
 }
 

@@ -15,8 +15,11 @@ import { pluginTypeTitle } from "../model/pluginType";
 import PluginTypeIcon from "./PluginTypeIcon.vue";
 
 const conditions = defineModel<TaskCondition[]>({ required: true });
+const props = defineProps<{ externalDropIndex?: number | null }>();
 const draggedIndex = ref<number | null>(null);
 const dropIndex = ref<number | null>(null);
+const isDragOver = ref(false);
+const CONDITION_DRAG_TYPE = "application/x-wise-task-condition";
 
 function typeClass(type: PluginType): string {
   if (type === "GRAPH_CHARACTERISTIC") {
@@ -27,28 +30,77 @@ function typeClass(type: PluginType): string {
   }
   return "condition--property";
 }
-const CONDITION_DRAG_TYPE = "application/x-wise-task-condition";
+
+const PLUGIN_DRAG_TYPE = "application/x-wise-task-plugin";
+function isPluginDrag(event: DragEvent): boolean {
+  return Array.from(event.dataTransfer?.types ?? []).includes(PLUGIN_DRAG_TYPE);
+}
+
+function handleConditionsDragOver(event: DragEvent) {
+  if (isPluginDrag(event)) {
+    event.preventDefault();
+    event.dataTransfer!.dropEffect = "copy";
+    isDragOver.value = true;
+    return;
+  }
+  if (draggedIndex.value !== null) {
+    setDropPosition(event);
+    isDragOver.value = true;
+  }
+}
+
+function handleConditionsDragLeave(event: DragEvent) {
+  const wrapper = event.currentTarget as HTMLElement;
+  const nextTarget = event.relatedTarget as Node | null;
+  if (nextTarget && wrapper.contains(nextTarget)) {
+    return;
+  }
+  isDragOver.value = false;
+}
+
+function handleConditionsDrop(event: DragEvent) {
+  isDragOver.value = false;
+  if (isPluginDrag(event)) {
+    return;
+  }
+  dropCondition(event);
+}
 
 function startConditionDrag(event: DragEvent, index: number) {
   draggedIndex.value = index;
   const dt = event.dataTransfer;
   if (!dt) return;
   dt.effectAllowed = "move";
-  dt.setData("text/plain", String(index));
   dt.setData(CONDITION_DRAG_TYPE, String(index));
 }
 
-function getDropPosition(event: DragEvent, index: number): number {
-  const element = event.currentTarget as HTMLElement;
-  const rect = element.getBoundingClientRect();
-  const isAfter = event.clientY >= rect.top + rect.height / 2;
-  return index + (isAfter ? 1 : 0);
+function getDropPosition(event: DragEvent): number {
+  const container = document.querySelector<HTMLElement>(".constructor__checklist");
+  if (!container) {
+    return conditions.value.length;
+  }
+  const cards = container.querySelectorAll<HTMLElement>(".condition");
+  if (cards.length === 0) {
+    return 0;
+  }
+  const firstRect = cards[0].getBoundingClientRect();
+  if (event.clientY < firstRect.top) {
+    return 0;
+  }
+  for (let index = 0; index < cards.length; index += 1) {
+    const rect = cards[index].getBoundingClientRect();
+    const center = rect.top + rect.height / 2;
+    if (event.clientY < center) {
+      return index;
+    }
+  }
+  return cards.length;
 }
 
 function autoScrollConditions(event: DragEvent) {
   const element = event.currentTarget as HTMLElement;
-  const scrollContainer = element.closest(".constructor__panel--form");
-  if (!(scrollContainer instanceof HTMLElement)) {
+  const scrollContainer = findScrollableParent(element);
+  if (!scrollContainer) {
     return;
   }
   const rect = scrollContainer.getBoundingClientRect();
@@ -61,8 +113,24 @@ function autoScrollConditions(event: DragEvent) {
   }
 }
 
-function setDropPosition(event: DragEvent, index: number) {
+function findScrollableParent(element: HTMLElement): HTMLElement | null {
+  let parent = element.parentElement;
+  while (parent) {
+    const { overflowY } = window.getComputedStyle(parent);
+    const isScrollable = ["auto", "scroll", "overlay"].includes(overflowY);
+    if (isScrollable && parent.scrollHeight > parent.clientHeight) {
+      return parent;
+    }
+    parent = parent.parentElement;
+  }
+  return null;
+}
+
+function setDropPosition(event: DragEvent) {
   if (draggedIndex.value === null) {
+    return;
+  }
+  if (isPluginDrag(event)) {
     return;
   }
   event.preventDefault();
@@ -71,18 +139,20 @@ function setDropPosition(event: DragEvent, index: number) {
     event.dataTransfer.dropEffect = "move";
   }
   autoScrollConditions(event);
-  dropIndex.value = getDropPosition(event, index);
+  dropIndex.value = getDropPosition(event);
 }
 
-function dropCondition(event: DragEvent, index: number) {
-  // не наш drag (плагин из каталога) — пусть обработает checklist
+function dropCondition(event: DragEvent) {
   if (draggedIndex.value === null) {
+    return;
+  }
+  if (isPluginDrag(event)) {
     return;
   }
   event.preventDefault();
   event.stopPropagation();
   const from = draggedIndex.value;
-  const insertionIndex = getDropPosition(event, index);
+  const insertionIndex = getDropPosition(event);
   const to = from < insertionIndex ? insertionIndex - 1 : insertionIndex;
   if (from !== to) {
     conditions.value = moveCondition(conditions.value, from, to);
@@ -93,6 +163,7 @@ function dropCondition(event: DragEvent, index: number) {
 function resetDrag() {
   draggedIndex.value = null;
   dropIndex.value = null;
+  isDragOver.value = false;
 }
 </script>
 
@@ -106,125 +177,133 @@ function resetDrag() {
     </svg>
     <p class="empty__text">Условий пока нет. Добавьте проверку из списка плагинов</p>
   </div>
-  <TransitionGroup v-else tag="div" name="condition" class="conditions">
-    <fieldset
-      v-for="(condition, index) in conditions"
-      :key="condition.id"
-      class="condition"
-      :class="[
-        typeClass(condition.pluginType),
-        {
-          'condition--dragging': draggedIndex === index,
-          'condition--drop-before': dropIndex === index,
-          'condition--drop-after': dropIndex === index + 1,
-        },
-      ]"
-      @dragover="setDropPosition($event, index)"
-      @drop="dropCondition($event, index)"
-    >
-      <legend class="condition__legend">
-        <span
-          class="condition__drag-handle"
-          role="button"
-          tabindex="0"
-          draggable="true"
-          aria-label="Переместить условие"
-          title="Перетащить условие"
-          @dragstart="startConditionDrag($event, index)"
-          @dragend="resetDrag"
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <circle cx="5" cy="4" r="1" />
-            <circle cx="11" cy="4" r="1" />
-            <circle cx="5" cy="8" r="1" />
-            <circle cx="11" cy="8" r="1" />
-            <circle cx="5" cy="12" r="1" />
-            <circle cx="11" cy="12" r="1" />
-          </svg>
-        </span>
-        <PluginTypeIcon :type="condition.pluginType" />
-        <span class="condition__number">{{ index + 1 }}.</span>
-        {{ condition.pluginName }}
-      </legend>
-      <span class="condition__type">{{ pluginTypeTitle(condition.pluginType) }}</span>
-      <div v-if="condition.pluginType === 'GRAPH_CHARACTERISTIC'" class="comparison">
-        <label>
-          Знак
+  <div
+    v-else
+    class="conditions-wrapper"
+    :class="{ 'conditions-wrapper--drag-over': isDragOver }"
+    @dragover="handleConditionsDragOver"
+    @dragleave="handleConditionsDragLeave"
+    @drop="handleConditionsDrop"
+  >
+    <TransitionGroup tag="div" name="condition" class="conditions">
+      <fieldset
+        v-for="(condition, index) in conditions"
+        :key="condition.id"
+        class="condition"
+        :class="[
+          typeClass(condition.pluginType),
+          {
+            'condition--dragging': draggedIndex === index,
+            'condition--drop-before': dropIndex === index,
+            'condition--drop-after': dropIndex === index + 1,
+            'condition--external-drop-before': props.externalDropIndex === index,
+            'condition--external-drop-after':
+              props.externalDropIndex === conditions.length && index === conditions.length - 1,
+          },
+        ]"
+      >
+        <legend class="condition__legend">
+          <span
+            class="condition__drag-handle"
+            draggable="true"
+            aria-label="Переместить условие"
+            title="Перетащить условие"
+            @dragstart="startConditionDrag($event, index)"
+            @dragend="resetDrag"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="5" cy="4" r="1" />
+              <circle cx="11" cy="4" r="1" />
+              <circle cx="5" cy="8" r="1" />
+              <circle cx="11" cy="8" r="1" />
+              <circle cx="5" cy="12" r="1" />
+              <circle cx="11" cy="12" r="1" />
+            </svg>
+          </span>
+          <PluginTypeIcon :type="condition.pluginType" />
+          <span class="condition__number">{{ index + 1 }}.</span>
+          {{ condition.pluginName }}
+        </legend>
+        <span class="condition__type">{{ pluginTypeTitle(condition.pluginType) }}</span>
+        <div v-if="condition.pluginType === 'GRAPH_CHARACTERISTIC'" class="comparison">
+          <label>
+            Знак
+            <select
+              :value="condition.sign"
+              @change="
+                conditions = changeCondition(conditions, index, {
+                  sign: ($event.target as HTMLSelectElement).value,
+                })
+              "
+            >
+              <option v-for="sign in comparisonSigns" :key="sign">{{ sign }}</option>
+            </select>
+          </label>
+          <UiTextField
+            label="Значение"
+            :model-value="condition.value"
+            :error="conditionError(condition, 'value')"
+            @update:model-value="conditions = changeCondition(conditions, index, { value: $event })"
+          />
+        </div>
+        <label v-else>
+          Результат проверки
           <select
-            :value="condition.sign"
+            :value="condition.value"
             @change="
               conditions = changeCondition(conditions, index, {
-                sign: ($event.target as HTMLSelectElement).value,
+                value: ($event.target as HTMLSelectElement).value,
               })
             "
           >
-            <option v-for="sign in comparisonSigns" :key="sign">{{ sign }}</option>
+            <option v-for="value in propertyValues" :key="value">{{ value }}</option>
           </select>
         </label>
         <UiTextField
-          label="Значение"
-          :model-value="condition.value"
-          :error="conditionError(condition, 'value')"
-          @update:model-value="conditions = changeCondition(conditions, index, { value: $event })"
-        />
-      </div>
-      <label v-else>
-        Результат проверки
-        <select
-          :value="condition.value"
-          @change="
-            conditions = changeCondition(conditions, index, {
-              value: ($event.target as HTMLSelectElement).value,
-            })
+          label="Текст ошибки"
+          hint="Студент увидит его, если проверка не пройдёт"
+          :model-value="condition.mistakeText"
+          :error="conditionError(condition, 'mistakeText')"
+          @update:model-value="
+            conditions = changeCondition(conditions, index, { mistakeText: $event })
           "
-        >
-          <option v-for="value in propertyValues" :key="value">{{ value }}</option>
-        </select>
-      </label>
-      <UiTextField
-        label="Текст ошибки"
-        hint="Студент увидит его, если проверка не пройдёт"
-        :model-value="condition.mistakeText"
-        :error="conditionError(condition, 'mistakeText')"
-        @update:model-value="
-          conditions = changeCondition(conditions, index, { mistakeText: $event })
-        "
-      />
-      <div class="actions">
-        <UiButton
-          size="sm"
-          :disabled="index === 0"
-          @click="conditions = moveCondition(conditions, index, index - 1)"
-        >
-          <svg class="actions__icon" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M8 13 V3 M4 7 L8 3 L12 7" />
-          </svg>
-          Выше
-        </UiButton>
-        <UiButton
-          size="sm"
-          :disabled="index === conditions.length - 1"
-          @click="conditions = moveCondition(conditions, index, index + 1)"
-        >
-          <svg class="actions__icon" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M8 3 V13 M4 9 L8 13 L12 9" />
-          </svg>
-          Ниже
-        </UiButton>
-        <UiButton
-          size="sm"
-          variant="danger"
-          class="actions__remove"
-          @click="conditions = removeCondition(conditions, index)"
-        >
-          <svg class="actions__icon" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M3 4.5 H13 M6.5 4.5 V3 H9.5 V4.5 M4.5 4.5 L5.2 13 H10.8 L11.5 4.5" />
-          </svg>
-          Удалить
-        </UiButton>
-      </div>
-    </fieldset>
-  </TransitionGroup>
+        />
+        <div class="actions">
+          <UiButton
+            size="sm"
+            :disabled="index === 0"
+            @click="conditions = moveCondition(conditions, index, index - 1)"
+          >
+            <svg class="actions__icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 13 V3 M4 7 L8 3 L12 7" />
+            </svg>
+            Выше
+          </UiButton>
+          <UiButton
+            size="sm"
+            :disabled="index === conditions.length - 1"
+            @click="conditions = moveCondition(conditions, index, index + 1)"
+          >
+            <svg class="actions__icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 3 V13 M4 9 L8 13 L12 9" />
+            </svg>
+            Ниже
+          </UiButton>
+          <UiButton
+            size="sm"
+            variant="danger"
+            class="actions__remove"
+            @click="conditions = removeCondition(conditions, index)"
+          >
+            <svg class="actions__icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3 4.5 H13 M6.5 4.5 V3 H9.5 V4.5 M4.5 4.5 L5.2 13 H10.8 L11.5 4.5" />
+            </svg>
+            Удалить
+          </UiButton>
+        </div>
+      </fieldset>
+    </TransitionGroup>
+  </div>
 </template>
 
 <style scoped>
@@ -328,11 +407,6 @@ function resetDrag() {
 
 .condition__drag-handle:active {
   cursor: grabbing;
-}
-
-.condition__drag-handle:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
 }
 
 .condition__drag-handle svg {
@@ -470,6 +544,49 @@ select:focus-visible {
 
 .condition-move {
   transition: transform 360ms var(--ease-out);
+}
+
+.conditions-wrapper {
+  position: relative;
+  min-height: 100%;
+  margin-top: -60px;
+  padding: calc(60px + var(--space-2)) var(--space-2) var(--space-2);
+  border: 2px dashed transparent;
+  border-radius: var(--radius-lg);
+  transition:
+    background var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.conditions-wrapper--drag-over {
+  border-color: var(--color-focus);
+  background: var(--color-accent-muted);
+}
+
+.condition--external-drop-before,
+.condition--external-drop-after {
+  position: relative;
+}
+
+.condition--external-drop-before::before,
+.condition--external-drop-after::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--color-focus);
+  content: "";
+  pointer-events: none;
+  z-index: 2;
+}
+
+.condition--external-drop-before::before {
+  top: -7px;
+}
+
+.condition--external-drop-after::after {
+  bottom: -7px;
 }
 
 @keyframes condition-in {

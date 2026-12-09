@@ -534,21 +534,38 @@ describe("task constructor page", () => {
     expect(wrapper.get(".constructor__toast").text()).toContain("сохраняется сам");
   });
 
-  it("adds a plugin by dragging it from the catalog to the checklist", async () => {
+  it("inserts a plugin from the catalog at the drop position", async () => {
     const client = pluginCatalogClient();
     const wrapper = mountPage(client);
     try {
       await wrapper.get("#constructor-tab-conditions").trigger("click");
       await flushPromises();
+      await wrapper.get('button[aria-label="Добавить: Граф полный"]').trigger("click");
       const plugin = wrapper.get(".picker__plugin");
       const dataTransfer = createDataTransfer();
-      dispatchDragEvent(plugin.element, "dragstart", dataTransfer);
       const checklist = wrapper.get(".constructor__checklist");
-      dispatchDragEvent(checklist.element, "dragover", dataTransfer);
-      dispatchDragEvent(checklist.element, "drop", dataTransfer);
+      const firstCondition = wrapper.get(".condition");
+      vi.spyOn(firstCondition.element, "getBoundingClientRect").mockReturnValue({
+        top: 0,
+        bottom: 100,
+        left: 0,
+        right: 200,
+        width: 200,
+        height: 100,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      } as DOMRect);
+      dispatchDragEvent(plugin.element, "dragstart", dataTransfer);
+      dispatchDragEvent(checklist.element, "dragover", dataTransfer, 25);
       await flushPromises();
-      expect(wrapper.findAll(".condition")).toHaveLength(1);
-      expect(wrapper.get("legend").text()).toBe("1. Граф связный");
+      expect(checklist.classes()).toContain("constructor__checklist--drag-over");
+      dispatchDragEvent(checklist.element, "drop", dataTransfer, 25);
+      await flushPromises();
+      const conditions = wrapper.findAll(".condition");
+      expect(conditions).toHaveLength(2);
+      expect(conditions[1].get("legend").text()).toContain("Граф полный");
+      expect(checklist.classes()).not.toContain("constructor__checklist--drag-over");
     } finally {
       wrapper.unmount();
       client.stop();
@@ -593,29 +610,7 @@ describe("task constructor page", () => {
     }
   });
 
-  it("adds a plugin by dragging it from the catalog to the checklist", async () => {
-    const client = pluginCatalogClient();
-    const wrapper = mountPage(client);
-    try {
-      await wrapper.get("#constructor-tab-conditions").trigger("click");
-      await flushPromises();
-      const plugin = wrapper.find(".picker__plugin");
-      expect(plugin.exists()).toBe(true);
-      const dataTransfer = createDataTransfer();
-      dispatchDragEvent(plugin.element, "dragstart", dataTransfer);
-      const checklist = wrapper.get(".constructor__checklist");
-      dispatchDragEvent(checklist.element, "dragover", dataTransfer);
-      dispatchDragEvent(checklist.element, "drop", dataTransfer);
-      await flushPromises();
-      expect(wrapper.findAll(".condition")).toHaveLength(1);
-      expect(wrapper.get("legend").text()).toBe("1. Граф связный");
-    } finally {
-      wrapper.unmount();
-      client.stop();
-    }
-  });
-
-  it("changes the order of conditions by dragging them", async () => {
+  it("moves a condition up by dragging it", async () => {
     const client = pluginCatalogClient();
     const wrapper = mountPage(client);
     try {
@@ -623,15 +618,11 @@ describe("task constructor page", () => {
       await flushPromises();
       await wrapper.get('button[aria-label="Добавить: Граф связный"]').trigger("click");
       await wrapper.get('button[aria-label="Добавить: Граф полный"]').trigger("click");
-      const conditions = wrapper.findAll(".condition");
-      expect(conditions).toHaveLength(2);
-      expect(conditions[0].get("legend").text()).toContain("Граф связный");
-      expect(conditions[1].get("legend").text()).toContain("Граф полный");
       const dataTransfer = createDataTransfer();
-      const firstHandle = wrapper.findAll(".condition__drag-handle")[0];
-      dispatchDragEvent(firstHandle.element, "dragstart", dataTransfer);
-      const secondCondition = wrapper.findAll(".condition")[1];
-      vi.spyOn(secondCondition.element, "getBoundingClientRect").mockReturnValue({
+      const secondHandle = wrapper.findAll(".condition__drag-handle")[1];
+      dispatchDragEvent(secondHandle.element, "dragstart", dataTransfer);
+      const firstCondition = wrapper.findAll(".condition")[0];
+      vi.spyOn(firstCondition.element, "getBoundingClientRect").mockReturnValue({
         top: 0,
         bottom: 100,
         left: 0,
@@ -642,11 +633,52 @@ describe("task constructor page", () => {
         y: 0,
         toJSON: () => ({}),
       } as DOMRect);
-      dispatchDragEvent(secondCondition.element, "drop", dataTransfer, 75);
+      dispatchDragEvent(firstCondition.element, "drop", dataTransfer, 25);
       await flushPromises();
       const reordered = wrapper.findAll(".condition");
       expect(reordered[0].get("legend").text()).toContain("Граф полный");
       expect(reordered[1].get("legend").text()).toContain("Граф связный");
+    } finally {
+      wrapper.unmount();
+      client.stop();
+    }
+  });
+
+  it("shows the insertion line when dragging a condition", async () => {
+    const client = pluginCatalogClient();
+    const wrapper = mountPage(client);
+    try {
+      await wrapper.get("#constructor-tab-conditions").trigger("click");
+      await flushPromises();
+      await wrapper.get('button[aria-label="Добавить: Граф связный"]').trigger("click");
+      await wrapper.get('button[aria-label="Добавить: Граф полный"]').trigger("click");
+      const conditions = wrapper.findAll(".condition");
+      const dataTransfer = createDataTransfer();
+      vi.spyOn(conditions[1].element, "getBoundingClientRect").mockReturnValue({
+        top: 0,
+        bottom: 100,
+        left: 0,
+        right: 200,
+        width: 200,
+        height: 100,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      } as DOMRect);
+      const firstHandle = wrapper.findAll(".condition__drag-handle")[0];
+      dispatchDragEvent(firstHandle.element, "dragstart", dataTransfer);
+      dispatchDragEvent(conditions[1].element, "dragover", dataTransfer, 25);
+      await flushPromises();
+      expect(wrapper.findAll(".condition")[1].classes()).toContain("condition--drop-before");
+      expect(wrapper.get(".conditions-wrapper").classes()).toContain(
+        "conditions-wrapper--drag-over",
+      );
+      expect(wrapper.get(".constructor__checklist").classes()).not.toContain(
+        "constructor__checklist--drag-over",
+      );
+      dispatchDragEvent(firstHandle.element, "dragend", dataTransfer);
+      await flushPromises();
+      expect(wrapper.findAll(".condition")[1].classes()).not.toContain("condition--drop-before");
     } finally {
       wrapper.unmount();
       client.stop();
@@ -674,6 +706,23 @@ describe("task constructor page", () => {
         y: 0,
         toJSON: () => ({}),
       } as DOMRect);
+      Object.defineProperty(panelElement, "scrollHeight", {
+        configurable: true,
+        value: 1000,
+      });
+      Object.defineProperty(panelElement, "clientHeight", {
+        configurable: true,
+        value: 500,
+      });
+      const originalGetComputedStyle = window.getComputedStyle.bind(window);
+      vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
+        if (element === panelElement) {
+          return {
+            overflowY: "auto",
+          } as CSSStyleDeclaration;
+        }
+        return originalGetComputedStyle(element);
+      });
       panelElement.scrollTop = 100;
       const firstHandle = wrapper.findAll(".condition__drag-handle")[0];
       const dataTransfer = createDataTransfer();
@@ -681,6 +730,58 @@ describe("task constructor page", () => {
       const secondCondition = wrapper.findAll(".condition")[1];
       dispatchDragEvent(secondCondition.element, "dragover", dataTransfer, 490);
       expect(panelElement.scrollTop).toBe(120);
+    } finally {
+      wrapper.unmount();
+      client.stop();
+    }
+  });
+
+  it("scrolls the conditions panel when dragging a plugin from the catalog near its edge", async () => {
+    const client = pluginCatalogClient();
+    const wrapper = mountPage(client);
+    try {
+      await wrapper.get("#constructor-tab-conditions").trigger("click");
+      await flushPromises();
+      await wrapper.get('button[aria-label="Добавить: Граф связный"]').trigger("click");
+      const panel = wrapper.get(".constructor__panel--form");
+      const panelElement = panel.element as HTMLElement;
+      vi.spyOn(panelElement, "getBoundingClientRect").mockReturnValue({
+        top: 0,
+        bottom: 500,
+        left: 0,
+        right: 800,
+        width: 800,
+        height: 500,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      } as DOMRect);
+      Object.defineProperty(panelElement, "scrollHeight", {
+        configurable: true,
+        value: 1000,
+      });
+      Object.defineProperty(panelElement, "clientHeight", {
+        configurable: true,
+        value: 500,
+      });
+      const originalGetComputedStyle = window.getComputedStyle.bind(window);
+      vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
+        if (element === panelElement) {
+          return {
+            overflowY: "auto",
+          } as CSSStyleDeclaration;
+        }
+        return originalGetComputedStyle(element);
+      });
+      panelElement.scrollTop = 100;
+      const plugin = wrapper.get(".picker__plugin");
+      const dataTransfer = createDataTransfer();
+      dispatchDragEvent(plugin.element, "dragstart", dataTransfer);
+      const checklist = wrapper.get(".constructor__checklist");
+      dispatchDragEvent(checklist.element, "dragover", dataTransfer, 490);
+      expect(panelElement.scrollTop).toBe(120);
+      await flushPromises();
+      expect(checklist.classes()).toContain("constructor__checklist--drag-over");
     } finally {
       wrapper.unmount();
       client.stop();
