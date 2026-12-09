@@ -3,6 +3,7 @@ import type { Graph } from "@/entities/graph";
 import { apolloClient } from "@/shared/api";
 import { toCheckResult, type CheckResult, type TaskView } from "@/widgets/task-view";
 import { SolveTaskGraphMutation } from "../api/solveTask";
+import { EMPTY_SOLVE_RESPONSE, logSolveError } from "./errors";
 import { solutionGraphs } from "./solutionGraphs";
 
 export function useSolve() {
@@ -26,7 +27,7 @@ export function useSolve() {
       });
       const solution = data?.solveTaskGraph;
       if (!solution) {
-        error.value = new Error("Пустой ответ сервера");
+        error.value = EMPTY_SOLVE_RESPONSE;
         return;
       }
       result.value = toCheckResult(solution.isCorrect, solution.pluginResults ?? [], view);
@@ -34,6 +35,9 @@ export function useSolve() {
       error.value = caught;
     } finally {
       checking.value = false;
+      if (error.value !== null) {
+        logSolveError(view.id, error.value);
+      }
     }
   }
 
