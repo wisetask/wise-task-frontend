@@ -135,9 +135,9 @@ const conditionUsage = computed(() => {
 const editor = ref<InstanceType<typeof GraphEditor> | null>(null);
 const form = ref<HTMLElement | null>(null);
 const checklist = ref<HTMLElement | null>(null);
-const pluginDropIndex = ref<number | null>(null);
-const isPluginDragOver = ref(false);
 const createButton = ref<InstanceType<typeof UiButton> | null>(null);
+const isPluginDragActive = ref(false);
+const isConditionsDragOver = ref(false);
 
 const userStore = useUserStore();
 const { createTask, loading: isCreating, error: createError } = useCreateTask();
@@ -438,14 +438,18 @@ function addPlugin(plugin: Plugin) {
   });
 }
 
-function addPluginAt(plugin: Plugin, index: number) {
+function addPluginAt(pluginId: string, index: number) {
+  const plugin = plugins.value.find((item) => item.id === pluginId);
+  if (plugin === undefined) {
+    return;
+  }
+
   const condition = conditionFromPlugin(plugin);
   const conditions = [...draft.value.conditions];
   const safeIndex = Math.max(0, Math.min(index, conditions.length));
   conditions.splice(safeIndex, 0, condition);
   draft.value.conditions = conditions;
   nextTick(() => {
-    pluginDropIndex.value = null;
     const container = checklist.value;
     if (container === null) {
       return;
@@ -457,102 +461,6 @@ function addPluginAt(plugin: Plugin, index: number) {
       behavior: lively.value ? "smooth" : "auto",
     });
   });
-}
-
-function getPluginDropPosition(event: DragEvent): number {
-  const container = checklist.value;
-  if (container === null) {
-    return draft.value.conditions.length;
-  }
-  const cards = container.querySelectorAll<HTMLElement>(".condition");
-  for (let index = 0; index < cards.length; index += 1) {
-    const rect = cards[index].getBoundingClientRect();
-    const center = rect.top + rect.height / 2;
-    if (event.clientY < center) {
-      return index;
-    }
-  }
-  return cards.length;
-}
-
-function autoScrollChecklist(event: DragEvent) {
-  const element = checklist.value;
-  if (element === null) {
-    return;
-  }
-  let parent = element.parentElement;
-  while (parent !== null) {
-    const { overflowY } = window.getComputedStyle(parent);
-    const isScrollable = ["auto", "scroll", "overlay"].includes(overflowY);
-    if (isScrollable && parent.scrollHeight > parent.clientHeight) {
-      const rect = parent.getBoundingClientRect();
-      const edgeSize = 80;
-      const scrollStep = 20;
-      if (event.clientY < rect.top + edgeSize) {
-        parent.scrollTop -= scrollStep;
-      } else if (event.clientY > rect.bottom - edgeSize) {
-        parent.scrollTop += scrollStep;
-      }
-      return;
-    }
-    parent = parent.parentElement;
-  }
-}
-
-const PLUGIN_DRAG_TYPE = "application/x-wise-task-plugin";
-const CONDITION_DRAG_TYPE = "application/x-wise-task-condition";
-function onPluginDragOver(event: DragEvent) {
-  const dt = event.dataTransfer;
-  if (!dt) return;
-  const types = [...dt.types];
-  if (types.includes(PLUGIN_DRAG_TYPE)) {
-    event.preventDefault();
-    dt.dropEffect = "copy";
-    isPluginDragOver.value = true;
-    autoScrollChecklist(event);
-    pluginDropIndex.value = getPluginDropPosition(event);
-    return;
-  }
-  if (types.includes(CONDITION_DRAG_TYPE)) {
-    event.preventDefault();
-    dt.dropEffect = "move";
-  }
-}
-
-function onPluginDrop(event: DragEvent) {
-  const dt = event.dataTransfer;
-  if (!dt) return;
-  const types = [...dt.types];
-  if (!types.includes(PLUGIN_DRAG_TYPE)) {
-    isPluginDragOver.value = false;
-    return;
-  }
-  event.preventDefault();
-  const pluginId = dt.getData(PLUGIN_DRAG_TYPE);
-  if (!pluginId) {
-    pluginDropIndex.value = null;
-    isPluginDragOver.value = false;
-    return;
-  }
-  const plugin = plugins.value.find((item) => item.id === pluginId);
-  if (plugin === undefined) {
-    pluginDropIndex.value = null;
-    isPluginDragOver.value = false;
-    return;
-  }
-  const index = pluginDropIndex.value ?? getPluginDropPosition(event);
-  addPluginAt(plugin, index);
-  isPluginDragOver.value = false;
-}
-
-function onPluginDragLeave(event: DragEvent) {
-  const element = event.currentTarget as HTMLElement;
-  const relatedTarget = event.relatedTarget as Node | null;
-  if (relatedTarget && element.contains(relatedTarget)) {
-    return;
-  }
-  isPluginDragOver.value = false;
-  pluginDropIndex.value = null;
 }
 
 function insertTemplate(id: TemplateId) {
@@ -1268,15 +1176,16 @@ onBeforeUnmount(() => {
             :graph-type="graphType"
             :used="conditionUsage"
             @pick="addPlugin"
+            @plugin-drag-start="isPluginDragActive = true"
+            @plugin-drag-end="isPluginDragActive = false"
           />
         </div>
         <div
           ref="checklist"
           class="constructor__checklist"
-          :class="{ 'constructor__checklist--drag-over': isPluginDragOver }"
-          @dragover="onPluginDragOver"
-          @dragleave="onPluginDragLeave"
-          @drop="onPluginDrop"
+          :class="{
+            'constructor__checklist--drag-over': isPluginDragActive || isConditionsDragOver,
+          }"
         >
           <h2 class="constructor__side-title">Проверки задачи</h2>
           <p class="constructor__hint">
@@ -1288,7 +1197,12 @@ onBeforeUnmount(() => {
               Проверка {{ number }} не подходит для такого вида графа
             </li>
           </ul>
-          <TaskConditionsEditor v-model="draft.conditions" :external-drop-index="pluginDropIndex" />
+          <TaskConditionsEditor
+            v-model="draft.conditions"
+            :drop-zone="checklist"
+            @drag-over-change="isConditionsDragOver = $event"
+            @drop-plugin="addPluginAt"
+          />
         </div>
       </div>
     </section>
@@ -2304,16 +2218,20 @@ onBeforeUnmount(() => {
 
 .constructor__checklist {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-3);
   min-height: 120px;
+  min-width: 0;
   width: 100%;
+  animation: constructor-rise 420ms var(--ease-out) 100ms backwards;
 }
 
 .constructor__checklist--drag-over {
-  background: var(--color-surface);
   outline: 2px dashed var(--color-focus);
-  outline-offset: -2px;
+  outline-offset: 4px;
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-muted);
 }
 
 .constructor__checklist .constructor__side-title {

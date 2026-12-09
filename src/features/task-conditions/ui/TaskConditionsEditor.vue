@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { UiButton, UiTextField } from "@/shared/ui";
-import { ref } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 import {
   changeCondition,
   comparisonSigns,
@@ -11,15 +11,18 @@ import {
   type TaskCondition,
 } from "../model/taskCondition";
 import type { PluginType } from "../model/plugin";
-import { pluginTypeTitle } from "../model/pluginType";
+import { CONDITION_DRAG_TYPE, PLUGIN_DRAG_TYPE, pluginTypeTitle } from "../model/pluginType";
 import PluginTypeIcon from "./PluginTypeIcon.vue";
 
 const conditions = defineModel<TaskCondition[]>({ required: true });
-const props = defineProps<{ externalDropIndex?: number | null }>();
+const props = defineProps<{ dropZone: HTMLElement | null }>();
+const emit = defineEmits<{
+  "drop-plugin": [pluginId: string, index: number];
+  "drag-over-change": [isDragOver: boolean];
+}>();
 const draggedIndex = ref<number | null>(null);
 const dropIndex = ref<number | null>(null);
-const isDragOver = ref(false);
-const CONDITION_DRAG_TYPE = "application/x-wise-task-condition";
+const conditionsList = ref<HTMLElement | null>(null);
 
 function typeClass(type: PluginType): string {
   if (type === "GRAPH_CHARACTERISTIC") {
@@ -31,7 +34,6 @@ function typeClass(type: PluginType): string {
   return "condition--property";
 }
 
-const PLUGIN_DRAG_TYPE = "application/x-wise-task-plugin";
 function isPluginDrag(event: DragEvent): boolean {
   return Array.from(event.dataTransfer?.types ?? []).includes(PLUGIN_DRAG_TYPE);
 }
@@ -39,13 +41,17 @@ function isPluginDrag(event: DragEvent): boolean {
 function handleConditionsDragOver(event: DragEvent) {
   if (isPluginDrag(event)) {
     event.preventDefault();
-    event.dataTransfer!.dropEffect = "copy";
-    isDragOver.value = true;
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = "copy";
+    }
+    autoScrollConditions(event);
+    dropIndex.value = getDropPosition(event);
+    emit("drag-over-change", true);
     return;
   }
   if (draggedIndex.value !== null) {
     setDropPosition(event);
-    isDragOver.value = true;
+    emit("drag-over-change", true);
   }
 }
 
@@ -55,12 +61,19 @@ function handleConditionsDragLeave(event: DragEvent) {
   if (nextTarget && wrapper.contains(nextTarget)) {
     return;
   }
-  isDragOver.value = false;
+  emit("drag-over-change", false);
 }
 
 function handleConditionsDrop(event: DragEvent) {
-  isDragOver.value = false;
   if (isPluginDrag(event)) {
+    event.preventDefault();
+    event.stopPropagation();
+    const pluginId = event.dataTransfer?.getData(PLUGIN_DRAG_TYPE);
+    if (pluginId) {
+      const index = dropIndex.value ?? getDropPosition(event);
+      emit("drop-plugin", pluginId, index);
+    }
+    resetDrag();
     return;
   }
   dropCondition(event);
@@ -75,7 +88,7 @@ function startConditionDrag(event: DragEvent, index: number) {
 }
 
 function getDropPosition(event: DragEvent): number {
-  const container = document.querySelector<HTMLElement>(".constructor__checklist");
+  const container = conditionsList.value;
   if (!container) {
     return conditions.value.length;
   }
@@ -130,9 +143,6 @@ function setDropPosition(event: DragEvent) {
   if (draggedIndex.value === null) {
     return;
   }
-  if (isPluginDrag(event)) {
-    return;
-  }
   event.preventDefault();
   event.stopPropagation();
   if (event.dataTransfer) {
@@ -163,29 +173,66 @@ function dropCondition(event: DragEvent) {
 function resetDrag() {
   draggedIndex.value = null;
   dropIndex.value = null;
-  isDragOver.value = false;
+  emit("drag-over-change", false);
 }
+
+function onDropZoneDragOver(event: Event) {
+  handleConditionsDragOver(event as DragEvent);
+}
+
+function onDropZoneDragLeave(event: Event) {
+  handleConditionsDragLeave(event as DragEvent);
+}
+
+function onDropZoneDrop(event: Event) {
+  handleConditionsDrop(event as DragEvent);
+}
+
+function addDropZoneListeners(element: HTMLElement) {
+  element.addEventListener("dragover", onDropZoneDragOver);
+  element.addEventListener("dragleave", onDropZoneDragLeave);
+  element.addEventListener("drop", onDropZoneDrop);
+}
+
+function removeDropZoneListeners(element: HTMLElement) {
+  element.removeEventListener("dragover", onDropZoneDragOver);
+  element.removeEventListener("dragleave", onDropZoneDragLeave);
+  element.removeEventListener("drop", onDropZoneDrop);
+}
+
+watch(
+  () => props.dropZone,
+  (element, previousElement) => {
+    if (previousElement) {
+      removeDropZoneListeners(previousElement);
+    }
+
+    if (element) {
+      addDropZoneListeners(element);
+    }
+  },
+  { immediate: true },
+);
+
+onBeforeUnmount(() => {
+  if (props.dropZone) {
+    removeDropZoneListeners(props.dropZone);
+  }
+});
 </script>
 
 <template>
-  <div v-if="conditions.length === 0" class="empty">
-    <svg class="empty__picture" viewBox="0 0 120 64" aria-hidden="true">
-      <path class="empty__edge" d="M20 44 L60 16 L100 44 Z" />
-      <circle class="empty__vertex" cx="20" cy="44" r="7" />
-      <circle class="empty__vertex" cx="60" cy="16" r="7" />
-      <circle class="empty__vertex" cx="100" cy="44" r="7" />
-    </svg>
-    <p class="empty__text">Условий пока нет. Добавьте проверку из списка плагинов</p>
-  </div>
-  <div
-    v-else
-    class="conditions-wrapper"
-    :class="{ 'conditions-wrapper--drag-over': isDragOver }"
-    @dragover="handleConditionsDragOver"
-    @dragleave="handleConditionsDragLeave"
-    @drop="handleConditionsDrop"
-  >
-    <TransitionGroup tag="div" name="condition" class="conditions">
+  <div ref="conditionsList" class="conditions-wrapper">
+    <div v-if="conditions.length === 0" class="empty">
+      <svg class="empty__picture" viewBox="0 0 120 64" aria-hidden="true">
+        <path class="empty__edge" d="M20 44 L60 16 L100 44 Z" />
+        <circle class="empty__vertex" cx="20" cy="44" r="7" />
+        <circle class="empty__vertex" cx="60" cy="16" r="7" />
+        <circle class="empty__vertex" cx="100" cy="44" r="7" />
+      </svg>
+      <p class="empty__text">Условий пока нет. Добавьте проверку из списка плагинов</p>
+    </div>
+    <TransitionGroup v-else tag="div" name="condition" class="conditions">
       <fieldset
         v-for="(condition, index) in conditions"
         :key="condition.id"
@@ -196,9 +243,6 @@ function resetDrag() {
             'condition--dragging': draggedIndex === index,
             'condition--drop-before': dropIndex === index,
             'condition--drop-after': dropIndex === index + 1,
-            'condition--external-drop-before': props.externalDropIndex === index,
-            'condition--external-drop-after':
-              props.externalDropIndex === conditions.length && index === conditions.length - 1,
           },
         ]"
       >
@@ -310,6 +354,9 @@ function resetDrag() {
 .conditions {
   position: relative;
   display: grid;
+  flex: 1;
+  min-height: 0;
+  align-content: start;
   gap: var(--space-3);
 }
 
@@ -492,6 +539,7 @@ select:focus-visible {
 
 .empty {
   display: grid;
+  flex: 1;
   justify-items: center;
   gap: var(--space-2);
   padding: var(--space-6) var(--space-4);
@@ -548,45 +596,13 @@ select:focus-visible {
 
 .conditions-wrapper {
   position: relative;
-  min-height: 100%;
-  margin-top: -60px;
-  padding: calc(60px + var(--space-2)) var(--space-2) var(--space-2);
-  border: 2px dashed transparent;
-  border-radius: var(--radius-lg);
-  transition:
-    background var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out);
-}
-
-.conditions-wrapper--drag-over {
-  border-color: var(--color-focus);
-  background: var(--color-accent-muted);
-}
-
-.condition--external-drop-before,
-.condition--external-drop-after {
-  position: relative;
-}
-
-.condition--external-drop-before::before,
-.condition--external-drop-after::after {
-  position: absolute;
-  right: 0;
-  left: 0;
-  height: 3px;
-  border-radius: 999px;
-  background: var(--color-focus);
-  content: "";
-  pointer-events: none;
-  z-index: 2;
-}
-
-.condition--external-drop-before::before {
-  top: -7px;
-}
-
-.condition--external-drop-after::after {
-  bottom: -7px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 120px;
+  min-width: 0;
+  width: 100%;
+  padding: var(--space-2);
 }
 
 @keyframes condition-in {
