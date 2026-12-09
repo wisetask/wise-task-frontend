@@ -6,21 +6,104 @@ export type AstNodeType = AstNode["type"];
 export type SelectedTarget =
   { kind: "set"; path: Array<string | number> } | { kind: "ast"; path: Array<string | number> };
 
-export interface CombTaskTemplate {
-  id: string;
-  title: string;
-  note: string;
-  build: () => Pick<TaskAst, "metadata" | "sourceSet" | "verifier">;
-}
-
 export interface VisibleTreeItem {
-  id: string; // "set:dimensions.0" или "ast:left.right"
+  id: string;
   kind: "set" | "ast";
   path: Array<string | number>;
   node: SetNode | AstNode;
   parentPath: Array<string | number> | null;
-  arrayKey: string | null; // "conditions" | "dimensions" | "sets"
+  arrayKey: string | null;
   arrayIndex: number | null;
+}
+
+export interface SetMetrics {
+  cardinality: number | null;
+  itemLength: number | null;
+  isArray: boolean;
+}
+
+function nCk(n: number, k: number): number {
+  if (k < 0 || k > n) return 0;
+  const m = Math.min(k, n - k);
+  let res = 1;
+  for (let i = 1; i <= m; i++) {
+    res = (res * (n - i + 1)) / i;
+    if (!Number.isFinite(res)) return Number.POSITIVE_INFINITY;
+  }
+  return Math.round(res);
+}
+
+function nPk(n: number, k: number): number {
+  if (k < 0 || k > n) return 0;
+  let res = 1;
+  for (let i = 0; i < k; i++) {
+    res *= n - i;
+    if (!Number.isFinite(res)) return Number.POSITIVE_INFINITY;
+  }
+  return res;
+}
+
+export function estimateSetMetrics(node: SetNode): SetMetrics {
+  switch (node.type) {
+    case "NumericSet": {
+      const card = Math.max(0, node.end - node.start + 1);
+      return { cardinality: card, itemLength: null, isArray: false };
+    }
+    case "DecartSet": {
+      let card = 1;
+      for (const dim of node.dimensions) {
+        const sub = estimateSetMetrics(dim);
+        if (sub.cardinality === null) {
+          return { cardinality: null, itemLength: node.dimensions.length, isArray: true };
+        }
+        card *= sub.cardinality;
+      }
+      return { cardinality: card, itemLength: node.dimensions.length, isArray: true };
+    }
+    case "CombinationSet": {
+      const base = estimateSetMetrics(node.element);
+      const card = base.cardinality !== null ? nCk(base.cardinality, node.length) : null;
+      return { cardinality: card, itemLength: node.length, isArray: true };
+    }
+    case "PermutationSet": {
+      const base = estimateSetMetrics(node.element);
+      const len = node.length ?? base.cardinality;
+      const card = base.cardinality !== null && len !== null ? nPk(base.cardinality, len) : null;
+      return { cardinality: card, itemLength: len, isArray: true };
+    }
+    case "SubSet": {
+      const base = estimateSetMetrics(node.element);
+      if (base.cardinality === null) {
+        return { cardinality: null, itemLength: null, isArray: true };
+      }
+      const min = Math.max(0, node.min_length ?? 0);
+      const max = Math.min(base.cardinality, node.max_length ?? base.cardinality);
+      let card = 0;
+      for (let k = min; k <= max; k++) {
+        card += nCk(base.cardinality, k);
+      }
+      return { cardinality: card, itemLength: min === max ? min : null, isArray: true };
+    }
+    case "UnionSet": {
+      let upperBound = 0;
+      for (const s of node.sets) {
+        const sub = estimateSetMetrics(s);
+        if (sub.cardinality === null) {
+          return { cardinality: null, itemLength: null, isArray: false };
+        }
+        upperBound += sub.cardinality;
+      }
+      return { cardinality: upperBound, itemLength: null, isArray: false };
+    }
+    case "EnumerationList": {
+      const firstIsArr = Array.isArray(node.values[0]);
+      return {
+        cardinality: node.values.length,
+        itemLength: firstIsArr ? (node.values[0] as unknown[]).length : null,
+        isArray: firstIsArr,
+      };
+    }
+  }
 }
 
 export function targetId(kind: "set" | "ast", path: Array<string | number>): string {
@@ -142,6 +225,21 @@ export function getChildEntries(
   }
 }
 
+export function collectCollapsibleIds(kind: "set" | "ast", root: SetNode | AstNode): string[] {
+  const ids: string[] = [];
+  function walk(node: SetNode | AstNode, path: Array<string | number>) {
+    const children = getChildEntries(kind, node, path);
+    if (children.length > 0) {
+      ids.push(targetId(kind, path));
+      for (const child of children) {
+        walk(child.node, child.path);
+      }
+    }
+  }
+  walk(root, []);
+  return ids;
+}
+
 export function flattenVisibleTree(
   kind: "set" | "ast",
   root: SetNode | AstNode,
@@ -241,115 +339,6 @@ export const AST_TYPE_GROUPS: Array<{
       { value: "Var", label: "Var — Переменная (item, i...)" },
       { value: "Const", label: "Const — Константа" },
     ],
-  },
-];
-
-export const COMB_TASK_TEMPLATES: CombTaskTemplate[] = [
-  {
-    id: "dice-sum",
-    title: "Два кубика",
-    note: "Декартово [1..6]², сумма = 7",
-    build: () => ({
-      metadata: {
-        name: "Сумма очков на двух кубиках",
-        desc: "Бросают два игральных кубика. Найдите количество исходов, при которых сумма выпавших очков равна 7.",
-        category: "Размещения",
-        tags: ["кубики"],
-      },
-      sourceSet: {
-        type: "DecartSet",
-        dimensions: [
-          { type: "NumericSet", start: 1, end: 6 },
-          { type: "NumericSet", start: 1, end: 6 },
-        ],
-      },
-      verifier: {
-        type: "Equals",
-        left: { type: "Sum", target: { type: "Var", name: "item" } },
-        right: { type: "Const", value: 7 },
-      },
-    }),
-  },
-  {
-    id: "deck-36",
-    title: "Колода 36 карт",
-    note: "C(36, 5), подсчёт по масти",
-    build: () => ({
-      metadata: {
-        name: "Два туза из 36 карт",
-        desc: "Из колоды в 36 карт случайным образом выбирают 5 карт. Сколько существует наборов, содержащих ровно 2 туза?",
-        category: "Сочетания",
-        tags: ["колода", "36 карт"],
-      },
-      sourceSet: {
-        type: "CombinationSet",
-        length: 5,
-        element: {
-          type: "DecartSet",
-          dimensions: [
-            { type: "NumericSet", start: 6, end: 14 },
-            { type: "NumericSet", start: 1, end: 4 },
-          ],
-        },
-      },
-      verifier: {
-        type: "Equals",
-        left: {
-          type: "Count",
-          var: "i",
-          range: { start: 0, end: 4 },
-          body: {
-            type: "Equals",
-            left: {
-              type: "GetItem",
-              target: {
-                type: "GetItem",
-                target: { type: "Var", name: "item" },
-                index: { type: "Var", name: "i" },
-              },
-              index: { type: "Const", value: 0 },
-            },
-            right: { type: "Const", value: 14 },
-          },
-        },
-        right: { type: "Const", value: 2 },
-      },
-    }),
-  },
-  {
-    id: "derangements",
-    title: "Беспорядки",
-    note: "Перестановки без неподвижных точек",
-    build: () => ({
-      metadata: {
-        name: "Перестановки без неподвижных точек",
-        desc: "Сколько существует перестановок чисел от 1 до 5, в которых ни одно число не стоит на своём месте?",
-        category: "Перестановки",
-        tags: ["беспорядки"],
-      },
-      sourceSet: {
-        type: "PermutationSet",
-        element: { type: "NumericSet", start: 1, end: 5 },
-      },
-      verifier: {
-        type: "Every",
-        var: "i",
-        range: { start: 0, end: 4 },
-        body: {
-          type: "NotEquals",
-          left: {
-            type: "GetItem",
-            target: { type: "Var", name: "item" },
-            index: { type: "Var", name: "i" },
-          },
-          right: {
-            type: "Add",
-            left: { type: "Var", name: "i" },
-            right: { type: "Const", value: 1 },
-          },
-        },
-      },
-    }),
   },
 ];
 

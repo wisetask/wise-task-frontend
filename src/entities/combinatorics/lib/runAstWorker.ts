@@ -19,10 +19,17 @@ function getWorker(): Worker {
   return worker;
 }
 
-export function solveTaskInWorker(task: TaskAst): Promise<AstSolveResult> {
-  const cached = cache.get(task.id);
-  if (cached) {
-    return Promise.resolve(cached);
+export function solveTaskInWorker(
+  task: TaskAst,
+  options: { skipCache?: boolean } = {},
+): Promise<AstSolveResult> {
+  const skipCache = options.skipCache || task.id.startsWith("preview-");
+
+  if (!skipCache) {
+    const cached = cache.get(task.id);
+    if (cached) {
+      return Promise.resolve(cached);
+    }
   }
 
   const plainTask = JSON.parse(JSON.stringify(task)) as TaskAst;
@@ -43,7 +50,9 @@ export function solveTaskInWorker(task: TaskAst): Promise<AstSolveResult> {
           total: event.data.total ?? 0,
           durationMs: event.data.durationMs ?? 0,
         };
-        cache.set(task.id, res);
+        if (!skipCache) {
+          cache.set(task.id, res);
+        }
         resolve(res);
       }
     };

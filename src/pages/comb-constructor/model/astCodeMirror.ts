@@ -324,6 +324,12 @@ const TYPE_COMPLETIONS: Completion[] = Array.from(DOC_BY_TYPE.entries()).map(
 const FIELD_COMPLETIONS: Completion[] = [
   { label: '"type"', apply: '"type": ""', detail: "Тип узла", type: "property" },
   {
+    label: '"comment"',
+    apply: '"comment": ""',
+    detail: "Пояснение к узлу (отображается в дереве)",
+    type: "property",
+  },
+  {
     label: '"sourceSet"',
     apply: '"sourceSet": {\n  "type": "NumericSet",\n  "start": 1,\n  "end": 6\n}',
     detail: "Пространство исходов",
@@ -601,6 +607,21 @@ const combEditorTheme = EditorView.theme({
   ".cm-tooltip-autocomplete > ul > li[aria-selected]": {
     backgroundColor: "var(--color-accent-muted)",
     color: "var(--color-text)",
+  },
+  ".cm-foldPlaceholder": {
+    backgroundColor: "var(--color-surface-muted)",
+    border: "1px solid var(--color-border)",
+    borderRadius: "4px",
+    color: "var(--color-text-muted)",
+    padding: "0 5px",
+    margin: "0 3px",
+    fontFamily: "inherit",
+    fontSize: "0.85em",
+    cursor: "pointer",
+  },
+  ".cm-foldPlaceholder:hover": {
+    borderColor: "var(--color-accent)",
+    color: "var(--color-accent)",
   },
 });
 

@@ -10,6 +10,7 @@ export const ICONS = {
   formulas: `<path d="M4 7h16M4 17h16"/><path d="M9 4l-2 16M17 4l-2 16"/>`,
 
   search: `<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>`,
+  play: `<path d="M4 2.8 L13.2 8 L4 13.2 Z" />`,
   notebook: `<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h5"/>`,
   mousePointerClick: `<path d="M9 9l5 12 1.8-5.2L21 14 9 9z"/><path d="M7.2 2.2L8 5.1M5.1 8l-2.9-.8M14 4.1l-1.5 2.5M6.6 12.5l-2.5 1.5"/>`,
   backspace: `<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><path d="M18 9l-6 6M12 9l6 6"/>`,

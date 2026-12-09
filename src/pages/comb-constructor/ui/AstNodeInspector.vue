@@ -7,7 +7,10 @@ import {
   cloneNode,
   createDefaultAstNode,
   createDefaultSetNode,
+  getChildEntries,
   SET_TYPE_OPTIONS,
+  summarizeAstNode,
+  summarizeSetNode,
   type AstNodeType,
   type SelectedTarget,
   type SetNodeType,
@@ -18,6 +21,7 @@ const props = defineProps<{
   target: SelectedTarget;
   node: SetNode | AstNode | null;
   selectedItems: VisibleTreeItem[];
+  itemLength?: number | null;
 }>();
 
 const emit = defineEmits<{
@@ -32,25 +36,102 @@ const emit = defineEmits<{
 const isMulti = computed(() => props.selectedItems.length > 1);
 const multiAstCount = computed(() => props.selectedItems.filter((i) => i.kind === "ast").length);
 const canDuplicateGroup = computed(() => props.selectedItems.some((i) => i.arrayKey !== null));
-
 const isSet = computed(() => props.target.kind === "set");
 
-const parentPath = computed<Array<string | number> | null>(() => {
-  if (props.target.path.length === 0) return null;
-  const last = props.target.path[props.target.path.length - 1];
-  if (typeof last === "number" && props.target.path.length >= 2) {
-    return props.target.path.slice(0, -2);
+interface BreadcrumbItem {
+  label: string;
+  path: Array<string | number>;
+}
+
+const breadcrumbs = computed<BreadcrumbItem[]>(() => {
+  const items: BreadcrumbItem[] = [{ label: "Корень", path: [] }];
+  const raw = props.target.path;
+  for (let i = 0; i < raw.length; i++) {
+    const seg = raw[i];
+    if (
+      (seg === "conditions" || seg === "dimensions" || seg === "sets") &&
+      typeof raw[i + 1] === "number"
+    ) {
+      const idx = Number(raw[i + 1]);
+      items.push({ label: `#${idx + 1}`, path: raw.slice(0, i + 2) });
+      i++;
+    } else {
+      items.push({ label: String(seg), path: raw.slice(0, i + 1) });
+    }
   }
-  return props.target.path.slice(0, -1);
+  return items;
+});
+
+const singleChildLinks = computed(() => {
+  if (!props.node) return [];
+  const t = props.node.type;
+  if (t === "And" || t === "Or" || t === "DecartSet" || t === "UnionSet") {
+    return [];
+  }
+  return getChildEntries(props.target.kind, props.node, props.target.path).map((entry) => ({
+    ...entry,
+    summary:
+      props.target.kind === "set"
+        ? summarizeSetNode(entry.node as SetNode)
+        : summarizeAstNode(entry.node as AstNode),
+  }));
+});
+
+function parseScalarInput(raw: string): unknown {
+  const trimmed = raw.trim();
+  if (/^-?\d+(\.\d+)?$/.test(trimmed)) return Number(trimmed);
+  if (trimmed === "true") return true;
+  if (trimmed === "false") return false;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return raw;
+  }
+}
+
+function formatScalarValue(val: unknown): string {
+  return typeof val === "object" && val !== null ? JSON.stringify(val) : String(val);
+}
+
+function patchChildConstOrVar(childKey: string, nextValue: string) {
+  if (!props.node || isSet.value) return;
+  const rec = props.node as unknown as Record<string, unknown>;
+  const child = rec[childKey] as AstNode | undefined;
+  if (!child || typeof child !== "object") return;
+
+  if (child.type === "Const") {
+    patch({ [childKey]: { ...child, type: "Const", value: parseScalarInput(nextValue) } });
+  } else if (child.type === "Var") {
+    patch({ [childKey]: { ...child, type: "Var", name: nextValue } });
+  }
+}
+
+const nodeComment = computed({
+  get() {
+    return typeof props.node?.comment === "string" ? props.node.comment : "";
+  },
+  set(raw: string) {
+    if (!props.node) return;
+    if (raw.trim() === "") {
+      const next = { ...props.node };
+      delete next.comment;
+      emit("update", next);
+    } else {
+      patch({ comment: raw });
+    }
+  },
 });
 
 function onChangeType(event: Event) {
   const val = (event.target as HTMLSelectElement).value;
-  if (isSet.value) {
-    emit("update", createDefaultSetNode(val as SetNodeType));
-  } else {
-    emit("update", createDefaultAstNode(val as AstNodeType));
+  const existingComment = props.node?.comment;
+  const next = isSet.value
+    ? createDefaultSetNode(val as SetNodeType)
+    : createDefaultAstNode(val as AstNodeType);
+  if (existingComment) {
+    next.comment = existingComment;
   }
+  emit("update", next);
 }
 
 function patch(fields: Record<string, unknown>) {
@@ -101,21 +182,10 @@ const enumText = computed({
 const constText = computed({
   get() {
     if (!props.node || props.node.type !== "Const") return "";
-    const v = props.node.value;
-    return typeof v === "object" ? JSON.stringify(v) : String(v);
+    return formatScalarValue(props.node.value);
   },
   set(raw: string) {
-    const trimmed = raw.trim();
-    if (/^-?\d+(\.\d+)?$/.test(trimmed)) patch({ value: Number(trimmed) });
-    else if (trimmed === "true") patch({ value: true });
-    else if (trimmed === "false") patch({ value: false });
-    else {
-      try {
-        patch({ value: JSON.parse(trimmed) });
-      } catch {
-        patch({ value: raw });
-      }
-    }
+    patch({ value: parseScalarInput(raw) });
   },
 });
 
@@ -167,19 +237,21 @@ function removeBranch(idx: number) {
       <span class="inspector__tag" :class="isSet ? 'inspector__tag--set' : 'inspector__tag--ast'">
         {{ isSet ? "Исходы" : "Верификатор" }}
       </span>
-      <span
-        class="inspector__path"
-        :title="target.path.length === 0 ? 'Корень' : target.path.join(' → ')"
-      >
-        {{ target.path.length === 0 ? "Корень" : target.path.join(" › ") }}
-      </span>
-    </div>
 
-    <div v-if="parentPath !== null" class="inspector__nav">
-      <button type="button" class="inspector__up-btn" @click="emit('selectPath', parentPath)">
-        <UiIcon name="arrowLeft" :size="13" />
-        <span>К родительскому узлу</span>
-      </button>
+      <nav class="inspector__crumbs" aria-label="Путь к узлу">
+        <template v-for="(crumb, idx) in breadcrumbs" :key="idx">
+          <span v-if="idx > 0" class="inspector__crumb-sep">›</span>
+          <button
+            type="button"
+            class="inspector__crumb"
+            :class="{ 'inspector__crumb--current': idx === breadcrumbs.length - 1 }"
+            :disabled="idx === breadcrumbs.length - 1"
+            @click="emit('selectPath', crumb.path)"
+          >
+            {{ crumb.label }}
+          </button>
+        </template>
+      </nav>
     </div>
 
     <div v-if="isMulti" class="inspector__multi">
@@ -244,6 +316,16 @@ function removeBranch(idx: number) {
             </optgroup>
           </template>
         </select>
+      </label>
+
+      <label class="inspector__field">
+        <span>Комментарий (отображается в дереве и JSON)</span>
+        <input
+          v-model="nodeComment"
+          type="text"
+          class="inspector__input"
+          placeholder="Например: берёт максимальное число по масти"
+        />
       </label>
 
       <!-- SET PARAMS -->
@@ -360,7 +442,7 @@ function removeBranch(idx: number) {
               ])
             "
           >
-            #{{ idx + 1 }}: {{ item.type }}
+            #{{ idx + 1 }}: {{ item.type }} {{ summarizeSetNode(item) }}
           </button>
           <button
             v-if="(node.type === 'DecartSet' ? node.dimensions.length : node.sets.length) > 1"
@@ -467,6 +549,11 @@ function removeBranch(idx: number) {
             />
           </label>
         </div>
+        <p v-if="itemLength != null && itemLength > 0" class="inspector__index-tip">
+          Индексация <code>item</code> начинается с 0: доступные индексы
+          <code>0..{{ itemLength - 1 }}</code
+          >.
+        </p>
       </template>
 
       <div v-else-if="node.type === 'And' || node.type === 'Or'" class="inspector__branches">
@@ -481,7 +568,7 @@ function removeBranch(idx: number) {
             class="inspector__branch-link"
             @click="emit('selectPath', [...target.path, 'conditions', idx])"
           >
-            #{{ idx + 1 }}: {{ cond.type }}
+            #{{ idx + 1 }}: {{ cond.type }} {{ summarizeAstNode(cond) }}
           </button>
           <button
             v-if="(node.conditions?.length ?? 0) > 1"
@@ -495,9 +582,38 @@ function removeBranch(idx: number) {
         </div>
       </div>
 
-      <p v-else class="inspector__hint">
-        Дочерние операнды редактируются при выборе соответствующих веток в дереве слева.
-      </p>
+      <div v-if="singleChildLinks.length > 0" class="inspector__branches">
+        <div class="inspector__branches-head">
+          <span>Дочерние операнды</span>
+        </div>
+
+        <div v-for="child in singleChildLinks" :key="child.key" class="inspector__operand">
+          <button
+            type="button"
+            class="inspector__branch-link"
+            @click="emit('selectPath', child.path)"
+          >
+            <span class="inspector__operand-role">{{ child.role }}:</span>
+            <span>{{ child.node.type }}</span>
+            <span v-if="child.summary" class="inspector__operand-sum">{{ child.summary }}</span>
+          </button>
+
+          <input
+            v-if="!isSet && (child.node.type === 'Const' || child.node.type === 'Var')"
+            type="text"
+            class="inspector__input inspector__input--mono inspector__operand-inline"
+            :title="
+              child.node.type === 'Const'
+                ? 'Быстрое изменение значения константы'
+                : 'Быстрое изменение имени переменной'
+            "
+            :value="
+              child.node.type === 'Const' ? formatScalarValue(child.node.value) : child.node.name
+            "
+            @input="patchChildConstOrVar(child.key, ($event.target as HTMLInputElement).value)"
+          />
+        </div>
+      </div>
 
       <div v-if="!isSet" class="inspector__wraps">
         <span class="inspector__wraps-title">Обернуть текущий узел</span>
@@ -524,9 +640,9 @@ function removeBranch(idx: number) {
 
 .inspector__head {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   min-width: 0;
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--color-border);
@@ -552,41 +668,92 @@ function removeBranch(idx: number) {
   color: var(--color-accent);
 }
 
-.inspector__path {
-  min-width: 0;
-  overflow: hidden;
-  direction: rtl;
-  color: var(--color-text-muted);
+.inspector__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11.5px;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.inspector__nav {
-  display: flex;
+.inspector__crumb-sep {
+  color: var(--color-text-muted);
+  opacity: 0.6;
 }
 
-.inspector__up-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 8px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+.inspector__crumb {
+  padding: 1px 5px;
+  border: 1px solid transparent;
+  border-radius: 4px;
   background: var(--color-page);
   color: var(--color-text-muted);
   font: inherit;
-  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  user-select: none;
 }
 
-.inspector__up-btn:hover {
+.inspector__crumb:hover:not(:disabled) {
   border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.inspector__crumb--current {
+  background: transparent;
   color: var(--color-text);
+  font-weight: 700;
+  cursor: default;
+}
+
+.inspector__multi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-page);
+}
+
+.inspector__multi-badge {
+  font-size: var(--font-size-sm);
+}
+
+.inspector__multi-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inspector__multi-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+
+.inspector__multi-kind {
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+
+.inspector__multi-type {
+  font-weight: 600;
+}
+
+.inspector__multi-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .inspector__row {
@@ -628,6 +795,21 @@ function removeBranch(idx: number) {
   border-color: var(--color-accent);
 }
 
+.inspector__index-tip {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-muted);
+  color: var(--color-text);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.inspector__index-tip code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 700;
+}
+
 .inspector__branches {
   display: flex;
   flex-direction: column;
@@ -650,8 +832,34 @@ function removeBranch(idx: number) {
   gap: 6px;
 }
 
+.inspector__operand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inspector__operand-role {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.inspector__operand-sum {
+  color: var(--color-accent);
+}
+
+.inspector__operand-inline {
+  width: 84px;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
 .inspector__branch-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   flex: 1;
+  min-width: 0;
   padding: 6px 10px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -661,6 +869,9 @@ function removeBranch(idx: number) {
   font-size: 12px;
   font-weight: 600;
   text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -686,13 +897,6 @@ function removeBranch(idx: number) {
 .inspector__branch-del:hover {
   border-color: var(--color-danger);
   color: var(--color-danger);
-}
-
-.inspector__hint {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  line-height: 1.45;
 }
 
 .inspector__wraps {

@@ -1,21 +1,23 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import type { AstNode, SetNode, TaskAst } from "@/entities/combinatorics";
 import { UiButton, UiIcon, UiSegmented } from "@/shared/ui";
 import {
   cloneNode,
-  COMB_TASK_TEMPLATES,
   createDefaultAstNode,
   createDefaultSetNode,
-  type CombTaskTemplate,
   type SelectedTarget,
+  type SetMetrics,
   type VisibleTreeItem,
 } from "../model/astFactories";
+import type { RunnerStats } from "../model/useCombConstructor";
 import AstContextMenu, { type ContextMenuState } from "./AstContextMenu.vue";
 import AstJsonEditor from "./AstJsonEditor.vue";
 import AstNodeInspector from "./AstNodeInspector.vue";
 import AstTreeBranch from "./AstTreeBranch.vue";
 import CombHelpModal from "./CombHelpModal.vue";
+
+const WORKER_LIMIT = 2_500_000;
 
 const props = defineProps<{
   task: TaskAst;
@@ -23,10 +25,14 @@ const props = defineProps<{
   selectedItems: VisibleTreeItem[];
   primaryTarget: SelectedTarget;
   selectedNode: SetNode | AstNode | null;
+  setMetrics: SetMetrics;
   collapsedIds: ReadonlySet<string>;
   canUndo: boolean;
   canRedo: boolean;
   fullJsonError: string | null;
+  isRunning: boolean;
+  runnerStats: RunnerStats | null;
+  runnerError: string | null;
 }>();
 
 const mode = defineModel<"tree" | "json">("mode", { required: true });
@@ -36,6 +42,8 @@ const emit = defineEmits<{
   nodeClick: [target: SelectedTarget, modifiers: { ctrl: boolean; shift: boolean }];
   selectSingle: [target: SelectedTarget];
   toggleCollapse: [id: string];
+  collapseAll: [kind: "set" | "ast"];
+  expandAll: [kind: "set" | "ast"];
   moveStep: [delta: -1 | 1];
   arrowHorizontal: [dir: "left" | "right"];
   selectAll: [];
@@ -55,15 +63,36 @@ const emit = defineEmits<{
     path: Array<string | number>,
     nextParent: SetNode | AstNode,
   ];
-  applyTemplate: [tpl: CombTaskTemplate];
+  runVerification: [];
 }>();
 
-const templatesOpen = ref(false);
-const hotkeysOpen = ref(false);
 const helpOpen = ref(false);
 const ctxMenu = ref<ContextMenuState | null>(null);
-
 const zoomPercent = ref(100);
+
+const cardinalityBadge = computed(() => {
+  const c = props.setMetrics.cardinality;
+  if (c === null) return null;
+  if (!Number.isFinite(c) || c > WORKER_LIMIT) {
+    return {
+      text: !Number.isFinite(c) ? "|Ω| → ∞" : `|Ω| = ${c.toLocaleString("ru-RU")} (> 2.5M)`,
+      level: "danger" as const,
+      title: "Превышен лимит перебора Web Worker (2 500 000 исходов)",
+    };
+  }
+  if (c > 1_000_000) {
+    return {
+      text: `|Ω| = ${c.toLocaleString("ru-RU")}`,
+      level: "warn" as const,
+      title: "Большое пространство исходов: проверка может занять 1–2 секунды",
+    };
+  }
+  return {
+    text: `|Ω| = ${c.toLocaleString("ru-RU")}`,
+    level: "ok" as const,
+    title: "Оценка числа элементарных исходов",
+  };
+});
 
 function setZoom(next: number) {
   zoomPercent.value = Math.min(160, Math.max(70, Math.round(next / 10) * 10));
@@ -254,34 +283,38 @@ onBeforeUnmount(() => {
             <UiIcon name="rotateCcw" :size="14" />
           </button>
         </div>
-
-        <button
-          type="button"
-          class="comb-model-tab__pill-btn"
-          :aria-expanded="templatesOpen"
-          @click="
-            templatesOpen = !templatesOpen;
-            hotkeysOpen = false;
-          "
-        >
-          Шаблоны моделей
-        </button>
-
-        <button
-          v-if="mode === 'tree'"
-          type="button"
-          class="comb-model-tab__pill-btn"
-          :aria-expanded="hotkeysOpen"
-          @click="
-            hotkeysOpen = !hotkeysOpen;
-            templatesOpen = false;
-          "
-        >
-          Горячие клавиши
-        </button>
       </div>
 
       <div class="comb-model-tab__bar-right">
+        <div class="comb-model-tab__runner">
+          <UiButton
+            size="sm"
+            variant="secondary"
+            :disabled="isRunning || Boolean(fullJsonError)"
+            title="Запустить полный перебор в Web Worker и узнать точный ответ"
+            @click="emit('runVerification')"
+          >
+            <UiIcon name="play" :size="13" />
+            <span>{{ isRunning ? "Считаем..." : "Проверить" }}</span>
+          </UiButton>
+
+          <span
+            v-if="runnerError"
+            class="comb-model-tab__run-stat comb-model-tab__run-stat--err"
+            :title="runnerError"
+          >
+            {{ runnerError }}
+          </span>
+          <span
+            v-else-if="runnerStats"
+            class="comb-model-tab__run-stat comb-model-tab__run-stat--ok"
+            :title="`Подходящих исходов: ${runnerStats.valid} из ${runnerStats.total}, время: ${runnerStats.durationMs} мс`"
+          >
+            Ответ: <b>{{ runnerStats.valid.toLocaleString("ru-RU") }}</b> /
+            {{ runnerStats.total.toLocaleString("ru-RU") }} ({{ runnerStats.durationMs }} мс)
+          </span>
+        </div>
+
         <div class="comb-model-tab__zoom" role="group" aria-label="Масштаб области модели">
           <button
             type="button"
@@ -323,35 +356,6 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div v-if="templatesOpen" class="comb-model-tab__drawer">
-      <button
-        v-for="tpl in COMB_TASK_TEMPLATES"
-        :key="tpl.id"
-        type="button"
-        class="comb-model-tab__tpl-card"
-        @click="
-          emit('applyTemplate', tpl);
-          templatesOpen = false;
-        "
-      >
-        <strong class="comb-model-tab__tpl-title">{{ tpl.title }}</strong>
-        <span class="comb-model-tab__tpl-note">{{ tpl.note }}</span>
-      </button>
-    </div>
-
-    <div
-      v-if="hotkeysOpen && mode === 'tree'"
-      class="comb-model-tab__drawer comb-model-tab__hotkeys"
-    >
-      <span><kbd>ПКМ</kbd> Меню узла</span>
-      <span><kbd>Ctrl+Click</kbd> / <kbd>Shift+Click</kbd> Мультивыделение</span>
-      <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Навигация</span>
-      <span><kbd>Ctrl+C</kbd> / <kbd>Ctrl+V</kbd> Копировать / Вставить</span>
-      <span><kbd>Ctrl+D</kbd> Дублировать ветку</span>
-      <span><kbd>Del</kbd> Удалить ветку</span>
-      <span><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Shift+Z</kbd> Отмена / Повтор</span>
-    </div>
-
     <div v-if="mode === 'tree'" class="comb-model-tab__split">
       <section
         class="comb-model-tab__tree-pane"
@@ -360,7 +364,35 @@ onBeforeUnmount(() => {
         @wheel="onTreeWheel"
       >
         <div class="comb-model-tab__section">
-          <div class="comb-model-tab__section-head">sourceSet (пространство исходов)</div>
+          <div class="comb-model-tab__section-head">
+            <span>sourceSet (пространство исходов)</span>
+            <div class="comb-model-tab__section-tools">
+              <span
+                v-if="cardinalityBadge"
+                class="comb-model-tab__card-badge"
+                :class="`comb-model-tab__card-badge--${cardinalityBadge.level}`"
+                :title="cardinalityBadge.title"
+              >
+                {{ cardinalityBadge.text }}
+              </span>
+              <button
+                type="button"
+                class="comb-model-tab__mini-btn"
+                title="Развернуть все узлы множества"
+                @click="emit('expandAll', 'set')"
+              >
+                +
+              </button>
+              <button
+                type="button"
+                class="comb-model-tab__mini-btn"
+                title="Свернуть все узлы множества"
+                @click="emit('collapseAll', 'set')"
+              >
+                −
+              </button>
+            </div>
+          </div>
           <AstTreeBranch
             kind="set"
             :node="task.sourceSet"
@@ -375,7 +407,27 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="comb-model-tab__section">
-          <div class="comb-model-tab__section-head">verifier (предикат проверки item)</div>
+          <div class="comb-model-tab__section-head">
+            <span>verifier (предикат проверки item)</span>
+            <div class="comb-model-tab__section-tools">
+              <button
+                type="button"
+                class="comb-model-tab__mini-btn"
+                title="Развернуть все узлы верификатора"
+                @click="emit('expandAll', 'ast')"
+              >
+                +
+              </button>
+              <button
+                type="button"
+                class="comb-model-tab__mini-btn"
+                title="Свернуть все узлы верификатора"
+                @click="emit('collapseAll', 'ast')"
+              >
+                −
+              </button>
+            </div>
+          </div>
           <AstTreeBranch
             kind="ast"
             :node="task.verifier"
@@ -395,6 +447,7 @@ onBeforeUnmount(() => {
         :target="primaryTarget"
         :node="selectedNode"
         :selected-items="selectedItems"
+        :item-length="setMetrics.itemLength"
         @update="emit('updateNode', $event)"
         @select-path="emit('selectSingle', { kind: primaryTarget.kind, path: $event })"
         @wrap-group="emit('wrapGroup', $event)"
@@ -428,10 +481,6 @@ onBeforeUnmount(() => {
       v-if="helpOpen"
       @close="helpOpen = false"
       @insert-verifier="(ast, title) => emit('insertVerifier', ast, title)"
-      @open-templates="
-        templatesOpen = true;
-        hotkeysOpen = false;
-      "
     />
   </div>
 </template>
@@ -504,27 +553,33 @@ onBeforeUnmount(() => {
   transform: scaleX(-1);
 }
 
-.comb-model-tab__pill-btn {
+.comb-model-tab__runner {
   display: inline-flex;
   align-items: center;
-  height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
+  gap: var(--space-2);
+}
+
+.comb-model-tab__run-stat {
+  max-width: 320px;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: var(--color-page);
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--font-size-sm);
+  font-size: 12px;
   font-weight: 600;
-  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   user-select: none;
 }
 
-.comb-model-tab__pill-btn:hover,
-.comb-model-tab__pill-btn[aria-expanded="true"] {
-  border-color: var(--color-accent);
-  background: var(--color-accent-muted);
-  color: var(--color-accent);
+.comb-model-tab__run-stat--ok {
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+  color: var(--color-success);
+}
+
+.comb-model-tab__run-stat--err {
+  background: color-mix(in srgb, var(--color-danger) 14%, transparent);
+  color: var(--color-danger);
 }
 
 .comb-model-tab__zoom {
@@ -573,64 +628,6 @@ onBeforeUnmount(() => {
   cursor: default;
 }
 
-.comb-model-tab__drawer {
-  display: flex;
-  flex-wrap: wrap;
-  flex-shrink: 0;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-}
-
-.comb-model-tab__hotkeys {
-  gap: var(--space-2) var(--space-4);
-  color: var(--color-text-muted);
-  font-size: 12px;
-  user-select: none;
-}
-
-.comb-model-tab__hotkeys kbd {
-  padding: 1px 5px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--color-page);
-  color: var(--color-text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.comb-model-tab__tpl-card {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-page);
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  user-select: none;
-}
-
-.comb-model-tab__tpl-card:hover {
-  border-color: var(--color-accent);
-}
-
-.comb-model-tab__tpl-title {
-  font-size: var(--font-size-sm);
-  font-weight: 700;
-}
-
-.comb-model-tab__tpl-note {
-  color: var(--color-text-muted);
-  font-size: 12px;
-}
-
 .comb-model-tab__split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 420px;
@@ -663,7 +660,11 @@ onBeforeUnmount(() => {
 .comb-model-tab__section-head {
   position: sticky;
   left: 0;
-  padding-bottom: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: 5px;
   border-bottom: 1px solid var(--color-border);
   color: var(--color-text-muted);
   font-size: 12px;
@@ -671,6 +672,60 @@ onBeforeUnmount(() => {
   text-transform: uppercase;
   letter-spacing: 0.03em;
   user-select: none;
+}
+
+.comb-model-tab__section-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.comb-model-tab__card-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.comb-model-tab__card-badge--ok {
+  background: color-mix(in srgb, var(--color-success) 15%, transparent);
+  color: var(--color-success);
+}
+
+.comb-model-tab__card-badge--warn {
+  background: color-mix(in srgb, #e09132 16%, transparent);
+  color: #e09132;
+}
+
+.comb-model-tab__card-badge--danger {
+  background: color-mix(in srgb, var(--color-danger) 15%, transparent);
+  color: var(--color-danger);
+}
+
+.comb-model-tab__mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-page);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.comb-model-tab__mini-btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
 }
 
 .comb-model-tab__inspector {

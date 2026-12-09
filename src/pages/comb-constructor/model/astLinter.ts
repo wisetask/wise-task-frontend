@@ -231,6 +231,16 @@ function analyzeSetNode(
     return { isArray: false };
   }
 
+  if ("comment" in rec && rec.comment !== undefined && typeof rec.comment !== "string") {
+    const cSpan = span?.children?.get("comment");
+    diagnostics.push({
+      from: cSpan?.valueStart ?? from,
+      to: cSpan?.valueEnd ?? to,
+      severity: "warning",
+      message: "Поле 'comment' должно быть строкой.",
+    });
+  }
+
   const s = rec as unknown as SetNode;
   switch (s.type) {
     case "NumericSet": {
@@ -415,6 +425,16 @@ function analyzeAstNode(
       message: `Неизвестный узел AST '${String(rec.type)}'.${hint ? ` Возможно, имелось в виду '${hint}'?` : ""}`,
     });
     return;
+  }
+
+  if ("comment" in rec && rec.comment !== undefined && typeof rec.comment !== "string") {
+    const cSpan = span?.children?.get("comment");
+    diagnostics.push({
+      from: cSpan?.valueStart ?? from,
+      to: cSpan?.valueEnd ?? to,
+      severity: "warning",
+      message: "Поле 'comment' должно быть строкой.",
+    });
   }
 
   const a = rec as unknown as AstNode;

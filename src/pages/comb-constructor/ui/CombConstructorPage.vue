@@ -21,11 +21,13 @@ const {
   tagsRaw,
   isDraftSaved,
   savePulse,
+  hasUnsavedDbChanges,
   isClearing,
   selectedIds,
   selectedItems,
   primaryTarget,
   selectedNode,
+  setMetrics,
   collapsedIds,
   canUndo,
   canRedo,
@@ -34,6 +36,8 @@ const {
   selectSingle,
   handleNodeClick,
   toggleCollapse,
+  collapseAllInTree,
+  expandAllInTree,
   moveSelectionStep,
   handleArrowHorizontal,
   selectAllInActiveTree,
@@ -56,11 +60,11 @@ const {
   runToastAction,
   isRunning,
   runnerStats,
+  runnerError,
   existingCategories,
   isExistingInDb,
   readinessItems,
   readinessPercent,
-  applyTemplate,
   clearDraftWithUndo,
   importFromFile,
   runVerification,
@@ -193,6 +197,15 @@ onBeforeUnmount(() => {
             <circle cx="8" cy="8" r="2" />
           </svg>
           <svg
+            v-else-if="tab.id === 'model' && fullJsonError"
+            class="comb-constructor__tab-icon comb-constructor__tab-icon--error"
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+          >
+            <circle cx="8" cy="8" r="6.5" />
+            <path d="M8 5 V8.5 M8 11 H8.01" />
+          </svg>
+          <svg
             v-else-if="tabDoneMap[tab.id]"
             class="comb-constructor__tab-icon comb-constructor__tab-icon--done"
             viewBox="0 0 16 16"
@@ -238,6 +251,11 @@ onBeforeUnmount(() => {
         <UiButton size="sm" variant="primary" title="Ctrl+Enter" @click="saveToDatabase">
           <UiIcon name="check" :size="14" />
           <span>{{ isExistingInDb ? "Обновить в базе" : "Сохранить в базу" }}</span>
+          <span
+            v-if="isExistingInDb && hasUnsavedDbChanges"
+            class="comb-constructor__unsaved-dot"
+            title="Есть несохранённые изменения в базе"
+          />
         </UiButton>
       </div>
     </header>
@@ -282,13 +300,19 @@ onBeforeUnmount(() => {
         :selected-items="selectedItems"
         :primary-target="primaryTarget"
         :selected-node="selectedNode"
+        :set-metrics="setMetrics"
         :collapsed-ids="collapsedIds"
         :can-undo="canUndo"
         :can-redo="canRedo"
         :full-json-error="fullJsonError"
+        :is-running="isRunning"
+        :runner-stats="runnerStats"
+        :runner-error="runnerError"
         @node-click="handleNodeClick"
         @select-single="selectSingle"
         @toggle-collapse="toggleCollapse"
+        @collapse-all="collapseAllInTree"
+        @expand-all="expandAllInTree"
         @move-step="moveSelectionStep"
         @arrow-horizontal="handleArrowHorizontal"
         @select-all="selectAllInActiveTree"
@@ -304,7 +328,7 @@ onBeforeUnmount(() => {
         @update-node="updateSelectedNode"
         @insert-verifier="onInsertRecipeVerifier"
         @quick-add-branch="onQuickAddBranch"
-        @apply-template="applyTemplate"
+        @run-verification="runVerification"
       />
 
       <CombStudentTab
@@ -465,6 +489,11 @@ onBeforeUnmount(() => {
   stroke-width: 1.8;
 }
 
+.comb-constructor__tab-icon--error {
+  stroke: var(--color-danger);
+  stroke-width: 1.8;
+}
+
 .comb-constructor__actions {
   display: flex;
   flex-wrap: wrap;
@@ -498,6 +527,14 @@ onBeforeUnmount(() => {
 .comb-constructor__file-btn:hover {
   border-color: var(--color-accent);
   background: var(--color-surface-hover);
+}
+
+.comb-constructor__unsaved-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.9;
 }
 
 .comb-constructor__notice {

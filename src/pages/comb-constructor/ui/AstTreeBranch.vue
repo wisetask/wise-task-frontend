@@ -48,6 +48,10 @@ const summary = computed(() =>
     : summarizeAstNode(props.node as AstNode),
 );
 
+const commentText = computed(() =>
+  typeof props.node.comment === "string" ? props.node.comment.trim() : "",
+);
+
 const canQuickAdd = computed(() => {
   const t = props.node.type;
   return t === "DecartSet" || t === "UnionSet" || t === "And" || t === "Or";
@@ -98,6 +102,7 @@ function onRowContextMenu(event: MouseEvent) {
         'tree-row--set': kind === 'set',
       }"
       :style="{ paddingLeft: `calc(${depth * 18 + 6}px * var(--tree-scale, 1))` }"
+      :title="commentText || undefined"
       @click="onRowClick"
       @contextmenu="onRowContextMenu"
     >
@@ -116,6 +121,7 @@ function onRowContextMenu(event: MouseEvent) {
       <span v-if="role" class="tree-row__role">{{ role }}:</span>
       <span class="tree-row__type">{{ node.type }}</span>
       <span v-if="summary" class="tree-row__summary">{{ summary }}</span>
+      <span v-if="commentText" class="tree-row__comment">// {{ commentText }}</span>
 
       <button
         v-if="canQuickAdd"
@@ -256,6 +262,18 @@ function onRowContextMenu(event: MouseEvent) {
 .tree-row__summary {
   color: var(--color-text);
   opacity: 0.85;
+  white-space: nowrap;
+}
+
+.tree-row__comment {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-text-muted) 11%, transparent);
+  color: var(--color-text-muted);
+  font-family: var(--font-family);
+  font-size: calc(11.5px * var(--tree-scale, 1));
+  font-style: italic;
   white-space: nowrap;
 }
 

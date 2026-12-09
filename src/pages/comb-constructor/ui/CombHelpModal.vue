@@ -15,7 +15,6 @@ import {
 const emit = defineEmits<{
   close: [];
   insertVerifier: [ast: AstNode, title: string];
-  openTemplates: [];
 }>();
 
 const activeSection = ref<HelpSectionId>("quickstart");
@@ -96,11 +95,6 @@ function copySnippet(key: string, text: string) {
 function handleInsertAst(ast: AstNode, title: string) {
   emit("insertVerifier", cloneNode(ast), title);
   emit("close");
-}
-
-function onOpenTemplates() {
-  emit("close");
-  emit("openTemplates");
 }
 
 function onGlobalKeyDown(event: KeyboardEvent) {
@@ -398,13 +392,6 @@ onBeforeUnmount(() => {
           </section>
         </div>
       </div>
-
-      <footer class="comb-help__footer">
-        <span>Нужна готовая заготовка задачи целиком?</span>
-        <button type="button" class="comb-help__footer-btn" @click="onOpenTemplates">
-          Открыть шаблоны моделей
-        </button>
-      </footer>
     </section>
   </div>
 </template>
@@ -778,39 +765,6 @@ onBeforeUnmount(() => {
   justify-content: flex-end;
   gap: var(--space-2);
   padding-top: 2px;
-}
-
-.comb-help__footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--color-border);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.comb-help__footer-btn {
-  padding: 6px var(--space-3);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-md);
-  background: var(--color-accent-muted);
-  color: var(--color-accent);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.comb-help__footer-btn:hover {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-.comb-help__footer-btn:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
 }
 
 @keyframes comb-help-fade {

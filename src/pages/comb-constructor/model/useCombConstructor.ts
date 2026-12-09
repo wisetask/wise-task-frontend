@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch, nextTick } from "vue";
 import {
   decodeLegacyXml,
   solveTaskInWorker,
@@ -12,13 +12,14 @@ import { downloadText } from "@/shared/lib/downloadText";
 import { clearCombDraft, loadCombDraft, saveCombDraft } from "../lib/savedCombDraft";
 import {
   cloneNode,
+  collectCollapsibleIds,
   createDefaultAstNode,
   createDefaultSetNode,
   createEmptyCombTask,
+  estimateSetMetrics,
   flattenVisibleTree,
   parseTargetId,
   targetId,
-  type CombTaskTemplate,
   type SelectedTarget,
   type VisibleTreeItem,
 } from "./astFactories";
@@ -55,6 +56,7 @@ export function useCombConstructor() {
 
   const isDraftSaved = ref(true);
   const savePulse = ref(0);
+  const hasUnsavedDbChanges = ref(false);
   const isClearing = ref(false);
   const clearedBackup = ref<TaskAst | null>(null);
 
@@ -71,6 +73,7 @@ export function useCombConstructor() {
   const fullJsonError = ref<string | null>(null);
   let isInternalSync = false;
   let isHistoryApplying = false;
+  let jsonEditSessionPushed = false;
 
   const alertError = ref<string | null>(null);
   const alertSuccess = ref<string | null>(null);
@@ -96,6 +99,8 @@ export function useCombConstructor() {
     const idSet = new Set(selectedIds.value);
     return visibleItems.value.filter((item) => idSet.has(item.id));
   });
+
+  const setMetrics = computed(() => estimateSetMetrics(task.value.sourceSet));
 
   const canUndo = computed(() => undoStack.value.length > 0);
   const canRedo = computed(() => redoStack.value.length > 0);
@@ -169,6 +174,7 @@ export function useCombConstructor() {
     task.value.sourceSet = prev.sourceSet;
     task.value.verifier = prev.verifier;
     isHistoryApplying = false;
+    runnerStats.value = null;
     showToast("Действие отменено (Undo)");
   }
 
@@ -183,6 +189,7 @@ export function useCombConstructor() {
     task.value.sourceSet = next.sourceSet;
     task.value.verifier = next.verifier;
     isHistoryApplying = false;
+    runnerStats.value = null;
     showToast("Действие возвращено (Redo)");
   }
 
@@ -199,6 +206,10 @@ export function useCombConstructor() {
     toast.value = null;
   }
 
+  watch(modelPaneMode, () => {
+    jsonEditSessionPushed = false;
+  });
+
   watch(tagsRaw, (raw) => {
     if (isInternalSync) return;
     const parsed = raw
@@ -213,12 +224,44 @@ export function useCombConstructor() {
   });
 
   watch(
+    () => [task.value.sourceSet, task.value.verifier],
+    () => {
+      if (isInternalSync || isHistoryApplying) return;
+      runnerStats.value = null;
+      runnerError.value = null;
+    },
+    { deep: true },
+  );
+
+  watch(
     task,
     (nextTask) => {
       isDraftSaved.value = saveCombDraft(nextTask);
       savePulse.value += 1;
 
       if (isInternalSync) return;
+      hasUnsavedDbChanges.value = true;
+      const serialized = JSON.stringify(nextTask, null, 2);
+      if (fullJsonText.value !== serialized) {
+        isInternalSync = true;
+        fullJsonText.value = serialized;
+        fullJsonError.value = null;
+        nextTick(() => {
+          isInternalSync = false;
+        });
+      }
+    },
+    { deep: true },
+  );
+
+  watch(
+    task,
+    (nextTask) => {
+      isDraftSaved.value = saveCombDraft(nextTask);
+      savePulse.value += 1;
+
+      if (isInternalSync) return;
+      hasUnsavedDbChanges.value = true;
       isInternalSync = true;
       fullJsonText.value = JSON.stringify(nextTask, null, 2);
       fullJsonError.value = null;
@@ -240,9 +283,23 @@ export function useCombConstructor() {
         return;
       }
       fullJsonError.value = null;
-      pushHistory();
+      if (!jsonEditSessionPushed) {
+        pushHistory();
+        jsonEditSessionPushed = true;
+      }
+      hasUnsavedDbChanges.value = true;
+      runnerStats.value = null;
       isInternalSync = true;
-      task.value = parsed;
+      task.value = {
+        ...parsed,
+        metadata: {
+          name: parsed.metadata?.name ?? "",
+          desc: parsed.metadata?.desc ?? "",
+          ...(parsed.metadata?.category ? { category: parsed.metadata.category } : {}),
+          ...(parsed.metadata?.tags?.length ? { tags: [...parsed.metadata.tags] } : {}),
+          ...(parsed.metadata?.images?.length ? { images: [...parsed.metadata.images] } : {}),
+        },
+      };
       tagsRaw.value = (parsed.metadata?.tags ?? []).join(", ");
       selectedIds.value = [targetId("set", [])];
       anchorId.value = targetId("set", []);
@@ -349,6 +406,23 @@ export function useCombConstructor() {
     const next = new Set(collapsedIds.value);
     if (next.has(id)) next.delete(id);
     else next.add(id);
+    collapsedIds.value = next;
+  }
+
+  function collapseAllInTree(kind: "set" | "ast") {
+    const root = kind === "set" ? task.value.sourceSet : task.value.verifier;
+    const ids = collectCollapsibleIds(kind, root);
+    const next = new Set(collapsedIds.value);
+    for (const id of ids) next.add(id);
+    collapsedIds.value = next;
+  }
+
+  function expandAllInTree(kind: "set" | "ast") {
+    const prefix = `${kind}:`;
+    const next = new Set(collapsedIds.value);
+    for (const id of next) {
+      if (id.startsWith(prefix)) next.delete(id);
+    }
     collapsedIds.value = next;
   }
 
@@ -629,7 +703,7 @@ export function useCombConstructor() {
     alertSuccess.value = null;
   }
 
-  function applyLoadedTask(loaded: TaskAst) {
+  function applyLoadedTask(loaded: TaskAst, markUnsaved = true) {
     isInternalSync = true;
     task.value = {
       id: loaded.id || crypto.randomUUID(),
@@ -654,44 +728,24 @@ export function useCombConstructor() {
     selectSingle({ kind: "set", path: [] });
     undoStack.value = [];
     redoStack.value = [];
+    jsonEditSessionPushed = false;
+    hasUnsavedDbChanges.value = markUnsaved;
     isInternalSync = false;
 
     runnerStats.value = null;
     runnerError.value = null;
   }
 
-  function applyTemplate(tpl: CombTaskTemplate) {
-    clearAlerts();
-    const built = tpl.build();
-    applyLoadedTask({
-      id: task.value.id,
-      metadata: {
-        name: task.value.metadata.name.trim() ? task.value.metadata.name : built.metadata.name,
-        desc: task.value.metadata.desc.trim() ? task.value.metadata.desc : built.metadata.desc,
-        category: task.value.metadata.category?.trim()
-          ? task.value.metadata.category
-          : built.metadata.category,
-        tags:
-          task.value.metadata.tags && task.value.metadata.tags.length > 0
-            ? task.value.metadata.tags
-            : built.metadata.tags,
-      },
-      sourceSet: built.sourceSet,
-      verifier: built.verifier,
-    });
-    showToast(`Применён шаблон «${tpl.title}»`);
-  }
-
   function clearDraftWithUndo() {
     clearAlerts();
     clearedBackup.value = cloneNode(task.value);
     clearCombDraft();
-    applyLoadedTask(createEmptyCombTask());
+    applyLoadedTask(createEmptyCombTask(), false);
     activeTab.value = "main";
     isClearing.value = false;
     showToast("Черновик очищен.", "Вернуть", () => {
       if (clearedBackup.value) {
-        applyLoadedTask(clearedBackup.value);
+        applyLoadedTask(clearedBackup.value, true);
         clearedBackup.value = null;
       }
     });
@@ -707,7 +761,7 @@ export function useCombConstructor() {
           'encoding="utf-8"',
         );
         const converted = new XmlTaskConverter(decoded).convert();
-        applyLoadedTask(converted);
+        applyLoadedTask(converted, true);
         alertSuccess.value = `Legacy XML «${converted.metadata.name || file.name}» импортирован в конструктор`;
         return;
       }
@@ -719,7 +773,22 @@ export function useCombConstructor() {
           "Файл не соответствует формату TaskAst (отсутствуют sourceSet или verifier)",
         );
       }
-      applyLoadedTask(parsed as TaskAst);
+      applyLoadedTask(
+        {
+          id: parsed.id ?? crypto.randomUUID(),
+          metadata: {
+            name: parsed.metadata?.name ?? file.name.replace(/\.json$/i, ""),
+            desc: parsed.metadata?.desc ?? "",
+            category: parsed.metadata?.category,
+            tags: parsed.metadata?.tags,
+            images: parsed.metadata?.images,
+          },
+          systemInfo: parsed.systemInfo,
+          sourceSet: parsed.sourceSet,
+          verifier: parsed.verifier,
+        },
+        true,
+      );
       alertSuccess.value = `Задача «${task.value.metadata.name || file.name}» загружена`;
     } catch (err) {
       alertError.value = err instanceof Error ? err.message : "Не удалось импортировать файл";
@@ -739,7 +808,7 @@ export function useCombConstructor() {
         ...cloneNode(task.value),
         id: `preview-${Date.now()}`,
       };
-      const res = await solveTaskInWorker(snapshot);
+      const res = await solveTaskInWorker(snapshot, { skipCache: true });
       const stats: RunnerStats = {
         valid: res.valid,
         total: res.total,
@@ -793,6 +862,7 @@ export function useCombConstructor() {
         task.value.id = created.id;
         alertSuccess.value = `Задача «${created.metadata.name}» сохранена в базу задач`;
       }
+      hasUnsavedDbChanges.value = false;
       saveCombDraft(task.value);
     } catch (err) {
       alertError.value = err instanceof Error ? err.message : "Ошибка сохранения в IndexedDB";
@@ -818,11 +888,13 @@ export function useCombConstructor() {
     tagsRaw,
     isDraftSaved,
     savePulse,
+    hasUnsavedDbChanges,
     isClearing,
     selectedIds,
     selectedItems,
     primaryTarget,
     selectedNode,
+    setMetrics,
     collapsedIds,
     canUndo,
     canRedo,
@@ -831,6 +903,8 @@ export function useCombConstructor() {
     selectSingle,
     handleNodeClick,
     toggleCollapse,
+    collapseAllInTree,
+    expandAllInTree,
     moveSelectionStep,
     handleArrowHorizontal,
     selectAllInActiveTree,
@@ -858,7 +932,6 @@ export function useCombConstructor() {
     isExistingInDb,
     readinessItems,
     readinessPercent,
-    applyTemplate,
     clearDraftWithUndo,
     importFromFile,
     runVerification,
