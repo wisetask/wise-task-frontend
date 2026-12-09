@@ -8,13 +8,21 @@ import GraphEditor from "./GraphEditor.vue";
 
 enableAutoUnmount(afterEach);
 
-function mountEditor(graph: Graph, tool: EditorTool, readonly = false) {
+function createDataTransfer(types: string[], files: File[] = []) {
+  return {
+    types,
+    files,
+  };
+}
+
+function mountEditor(graph: Graph, tool: EditorTool, readonly = false, loadFromFile = false) {
   const wrapper = mount(GraphEditor, {
     attachTo: document.body,
     props: {
       graph: graph,
       tool: tool,
       readonly: readonly,
+      loadFromFile,
       "onUpdate:graph": (value: Graph) => wrapper.setProps({ graph: value }),
       "onUpdate:tool": (value: EditorTool) => wrapper.setProps({ tool: value }),
     },
@@ -479,5 +487,80 @@ describe("graph editor", () => {
     await clickVertex(wrapper, 0, false);
     await pressWith("ArrowRight", false, false);
     expect(graphOf(wrapper).vertices[0].x).toBe(100);
+  });
+
+  it("shows and hides the drop overlay on file dragenter and dragleave", async () => {
+    const wrapper = mountEditor(createEmptyGraph(false), "select", false, true);
+    const stage = wrapper.find(".graph-editor__stage");
+    const dt = createDataTransfer(["Files"]);
+
+    await stage.trigger("dragenter", { dataTransfer: dt });
+    expect(wrapper.find(".graph-editor__drop-card").exists()).toBe(true);
+
+    await stage.trigger("dragenter", { dataTransfer: dt });
+    expect(wrapper.find(".graph-editor__drop-card").exists()).toBe(true);
+
+    await stage.trigger("dragleave", { dataTransfer: dt });
+    expect(wrapper.find(".graph-editor__drop-card").exists()).toBe(true);
+
+    await stage.trigger("dragleave", { dataTransfer: dt });
+    expect(wrapper.find(".graph-editor__drop-card").exists()).toBe(false);
+
+    await stage.trigger("dragleave", { dataTransfer: dt });
+    await stage.trigger("dragenter", { dataTransfer: dt });
+    expect(wrapper.find(".graph-editor__drop-card").exists()).toBe(true);
+  });
+
+  it("ignores drag events without files (hasFiles = false)", async () => {
+    const wrapper = mountEditor(createEmptyGraph(false), "select", false, true);
+    const stage = wrapper.find(".graph-editor__stage");
+
+    await stage.trigger("dragenter", { dataTransfer: createDataTransfer(["text/plain"]) });
+    expect(wrapper.find(".graph-editor__drop-card").exists()).toBe(false);
+
+    await stage.trigger("dragenter", {});
+    expect(wrapper.find(".graph-editor__drop-card").exists()).toBe(false);
+
+    const fileDt = createDataTransfer(["Files"]);
+    await stage.trigger("dragenter", { dataTransfer: fileDt });
+    await stage.trigger("dragleave", { dataTransfer: createDataTransfer(["text/plain"]) });
+    expect(wrapper.find(".graph-editor__drop-card").exists()).toBe(true);
+  });
+
+  it("emits dropFile and hides overlay when a file is dropped", async () => {
+    const wrapper = mountEditor(createEmptyGraph(false), "select", false, true);
+    const stage = wrapper.find(".graph-editor__stage");
+    const file = new File(['{"vertices":[],"edges":[]}'], "graph.json", {
+      type: "application/json",
+    });
+    const dt = createDataTransfer(["Files"], [file]);
+
+    await stage.trigger("dragenter", { dataTransfer: dt });
+    expect(wrapper.find(".graph-editor__drop-card").exists()).toBe(true);
+
+    await stage.trigger("drop", { dataTransfer: dt });
+    expect(wrapper.find(".graph-editor__drop-card").exists()).toBe(false);
+    expect(wrapper.emitted("dropFile")).toEqual([[file]]);
+  });
+
+  it("does not emit dropFile when dropped without files", async () => {
+    const wrapper = mountEditor(createEmptyGraph(false), "select", false, true);
+    const stage = wrapper.find(".graph-editor__stage");
+
+    await stage.trigger("drop", { dataTransfer: createDataTransfer(["Files"], []) });
+    expect(wrapper.emitted("dropFile")).toBeUndefined();
+  });
+
+  it("ignores file drag and drop in readonly mode", async () => {
+    const wrapper = mountEditor(createEmptyGraph(false), "select", true);
+    const stage = wrapper.find(".graph-editor__stage");
+    const file = new File(["{}"], "graph.json", { type: "application/json" });
+    const dt = createDataTransfer(["Files"], [file]);
+
+    await stage.trigger("dragenter", { dataTransfer: dt });
+    expect(wrapper.find(".graph-editor__drop-card").exists()).toBe(false);
+
+    await stage.trigger("drop", { dataTransfer: dt });
+    expect(wrapper.emitted("dropFile")).toBeUndefined();
   });
 });
