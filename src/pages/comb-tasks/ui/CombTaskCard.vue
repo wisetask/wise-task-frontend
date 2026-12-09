@@ -14,6 +14,12 @@ const props = defineProps<{
 const catClass = computed(() => `comb-cat-${categoryColor(props.task.metadata.category ?? "")}`);
 const nameParts = computed(() => highlightParts(props.task.metadata.name, props.searchQuery));
 const setBadge = computed(() => shortSetBadge(props.task.sourceSet));
+
+const isLegacy = computed(
+  () =>
+    props.task.systemInfo?.sourceFormat === "legacy-xml" ||
+    Boolean(props.task.systemInfo?.isAutoConverted),
+);
 </script>
 
 <template>
@@ -42,6 +48,14 @@ const setBadge = computed(() => shortSetBadge(props.task.sourceSet));
       </span>
 
       <span class="comb-task-card__model-chip">{{ setBadge }}</span>
+
+      <span
+        v-if="isLegacy"
+        class="comb-task-card__legacy-badge"
+        title="Задача конвертирована из старого XML-сборника"
+      >
+        legacy
+      </span>
 
       <span v-for="tag in task.metadata.tags ?? []" :key="tag" class="comb-task-card__tag">
         #{{ tag }}
@@ -161,17 +175,30 @@ const setBadge = computed(() => shortSetBadge(props.task.sourceSet));
 }
 
 .comb-task-card__mark--solved {
-  background: color-mix(in srgb, var(--color-success) 18%, transparent);
-  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-solved) 15%, transparent);
+  color: var(--color-solved);
 }
 
 .comb-task-card__mark--tried {
-  background: color-mix(in srgb, var(--color-accent-secondary) 20%, transparent);
+  background: color-mix(in srgb, var(--color-accent-secondary) 16%, transparent);
   color: var(--color-accent-secondary);
 }
 
 .comb-task-card__mark--tried svg {
   fill: currentColor;
+}
+
+.comb-task-card__legacy-badge {
+  padding: 2px 7px;
+  border: 1px dashed color-mix(in srgb, var(--color-text-muted) 45%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: lowercase;
 }
 
 .comb-task-card__name {
@@ -231,18 +258,18 @@ const setBadge = computed(() => shortSetBadge(props.task.sourceSet));
   --cat: var(--color-accent);
 }
 .comb-cat-1 {
-  --cat: var(--color-accent-secondary);
+  --cat: #2563eb;
 }
 .comb-cat-2 {
-  --cat: var(--color-success);
+  --cat: #7c3aed;
 }
 .comb-cat-3 {
-  --cat: #14b8a6;
+  --cat: #d97706;
 }
 .comb-cat-4 {
-  --cat: #84cc16;
+  --cat: #e11d48;
 }
 .comb-cat-5 {
-  --cat: #06b6d4;
+  --cat: #0891b2;
 }
 </style>

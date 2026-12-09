@@ -139,8 +139,7 @@ onBeforeUnmount(() => {
         class="app-sidebar__logo"
         :title="compactMode ? 'WiseTask' : undefined"
       >
-        <DomainLogo :domain-id="activeDomain.id" />
-        <span v-if="!compactMode" class="app-sidebar__logo-text">WiseTask</span>
+        <DomainLogo :domain-id="activeDomain.id" :show-text="!compactMode" />
       </RouterLink>
 
       <button
@@ -260,10 +259,6 @@ onBeforeUnmount(() => {
 .app-sidebar--collapsed .app-sidebar__head {
   justify-content: center;
   padding: 0;
-}
-
-.app-sidebar__logo-text {
-  user-select: none;
 }
 
 .app-sidebar__logo {
