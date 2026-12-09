@@ -50,6 +50,7 @@ type Documents = {
     "\n  mutation CreateLibraryGraph($graph: GraphInput!) {\n    createGraph(graph: $graph) {\n      id\n    }\n  }\n": typeof types.CreateLibraryGraphDocument,
     "\n  mutation GenerateLibraryGraph($request: GenerateGraphRequest!) {\n    generateGraph(generateGraphRequest: $request) {\n      ...LibraryGraphStructure\n    }\n  }\n": typeof types.GenerateLibraryGraphDocument,
     "\n  mutation DeleteLibraryGraph($id: ID!) {\n    deleteGraph(id: $id)\n  }\n": typeof types.DeleteLibraryGraphDocument,
+    "\n  mutation ExecutePluginOnGraphs($request: ExecutePluginOnGraphsInput!) {\n    executePluginOnGraphs(executePluginRequest: $request)\n  }\n": typeof types.ExecutePluginOnGraphsDocument,
     "\n  query GetTaskAttempts($taskId: String!, $authorId: String!, $pageSize: Int!) {\n    getAllTaskSolutions(\n      request: {\n        taskId: $taskId\n        authorId: $authorId\n        pagination: { page: 0, pageSize: $pageSize }\n      }\n    ) {\n      items {\n        id\n        isCorrect\n      }\n    }\n  }\n": typeof types.GetTaskAttemptsDocument,
     "\n  query GetAttemptGraph($id: ID!) {\n    getTaskSolution(id: $id) {\n      __typename\n      id\n      ... on SolutionGraph {\n        graphs {\n          id\n          isDirect\n          vertexList {\n            id\n            weight\n            label\n            xCoordinate\n            yCoordinate\n            color\n          }\n          edgeList {\n            source\n            target\n            weight\n            label\n            color\n          }\n        }\n      }\n    }\n  }\n": typeof types.GetAttemptGraphDocument,
     "\n  query GetTaskGraph($id: ID!) {\n    getTask(id: $id) {\n      __typename\n      id\n      ... on TaskGraph {\n        graph {\n          id\n          isDirect\n          vertexList {\n            id\n            weight\n            label\n            xCoordinate\n            yCoordinate\n            color\n          }\n          edgeList {\n            source\n            target\n            weight\n            label\n            color\n          }\n        }\n      }\n    }\n  }\n": typeof types.GetTaskGraphDocument,
@@ -91,6 +92,7 @@ const documents: Documents = {
     "\n  mutation CreateLibraryGraph($graph: GraphInput!) {\n    createGraph(graph: $graph) {\n      id\n    }\n  }\n": types.CreateLibraryGraphDocument,
     "\n  mutation GenerateLibraryGraph($request: GenerateGraphRequest!) {\n    generateGraph(generateGraphRequest: $request) {\n      ...LibraryGraphStructure\n    }\n  }\n": types.GenerateLibraryGraphDocument,
     "\n  mutation DeleteLibraryGraph($id: ID!) {\n    deleteGraph(id: $id)\n  }\n": types.DeleteLibraryGraphDocument,
+    "\n  mutation ExecutePluginOnGraphs($request: ExecutePluginOnGraphsInput!) {\n    executePluginOnGraphs(executePluginRequest: $request)\n  }\n": types.ExecutePluginOnGraphsDocument,
     "\n  query GetTaskAttempts($taskId: String!, $authorId: String!, $pageSize: Int!) {\n    getAllTaskSolutions(\n      request: {\n        taskId: $taskId\n        authorId: $authorId\n        pagination: { page: 0, pageSize: $pageSize }\n      }\n    ) {\n      items {\n        id\n        isCorrect\n      }\n    }\n  }\n": types.GetTaskAttemptsDocument,
     "\n  query GetAttemptGraph($id: ID!) {\n    getTaskSolution(id: $id) {\n      __typename\n      id\n      ... on SolutionGraph {\n        graphs {\n          id\n          isDirect\n          vertexList {\n            id\n            weight\n            label\n            xCoordinate\n            yCoordinate\n            color\n          }\n          edgeList {\n            source\n            target\n            weight\n            label\n            color\n          }\n        }\n      }\n    }\n  }\n": types.GetAttemptGraphDocument,
     "\n  query GetTaskGraph($id: ID!) {\n    getTask(id: $id) {\n      __typename\n      id\n      ... on TaskGraph {\n        graph {\n          id\n          isDirect\n          vertexList {\n            id\n            weight\n            label\n            xCoordinate\n            yCoordinate\n            color\n          }\n          edgeList {\n            source\n            target\n            weight\n            label\n            color\n          }\n        }\n      }\n    }\n  }\n": types.GetTaskGraphDocument,
@@ -254,6 +256,10 @@ export function graphql(source: "\n  mutation GenerateLibraryGraph($request: Gen
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation DeleteLibraryGraph($id: ID!) {\n    deleteGraph(id: $id)\n  }\n"): (typeof documents)["\n  mutation DeleteLibraryGraph($id: ID!) {\n    deleteGraph(id: $id)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ExecutePluginOnGraphs($request: ExecutePluginOnGraphsInput!) {\n    executePluginOnGraphs(executePluginRequest: $request)\n  }\n"): (typeof documents)["\n  mutation ExecutePluginOnGraphs($request: ExecutePluginOnGraphsInput!) {\n    executePluginOnGraphs(executePluginRequest: $request)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
