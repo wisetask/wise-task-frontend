@@ -15,13 +15,14 @@ function createDataTransfer(types: string[], files: File[] = []) {
   };
 }
 
-function mountEditor(graph: Graph, tool: EditorTool, readonly = false) {
+function mountEditor(graph: Graph, tool: EditorTool, readonly = false, loadFromFile = false) {
   const wrapper = mount(GraphEditor, {
     attachTo: document.body,
     props: {
       graph: graph,
       tool: tool,
       readonly: readonly,
+      loadFromFile,
       "onUpdate:graph": (value: Graph) => wrapper.setProps({ graph: value }),
       "onUpdate:tool": (value: EditorTool) => wrapper.setProps({ tool: value }),
     },
@@ -456,7 +457,7 @@ describe("graph editor", () => {
   });
 
   it("shows and hides the drop overlay on file dragenter and dragleave", async () => {
-    const wrapper = mountEditor(createEmptyGraph(false), "select");
+    const wrapper = mountEditor(createEmptyGraph(false), "select", false, true);
     const stage = wrapper.find(".graph-editor__stage");
     const dt = createDataTransfer(["Files"]);
 
@@ -478,7 +479,7 @@ describe("graph editor", () => {
   });
 
   it("ignores drag events without files (hasFiles = false)", async () => {
-    const wrapper = mountEditor(createEmptyGraph(false), "select");
+    const wrapper = mountEditor(createEmptyGraph(false), "select", false, true);
     const stage = wrapper.find(".graph-editor__stage");
 
     await stage.trigger("dragenter", { dataTransfer: createDataTransfer(["text/plain"]) });
@@ -494,7 +495,7 @@ describe("graph editor", () => {
   });
 
   it("emits dropFile and hides overlay when a file is dropped", async () => {
-    const wrapper = mountEditor(createEmptyGraph(false), "select");
+    const wrapper = mountEditor(createEmptyGraph(false), "select", false, true);
     const stage = wrapper.find(".graph-editor__stage");
     const file = new File(['{"vertices":[],"edges":[]}'], "graph.json", {
       type: "application/json",
@@ -510,7 +511,7 @@ describe("graph editor", () => {
   });
 
   it("does not emit dropFile when dropped without files", async () => {
-    const wrapper = mountEditor(createEmptyGraph(false), "select");
+    const wrapper = mountEditor(createEmptyGraph(false), "select", false, true);
     const stage = wrapper.find(".graph-editor__stage");
 
     await stage.trigger("drop", { dataTransfer: createDataTransfer(["Files"], []) });
