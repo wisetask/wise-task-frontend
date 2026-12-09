@@ -15,7 +15,7 @@ import { CONDITION_DRAG_TYPE, PLUGIN_DRAG_TYPE, pluginTypeTitle } from "../model
 import PluginTypeIcon from "./PluginTypeIcon.vue";
 
 const conditions = defineModel<TaskCondition[]>({ required: true });
-const props = defineProps<{ dropZone: HTMLElement | null }>();
+const props = defineProps<{ dropZone?: HTMLElement | null }>();
 const emit = defineEmits<{
   "drop-plugin": [pluginId: string, index: number];
   "drag-over-change": [isDragOver: boolean];

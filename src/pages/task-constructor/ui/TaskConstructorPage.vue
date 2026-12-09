@@ -1177,7 +1177,10 @@ onBeforeUnmount(() => {
             :used="conditionUsage"
             @pick="addPlugin"
             @plugin-drag-start="isPluginDragActive = true"
-            @plugin-drag-end="isPluginDragActive = false"
+            @plugin-drag-end="
+              isPluginDragActive = false;
+              isConditionsDragOver = false;
+            "
           />
         </div>
         <div
