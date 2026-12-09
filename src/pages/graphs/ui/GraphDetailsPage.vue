@@ -8,6 +8,7 @@ import { downloadText } from "@/shared/lib/downloadText";
 import { UiButton } from "@/shared/ui";
 import { GraphCanvas } from "@/widgets/graph-editor";
 import { DeleteLibraryGraph, loadLibraryGraph, type LibraryGraph } from "@/widgets/graph-library";
+import { PluginOnGraph } from "@/widgets/plugin-runner";
 
 const props = defineProps<{ id: string }>();
 const router = useRouter();
@@ -115,6 +116,7 @@ async function remove() {
           </div>
           <p v-if="deleteFailed" role="alert">Не получилось удалить граф.</p>
         </div>
+        <PluginOnGraph v-if="canUse" class="graph-details__plugin" :graph="item.graph" />
       </div>
       <GraphCanvas class="graph-details__canvas" :graph="item.graph" readonly pan-mode />
     </section>
@@ -155,6 +157,10 @@ async function remove() {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+}
+
+.graph-details__plugin {
+  margin-top: var(--space-5);
 }
 
 .graph-details__canvas {
