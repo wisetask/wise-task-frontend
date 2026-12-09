@@ -1,0 +1,68 @@
+.user-page {
+  display: grid;
+  gap: var(--space-5);
+  width: min(100%, 880px);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  box-sizing: border-box;
+}
+
+.user-page__back {
+  justify-self: start;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+}
+
+.user-page__back:hover {
+  color: var(--color-accent);
+}
+
+.user-page__back:focus-visible,
+.user-page__email:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.user-page__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.user-page__initials {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-accent-muted);
+  color: var(--color-accent);
+  font-size: var(--font-size-lg);
+  font-weight: 800;
+}
+
+.user-page__identity {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.user-page__name {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  overflow-wrap: anywhere;
+}
+
+.user-page__email {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.user-page__summary {
+  margin: 0;
+  color: var(--color-text-muted);
+}

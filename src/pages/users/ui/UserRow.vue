@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { RouterLink } from "vue-router";
 import { fullName, roleTitle, userInitials } from "@/entities/user";
 import type { Role } from "@/shared/api";
 import { UiMenuButton, UiSelect, type UiMenuItem } from "@/shared/ui";
@@ -42,7 +43,9 @@ function selectRole(value: string) {
         <span class="user-row__initials" aria-hidden="true">
           {{ userInitials(user.firstName, user.lastName, user.email) }}
         </span>
-        <strong>{{ fullName(user.lastName, user.firstName, user.patronymic) }}</strong>
+        <RouterLink class="user-row__link" :to="{ name: 'user', params: { id: user.id } }">
+          {{ fullName(user.lastName, user.firstName, user.patronymic) }}
+        </RouterLink>
       </div>
     </td>
     <td class="user-row__email" role="cell">{{ user.email }}</td>
@@ -68,6 +71,22 @@ function selectRole(value: string) {
   padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--color-border);
   overflow-wrap: anywhere;
+}
+
+.user-row__link {
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.user-row__link:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.user-row__link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .user-row__identity {
