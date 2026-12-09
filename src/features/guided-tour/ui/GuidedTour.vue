@@ -505,6 +505,8 @@ defineExpose({ start });
   color: var(--color-accent);
   font-size: var(--font-size-sm);
   font-weight: 600;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .tour__title {

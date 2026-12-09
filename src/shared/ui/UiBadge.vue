@@ -23,6 +23,8 @@ withDefaults(
   flex: none;
   align-items: center;
   border-radius: 999px;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 :where(.ui-badge--sm) {

@@ -155,6 +155,13 @@ export const router = createRouter({
           component: () => import("@/pages/users"),
         },
         {
+          path: "users/:id",
+          name: "user",
+          meta: ADMINS,
+          props: true,
+          component: () => import("@/pages/user"),
+        },
+        {
           path: "forbidden",
           name: "forbidden",
           component: () => import("@/pages/forbidden"),

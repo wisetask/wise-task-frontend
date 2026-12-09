@@ -136,6 +136,8 @@ const editor = ref<InstanceType<typeof GraphEditor> | null>(null);
 const form = ref<HTMLElement | null>(null);
 const checklist = ref<HTMLElement | null>(null);
 const createButton = ref<InstanceType<typeof UiButton> | null>(null);
+const isPluginDragActive = ref(false);
+const isConditionsDragOver = ref(false);
 
 const userStore = useUserStore();
 const { createTask, loading: isCreating, error: createError } = useCreateTask();
@@ -433,6 +435,31 @@ function addPlugin(plugin: Plugin) {
     if (last !== undefined && typeof last.scrollIntoView === "function") {
       last.scrollIntoView({ block: "nearest", behavior: lively.value ? "smooth" : "auto" });
     }
+  });
+}
+
+function addPluginAt(pluginId: string, index: number) {
+  const plugin = plugins.value.find((item) => item.id === pluginId);
+  if (plugin === undefined) {
+    return;
+  }
+
+  const condition = conditionFromPlugin(plugin);
+  const conditions = [...draft.value.conditions];
+  const safeIndex = Math.max(0, Math.min(index, conditions.length));
+  conditions.splice(safeIndex, 0, condition);
+  draft.value.conditions = conditions;
+  nextTick(() => {
+    const container = checklist.value;
+    if (container === null) {
+      return;
+    }
+    const cards = container.querySelectorAll<HTMLElement>(".condition");
+    const insertedCard = cards[safeIndex];
+    insertedCard?.scrollIntoView({
+      block: "nearest",
+      behavior: lively.value ? "smooth" : "auto",
+    });
   });
 }
 
@@ -1149,9 +1176,20 @@ onBeforeUnmount(() => {
             :graph-type="graphType"
             :used="conditionUsage"
             @pick="addPlugin"
+            @plugin-drag-start="isPluginDragActive = true"
+            @plugin-drag-end="
+              isPluginDragActive = false;
+              isConditionsDragOver = false;
+            "
           />
         </div>
-        <div ref="checklist" class="constructor__checklist">
+        <div
+          ref="checklist"
+          class="constructor__checklist"
+          :class="{
+            'constructor__checklist--drag-over': isPluginDragActive || isConditionsDragOver,
+          }"
+        >
           <h2 class="constructor__side-title">Проверки задачи</h2>
           <p class="constructor__hint">
             Проверки идут по порядку. Студент видит только их названия, а текст ошибки — когда
@@ -1162,7 +1200,12 @@ onBeforeUnmount(() => {
               Проверка {{ number }} не подходит для такого вида графа
             </li>
           </ul>
-          <TaskConditionsEditor v-model="draft.conditions" />
+          <TaskConditionsEditor
+            v-model="draft.conditions"
+            :drop-zone="checklist"
+            @drag-over-change="isConditionsDragOver = $event"
+            @drop-plugin="addPluginAt"
+          />
         </div>
       </div>
     </section>
@@ -1244,6 +1287,8 @@ onBeforeUnmount(() => {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .constructor__save-dot {
@@ -2158,7 +2203,7 @@ onBeforeUnmount(() => {
 .constructor__conditions {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-  align-items: start;
+  align-items: stretch;
   gap: var(--space-6);
   max-width: 1200px;
   margin: 0 auto;
@@ -2177,9 +2222,21 @@ onBeforeUnmount(() => {
 }
 
 .constructor__checklist {
-  display: grid;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: var(--space-3);
+  min-height: 120px;
+  min-width: 0;
+  width: 100%;
   animation: constructor-rise 420ms var(--ease-out) 100ms backwards;
+}
+
+.constructor__checklist--drag-over {
+  outline: 2px dashed var(--color-focus);
+  outline-offset: 4px;
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-muted);
 }
 
 .constructor__checklist .constructor__side-title {

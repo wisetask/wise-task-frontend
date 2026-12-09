@@ -337,6 +337,8 @@ const footerText = computed(() => {
   margin-left: auto;
   color: var(--color-text-muted);
   font-size: 11px;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .activity__legend .activity__cell {

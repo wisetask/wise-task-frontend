@@ -2,6 +2,7 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import UiBadge from "./UiBadge.vue";
+import UiCheckbox from "./UiCheckbox.vue";
 import UiCard from "./UiCard.vue";
 import UiEmptyState from "./UiEmptyState.vue";
 
@@ -64,5 +65,18 @@ describe("UiBadge", () => {
     });
     expect(wrapper.classes()).toContain("ui-badge--success");
     expect(wrapper.classes()).toContain("ui-badge--md");
+  });
+});
+
+describe("UiCheckbox", () => {
+  it("shows the label or the slot instead of it", () => {
+    const plain = mount(UiCheckbox, { props: { label: "Публичная" } });
+    expect(plain.text()).toBe("Публичная");
+    const rich = mount(UiCheckbox, {
+      props: { label: "Согласен" },
+      slots: { default: '<a href="/terms">правила</a>' },
+    });
+    expect(rich.find("a").attributes("href")).toBe("/terms");
+    expect(rich.text()).toBe("правила");
   });
 });

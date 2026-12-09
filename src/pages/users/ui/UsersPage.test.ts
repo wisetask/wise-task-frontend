@@ -73,7 +73,10 @@ async function openUsers(path = "/users", adminId = "admin") {
   };
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: "/users", component: UsersPage }],
+    routes: [
+      { path: "/users", component: UsersPage },
+      { path: "/users/:id", name: "user", component: { render: () => null } },
+    ],
   });
   await router.push(path);
   const wrapper = mount(RouterView, {

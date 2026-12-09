@@ -1,0 +1,26 @@
+.ui-checkbox.legal-consent {
+  align-items: flex-start;
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+}
+
+.legal-consent :deep(.ui-checkbox__input) {
+  margin-top: 2px;
+  flex: none;
+}
+
+.legal-consent__link {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.legal-consent__link:hover {
+  color: var(--color-text);
+}
+
+.legal-consent__link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
