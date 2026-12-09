@@ -1,0 +1,70 @@
+.plugin-runner {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.plugin-runner__editors {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.plugin-runner__editor {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.plugin-runner__label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.plugin-runner__canvas {
+  height: 380px;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.plugin-runner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.plugin-runner__hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.plugin-runner__answer {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  font-weight: 700;
+}
+
+.plugin-runner__answer--yes {
+  background: var(--graph-green-fill);
+  color: var(--graph-green-stroke);
+}
+
+.plugin-runner__answer--no {
+  background: var(--graph-red-fill);
+  color: var(--graph-red-stroke);
+}
+
+.plugin-runner__answer--value,
+.plugin-runner__answer--empty {
+  background: var(--color-accent-muted);
+  color: var(--color-text);
+}
+
+.plugin-runner__error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
