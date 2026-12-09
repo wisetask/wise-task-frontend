@@ -1,4 +1,6 @@
 import type { PluginType } from "./plugin";
+export const PLUGIN_DRAG_TYPE = "application/x-wise-task-plugin";
+export const CONDITION_DRAG_TYPE = "application/x-wise-task-condition";
 
 export function pluginTypeTitle(type: PluginType): string {
   if (type === "GRAPH_CHARACTERISTIC") {
