@@ -122,11 +122,8 @@
   --shadow-accent: 0 8px 20px rgb(18 87 230 / 28%);
 }
 
-[data-domain="graphs"] ::selection {
-  background: rgb(18 87 230 / 25%);
-}
-
-:root[data-theme="night"][data-domain="graphs"] {
+:root[data-theme="night"][data-domain="graphs"],
+:root[data-theme="night"] [data-domain="graphs"] {
   --color-page: #0b1430;
   --color-text: #eef3ff;
   --color-text-muted: #95a6cf;
@@ -142,6 +139,11 @@
   --color-focus: #62d0ff;
 
   --shadow-accent: 0 8px 22px rgb(98 208 255 / 28%);
+}
+
+:root[data-theme="night"][data-domain="graphs"] ::selection,
+:root[data-theme="night"] [data-domain="graphs"] ::selection {
+  background: rgb(98 208 255 / 25%);
 }
 
 :root[data-theme="night"][data-domain="graphs"] ::selection {
@@ -170,7 +172,8 @@
   background: rgb(13 122 86 / 22%);
 }
 
-:root[data-theme="night"][data-domain="comb"] {
+:root[data-theme="night"][data-domain="comb"],
+:root[data-theme="night"] [data-domain="comb"] {
   --color-page: #091814;
   --color-text: #e7f5f0;
   --color-text-muted: #86aea0;
@@ -188,6 +191,7 @@
   --color-focus: #34d399;
 }
 
+:root[data-theme="night"][data-domain="comb"] ::selection,
 :root[data-theme="night"] [data-domain="comb"] ::selection {
   background: rgb(52 211 153 / 25%);
 }

@@ -35,12 +35,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <AuthLayout
-    title="Вход"
-    subtitle="С возвращением! Граф соскучился."
-    :progress="progress"
-    :state="state"
-  >
+  <AuthLayout title="Вход" subtitle="С возвращением!" :progress="progress" :state="state">
     <SignInForm @progress="progress = $event" @failed="onFailed" @success="onSuccess" />
     <template #footer>
       <p class="sign-in__footer-line">
