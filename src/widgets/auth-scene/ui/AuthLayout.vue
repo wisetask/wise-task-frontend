@@ -1,37 +1,111 @@
 <script setup lang="ts">
-import { RouterLink } from "vue-router";
+import { computed, ref, watch } from "vue";
+import { RouterLink, useRoute } from "vue-router";
+import {
+  DEFAULT_DOMAIN_ID,
+  getDomainById,
+  getSavedDomainId,
+  saveLastDomain,
+  type DomainId,
+} from "@/shared/config/domains";
+import { DomainLogo } from "@/widgets/app-header/";
 import AuthScene from "./AuthScene.vue";
+import CombAuthScene from "./CombAuthScene.vue";
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title: string;
     subtitle: string;
     progress?: number;
     state?: "idle" | "error" | "success";
+    domain?: DomainId;
   }>(),
   {
     progress: 0,
     state: "idle",
+    domain: undefined,
   },
 );
 
 interface Feature {
   text: string;
-  icon: string;
+  icon: "draw" | "formula" | "check" | "steps" | "protocol";
 }
 
-const FEATURES: Feature[] = [
-  { text: "Рисуете граф мышкой: вершины, рёбра, веса и цвета", icon: "draw" },
-  { text: "Решение проверяется сразу, без ожидания преподавателя", icon: "check" },
-  { text: "Обходы, Дейкстра и остов — по шагам, с пояснениями", icon: "steps" },
-];
+interface DomainAuthContent {
+  tagline: string;
+  features: Feature[];
+}
+
+const DOMAIN_AUTH_CONTENT: Record<DomainId, DomainAuthContent> = {
+  graphs: {
+    tagline: "Задачи по теории графов прямо в браузере.",
+    features: [
+      { text: "Рисуете граф мышкой: вершины, рёбра, веса и цвета", icon: "draw" },
+      { text: "Решение проверяется сразу, без ожидания преподавателя", icon: "check" },
+      { text: "Обходы, Дейкстра и остов — по шагам, с пояснениями", icon: "steps" },
+    ],
+  },
+  comb: {
+    tagline: "Задачи по комбинаторике прямо в браузере.",
+    features: [
+      { text: "Конструктор формул: сочетания, размещения и факториалы", icon: "formula" },
+      { text: "Мгновенная AST-проверка и перебор на пространстве исходов", icon: "check" },
+      { text: "Журнал попыток с разбором ошибок на конкретных примерах", icon: "protocol" },
+    ],
+  },
+};
+
+const route = useRoute();
+
+function resolveDomain(): DomainId {
+  if (props.domain) return props.domain;
+
+  const redirect = route.query.redirect ?? route.query.from;
+  if (typeof redirect === "string" && redirect.startsWith("/")) {
+    if (redirect.startsWith("/comb")) return "comb";
+    if (redirect.startsWith("/graphs")) return "graphs";
+  }
+
+  if (route.meta.domain) {
+    return route.meta.domain;
+  }
+
+  return getSavedDomainId() ?? DEFAULT_DOMAIN_ID;
+}
+
+const activeDomainId = ref<DomainId>(resolveDomain());
+
+watch(
+  () => [props.domain, route.path, route.query.redirect],
+  () => {
+    activeDomainId.value = resolveDomain();
+  },
+);
+
+const activeDomain = computed(() => getDomainById(activeDomainId.value));
+const domainContent = computed(() => DOMAIN_AUTH_CONTENT[activeDomainId.value]);
+const sceneComponent = computed(() =>
+  activeDomainId.value === "comb" ? CombAuthScene : AuthScene,
+);
+
+function toggleDomain() {
+  const next: DomainId = activeDomainId.value === "graphs" ? "comb" : "graphs";
+  activeDomainId.value = next;
+  saveLastDomain(next);
+}
 </script>
 
 <template>
-  <main class="auth-layout">
-    <AuthScene class="auth-layout__scene" :progress="progress" :state="state" />
+  <main class="auth-layout" :data-domain="activeDomainId">
+    <component
+      :is="sceneComponent"
+      class="auth-layout__scene"
+      :progress="progress"
+      :state="state"
+    />
 
-    <RouterLink class="auth-layout__home" to="/">
+    <RouterLink class="auth-layout__home" :to="activeDomain.defaultPath">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M14.5 6 L8.5 12 L14.5 18" />
       </svg>
@@ -40,26 +114,44 @@ const FEATURES: Feature[] = [
 
     <div class="auth-layout__content">
       <aside class="auth-layout__brand">
-        <p class="auth-layout__logo">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 17 L12 6 L18 17 Z" />
-            <circle cx="12" cy="6" r="2.6" />
-            <circle cx="6" cy="17" r="2.6" />
-            <circle cx="18" cy="17" r="2.6" />
-          </svg>
-          WiseTask
-        </p>
-        <p class="auth-layout__tagline">Задачи по теории графов прямо в браузере.</p>
+        <div class="auth-layout__brand-top">
+          <p class="auth-layout__logo">
+            <DomainLogo :domain-id="activeDomainId" />
+          </p>
+
+          <button
+            type="button"
+            class="auth-layout__domain-pill"
+            :title="`Переключить модуль (сейчас: ${activeDomain.title})`"
+            @click="toggleDomain"
+          >
+            {{ activeDomain.badge }}
+          </button>
+        </div>
+
+        <p class="auth-layout__tagline">{{ domainContent.tagline }}</p>
+
         <ul class="auth-layout__features">
-          <li v-for="feature in FEATURES" :key="feature.icon" class="auth-layout__feature">
+          <li
+            v-for="feature in domainContent.features"
+            :key="activeDomainId + '-' + feature.icon"
+            class="auth-layout__feature"
+          >
             <span class="auth-layout__feature-icon" aria-hidden="true">
               <svg v-if="feature.icon === 'draw'" viewBox="0 0 24 24">
                 <circle cx="6" cy="17" r="2.5" />
                 <circle cx="17" cy="7" r="2.5" />
                 <path d="M8 15.5 L15 8.5" />
               </svg>
+              <svg v-else-if="feature.icon === 'formula'" viewBox="0 0 24 24">
+                <path d="M18 5 H7 L13 12 L7 19 H18" />
+              </svg>
               <svg v-else-if="feature.icon === 'check'" viewBox="0 0 24 24">
                 <path d="M5 12.5 L10 17 L19 7" />
+              </svg>
+              <svg v-else-if="feature.icon === 'protocol'" viewBox="0 0 24 24">
+                <rect x="4" y="4" width="16" height="16" rx="3" />
+                <path d="M8 9 H16 M8 12 H14 M8 15 H11" />
               </svg>
               <svg v-else viewBox="0 0 24 24">
                 <path d="M5 19 H9 V14 H14 V9 H19 V5" />
@@ -89,6 +181,8 @@ const FEATURES: Feature[] = [
   position: relative;
   min-height: 100vh;
   overflow: hidden;
+  background: var(--color-page);
+  color: var(--color-text);
 }
 
 .auth-layout .auth-layout__scene {
@@ -167,26 +261,42 @@ const FEATURES: Feature[] = [
   animation: auth-layout-rise 600ms var(--ease-out) both;
 }
 
-.auth-layout__logo {
+.auth-layout__brand-top {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.auth-layout__logo {
   margin: 0;
   font-size: var(--font-size-xl);
   font-weight: 800;
 }
 
-.auth-layout__logo svg {
-  width: 30px;
-  height: 30px;
-  fill: var(--color-accent);
-  stroke: var(--color-accent);
-  stroke-width: 1.6;
-  stroke-linejoin: round;
+.auth-layout__domain-pill {
+  padding: 3px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-muted);
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
 }
 
-.auth-layout__logo svg path {
-  fill: var(--color-accent-muted);
+.auth-layout__domain-pill:hover {
+  border-color: var(--color-accent);
+}
+
+.auth-layout__domain-pill:active {
+  transform: scale(0.95);
 }
 
 .auth-layout__tagline {
