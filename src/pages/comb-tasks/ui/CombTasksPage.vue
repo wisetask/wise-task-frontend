@@ -7,7 +7,11 @@ import CombCatalogSidebarLeft from "./CombCatalogSidebarLeft.vue";
 import CombCatalogSidebarRight from "./CombCatalogSidebarRight.vue";
 import CombPaginationBar from "./CombPaginationBar.vue";
 import CombTaskCard from "./CombTaskCard.vue";
+import CombDominoBackdrop from "./CombDominoBackdrop.vue";
+// import CombPermutationsBackdrop from "./CombPermutationsBackdrop.vue";
+import { backdropsAllowed } from "@/shared/lib/backdrops.ts";
 
+const backdrops = computed(() => backdropsAllowed());
 const {
   isReady,
   filter,
@@ -74,6 +78,8 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="comb-tasks-page">
+    <CombDominoBackdrop v-if="backdrops" />
+    <!-- <CombPermutationsBackdrop v-if="backdrops" /> -->
     <CombCatalogSidebarLeft
       class="comb-tasks-page__left"
       :categories="categories"
@@ -93,21 +99,27 @@ onBeforeUnmount(() => {
         </div>
 
         <svg class="comb-tasks-main__art" viewBox="0 0 162 54" aria-hidden="true">
-          <path
-            class="comb-tasks-main__art-line"
-            d="M16 40 L54 14 M16 40 L54 40 M54 14 L96 14 M54 14 L96 40 M54 40 L96 14 M54 40 L96 40 M96 14 L142 27 M96 40 L142 27"
-          />
-          <circle class="comb-tasks-main__art-node" cx="16" cy="40" r="5" />
-          <circle class="comb-tasks-main__art-node" cx="54" cy="14" r="5" />
-          <circle class="comb-tasks-main__art-node" cx="54" cy="40" r="5" />
-          <circle class="comb-tasks-main__art-node" cx="96" cy="14" r="5" />
-          <circle class="comb-tasks-main__art-node" cx="96" cy="40" r="5" />
-          <circle
-            class="comb-tasks-main__art-node comb-tasks-main__art-node--accent"
-            cx="142"
-            cy="27"
-            r="6"
-          />
+          <g transform="translate(36, 9)">
+            <rect class="comb-art__tile" x="0" y="0" width="16" height="36" rx="4" />
+            <rect class="comb-art__tile" x="20" y="0" width="16" height="36" rx="4" />
+            <rect
+              class="comb-art__tile comb-art__tile--on"
+              x="40"
+              y="0"
+              width="36"
+              height="16"
+              rx="4"
+            />
+            <rect class="comb-art__tile" x="40" y="20" width="36" height="16" rx="4" />
+            <rect
+              class="comb-art__tile comb-art__tile--accent"
+              x="80"
+              y="0"
+              width="16"
+              height="36"
+              rx="4"
+            />
+          </g>
         </svg>
       </header>
 
@@ -236,12 +248,21 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .comb-tasks-page {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   width: 100%;
   min-height: 100%;
   background: var(--color-page);
   color: var(--color-text);
+}
+
+.comb-tasks-page__left,
+.comb-tasks-main,
+.comb-tasks-page__right {
+  position: relative;
+  z-index: 1;
 }
 
 .comb-tasks-page__left,
@@ -283,22 +304,60 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   width: 162px;
   height: 54px;
+  overflow: visible;
 }
 
-.comb-tasks-main__art-line {
+.comb-art__grid {
   fill: none;
   stroke: var(--color-border);
-  stroke-width: 1.8;
+  stroke-width: 1.6;
+  stroke-linecap: round;
 }
 
-.comb-tasks-main__art-node {
+.comb-art__route {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.comb-art__node {
   fill: var(--color-surface);
+  stroke: var(--color-text-muted);
+  stroke-width: 1.6;
+}
+
+.comb-art__node--on {
+  fill: var(--color-accent-muted);
   stroke: var(--color-accent);
   stroke-width: 2;
 }
 
-.comb-tasks-main__art-node--accent {
+.comb-art__node--accent {
+  fill: color-mix(in srgb, var(--color-accent-secondary) 24%, var(--color-surface));
+  stroke: var(--color-accent-secondary);
+  stroke-width: 2;
+}
+
+.comb-art__token {
+  fill: var(--color-accent-secondary);
+  filter: drop-shadow(0 0 4px var(--color-accent-secondary));
+}
+
+.comb-art__tile {
+  fill: var(--color-surface);
+  stroke: var(--color-border);
+  stroke-width: 1.6;
+}
+
+.comb-art__tile--on {
   fill: var(--color-accent-muted);
+  stroke: var(--color-accent);
+}
+
+.comb-art__tile--accent {
+  fill: color-mix(in srgb, var(--color-accent-secondary) 22%, var(--color-surface));
   stroke: var(--color-accent-secondary);
 }
 

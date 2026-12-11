@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
+import { backdropsAllowed } from "@/shared/lib/backdrops";
 import { UiEmptyState, UiIcon } from "@/shared/ui";
 import { useCombTaskSolve } from "../model/useCombTaskSolve";
 import CombTaskAnswerPanel from "./CombTaskAnswerPanel.vue";
@@ -7,10 +9,50 @@ import CombTaskAttempts from "./CombTaskAttempts.vue";
 
 const { isReady, task, sourceSetSummary, answerInput, attempts, isChecking, submitFormula } =
   useCombTaskSolve();
+
+const backdrops = computed(() => backdropsAllowed());
+const flashError = ref(false);
+let errorTimer = 0;
+
+function isAttemptCorrect(attempt: unknown): boolean {
+  if (!attempt || typeof attempt !== "object") return false;
+  if ("isCorrect" in attempt) return Boolean((attempt as { isCorrect?: unknown }).isCorrect);
+  if ("passed" in attempt) return Boolean((attempt as { passed?: unknown }).passed);
+  if ("status" in attempt) return (attempt as { status?: unknown }).status === "solved";
+  return false;
+}
+
+const isSolved = computed(() => attempts.value.some((item) => isAttemptCorrect(item)));
+
+watch(
+  () => attempts.value.length,
+  (nextLen, prevLen) => {
+    window.clearTimeout(errorTimer);
+    if (nextLen <= prevLen || nextLen === 0) {
+      flashError.value = false;
+      return;
+    }
+    const last = attempts.value[0];
+    if (!isAttemptCorrect(last)) {
+      flashError.value = true;
+      errorTimer = window.setTimeout(() => {
+        flashError.value = false;
+      }, 900);
+    } else {
+      flashError.value = false;
+    }
+  },
+);
+
+onBeforeUnmount(() => {
+  window.clearTimeout(errorTimer);
+});
 </script>
 
 <template>
   <div class="comb-task-page">
+    <div v-if="backdrops" class="comb-solve-bg" aria-hidden="true" />
+
     <header class="comb-task-topbar">
       <RouterLink :to="{ name: 'comb-tasks' }" class="comb-task-topbar__back">
         <UiIcon name="arrowLeft" :size="16" />
@@ -57,6 +99,11 @@ const { isReady, task, sourceSetSummary, answerInput, attempts, isChecking, subm
         <CombTaskAnswerPanel
           v-model="answerInput"
           class="comb-workspace__calc"
+          :class="{
+            'comb-workspace__calc--checking': isChecking,
+            'comb-workspace__calc--solved': isSolved && !isChecking,
+            'comb-workspace__calc--error': flashError && !isChecking,
+          }"
           :mode="task.verifierOptions?.mode"
           :loading="isChecking"
           @submit="submitFormula"
@@ -64,6 +111,10 @@ const { isReady, task, sourceSetSummary, answerInput, attempts, isChecking, subm
 
         <CombTaskAttempts
           class="comb-workspace__attempts"
+          :class="{
+            'comb-workspace__attempts--checking': isChecking,
+            'comb-workspace__attempts--solved': isSolved && !isChecking,
+          }"
           :attempts="attempts"
           :is-computing="isChecking"
           @reuse="answerInput = $event"
@@ -86,12 +137,39 @@ const { isReady, task, sourceSetSummary, answerInput, attempts, isChecking, subm
 
 <style scoped>
 .comb-task-page {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   width: 100%;
   min-height: 100%;
   background: var(--color-page);
   color: var(--color-text);
+}
+
+/* Полностью статичный чистый фон-тетрадь */
+.comb-solve-bg {
+  position: fixed;
+  top: var(--header-height);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(
+      ellipse 70% 45% at 50% 18%,
+      color-mix(in srgb, var(--color-accent) 10%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      color-mix(in srgb, var(--color-accent) 24%, var(--color-border)) 1.15px,
+      transparent 1.15px
+    );
+  background-size:
+    100% 100%,
+    28px 28px;
+  mask-image: radial-gradient(ellipse at 50% 40%, rgb(0 0 0 / 35%) 28%, black 82%);
 }
 
 .comb-task-topbar {
@@ -157,6 +235,8 @@ const { isReady, task, sourceSetSummary, answerInput, attempts, isChecking, subm
 
 .comb-task-page__loading,
 .comb-task-page__empty {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex: 1;
   align-items: center;
@@ -166,6 +246,8 @@ const { isReady, task, sourceSetSummary, answerInput, attempts, isChecking, subm
 }
 
 .comb-workspace {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -261,8 +343,54 @@ const { isReady, task, sourceSetSummary, answerInput, attempts, isChecking, subm
 
 .comb-workspace__calc,
 .comb-workspace__attempts {
+  position: relative;
   min-width: 0;
   height: 100%;
+  border-radius: var(--radius-lg);
+  transition:
+    border-color 420ms var(--ease-out),
+    box-shadow 420ms var(--ease-out);
+}
+
+/* Акцент на самих карточках вместо мигания фона */
+.comb-workspace__calc--checking,
+.comb-workspace__attempts--checking {
+  border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-border));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 25%, transparent);
+}
+
+.comb-workspace__calc--checking::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  bottom: 0;
+  left: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-accent), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: calc-scan 950ms var(--ease-out) infinite;
+}
+
+.comb-workspace__calc--solved,
+.comb-workspace__attempts--solved {
+  border-color: color-mix(in srgb, var(--color-success) 55%, var(--color-border));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-success) 12%, transparent);
+}
+
+.comb-workspace__calc--error {
+  border-color: color-mix(in srgb, var(--color-accent-secondary) 70%, var(--color-border));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent-secondary) 18%, transparent);
+}
+
+@keyframes calc-scan {
+  from {
+    background-position: -60% 0;
+  }
+  to {
+    background-position: 160% 0;
+  }
 }
 
 @media (max-width: 960px) {
