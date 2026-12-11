@@ -12,6 +12,32 @@ interface XmlParsingContext {
 type SetParser = (element: Element, ctx: XmlParsingContext) => SetNode;
 type FunctionParser = (element: Element, ctx: XmlParsingContext) => AstNode;
 
+function getElementChildren(parent: Element | null | undefined): Element[] {
+  if (!parent || !parent.childNodes) return [];
+  const res: Element[] = [];
+  for (let i = 0; i < parent.childNodes.length; i++) {
+    const node = parent.childNodes[i];
+    if (node && node.nodeType === 1) {
+      res.push(node as Element);
+    }
+  }
+  return res;
+}
+
+function getFirstElementChild(parent: Element | null | undefined): Element | null {
+  return getElementChildren(parent)[0] ?? null;
+}
+
+function findDirectChild(parent: Element | null | undefined, tagName: string): Element | null {
+  for (const child of getElementChildren(parent)) {
+    if (child.tagName === tagName) return child;
+  }
+  return null;
+}
+
+/**
+ * Декодирует бинарный XML с автоопределением windows-1251 / utf-8.
+ */
 export function decodeLegacyXml(buffer: ArrayBuffer): string {
   const headProbe = new TextDecoder("ascii").decode(buffer.slice(0, 200));
   const encodingMatch = headProbe.match(/encoding=["']([^"']+)["']/i);
@@ -67,13 +93,54 @@ function parseMathToAst(
     .trim();
 
   const tokens: string[] = [];
-  const tokenRegex = /\d+|[a-zA-Z_]\w*|[-+*/()]/g;
+  const tokenRegex = /\d+|[a-zA-Z_]\w*|[-+*/^!(),]/g;
   let match: RegExpExecArray | null;
   while ((match = tokenRegex.exec(exprStr)) !== null) {
     tokens.push(match[0]);
   }
 
   let cursor = 0;
+
+  function evalStaticInt(node: AstNode): number | null {
+    if (node.type === "Const" && typeof node.value === "number" && Number.isFinite(node.value)) {
+      return node.value;
+    }
+    if (node.type === "Negate") {
+      const v = evalStaticInt(node.value);
+      return v !== null ? -v : null;
+    }
+    if (node.type === "Add") {
+      const l = evalStaticInt(node.left);
+      const r = evalStaticInt(node.right);
+      return l !== null && r !== null ? l + r : null;
+    }
+    if (node.type === "Sub") {
+      const l = evalStaticInt(node.left);
+      const r = evalStaticInt(node.right);
+      return l !== null && r !== null ? l - r : null;
+    }
+    if (node.type === "Mul") {
+      const l = evalStaticInt(node.left);
+      const r = evalStaticInt(node.right);
+      return l !== null && r !== null ? l * r : null;
+    }
+    return null;
+  }
+
+  function combCalc(n: number, k: number): number {
+    if (k < 0 || k > n) return 0;
+    const m = Math.min(k, n - k);
+    let res = 1;
+    for (let i = 1; i <= m; i++) res = (res * (n - i + 1)) / i;
+    return Math.round(res);
+  }
+
+  function permCalc(n: number, k: number): number {
+    if (k < 0 || k > n) return 0;
+    let res = 1;
+    for (let i = 0; i < k; i++) res *= n - i;
+    return res;
+  }
 
   function parseExpression(): AstNode {
     let left = parseTerm();
@@ -86,13 +153,42 @@ function parseMathToAst(
   }
 
   function parseTerm(): AstNode {
-    let left = parseFactor();
+    let left = parsePower();
     while (cursor < tokens.length && (tokens[cursor] === "*" || tokens[cursor] === "/")) {
       const op = tokens[cursor++];
-      const right = parseFactor();
+      const right = parsePower();
       left = op === "*" ? { type: "Mul", left, right } : { type: "Div", left, right };
     }
     return left;
+  }
+
+  function parsePower(): AstNode {
+    const base = parsePostfix();
+    if (tokens[cursor] === "^") {
+      cursor++;
+      const exp = parsePower();
+      const bVal = evalStaticInt(base);
+      const eVal = evalStaticInt(exp);
+      if (bVal !== null && eVal !== null) {
+        const res = Math.pow(bVal, eVal);
+        return { type: "Const", value: Number.isFinite(res) ? res : 0 };
+      }
+    }
+    return base;
+  }
+
+  function parsePostfix(): AstNode {
+    let val = parseFactor();
+    while (tokens[cursor] === "!") {
+      cursor++;
+      const n = evalStaticInt(val);
+      if (n !== null && n >= 0) {
+        let f = 1;
+        for (let i = 2; i <= n; i++) f *= i;
+        val = { type: "Const", value: f };
+      }
+    }
+    return val;
   }
 
   function parseFactor(): AstNode {
@@ -111,6 +207,23 @@ function parseMathToAst(
       const node = parseExpression();
       if (tokens[cursor] === ")") cursor++;
       return node;
+    }
+
+    if (
+      (token === "C" || token === "c" || token === "A" || token === "a") &&
+      tokens[cursor] === "("
+    ) {
+      cursor++;
+      const nNode = parseExpression();
+      if (tokens[cursor] === ",") cursor++;
+      const kNode = parseExpression();
+      if (tokens[cursor] === ")") cursor++;
+      const n = evalStaticInt(nNode) ?? 0;
+      const k = evalStaticInt(kNode) ?? 0;
+      return {
+        type: "Const",
+        value: token.toUpperCase() === "C" ? combCalc(n, k) : permCalc(n, k),
+      };
     }
 
     if (/^\d+$/.test(token)) {
@@ -148,12 +261,29 @@ function parseMathToAst(
   return zeroIndexed ? simplifySub(parsedAst, { type: "Const", value: 1 }) : parsedAst;
 }
 
-function parseConstElement(el: Element): unknown {
-  const children = Array.from(el.children).filter((c) => c.tagName === "constElement");
-  if (children.length > 0) {
-    return children.map((c) => parseConstElement(c));
+function parseBoundExpr(
+  raw: string | null,
+  params: Map<string, number>,
+  fallback: number,
+): AstNode | number {
+  if (raw === null || raw.trim() === "") return fallback;
+  const ast = parseMathToAst(raw, params, false);
+  if (ast.type === "Const" && typeof ast.value === "number") {
+    return ast.value;
   }
-  const val = parseInt(el.textContent?.trim() || "0", 10);
+  return ast;
+}
+
+function parseConstElement(el: Element, ctx?: XmlParsingContext): unknown {
+  const children = getElementChildren(el).filter((c) => c.tagName === "constElement");
+  if (children.length > 0) {
+    return children.map((c) => parseConstElement(c, ctx));
+  }
+  const raw = el.textContent?.trim() || "0";
+  if (ctx && raw.includes("${")) {
+    return ctx.evalExpr(raw);
+  }
+  const val = parseInt(raw, 10);
   return Number.isNaN(val) ? 0 : val;
 }
 
@@ -162,11 +292,11 @@ function cloneValue<T>(val: T): T {
 }
 
 const parseEnumerationSet: SetParser = (el, ctx) => {
-  const constElements = Array.from(el.children).filter((c) => c.tagName === "constElement");
+  const constElements = getElementChildren(el).filter((c) => c.tagName === "constElement");
   const values: unknown[] = [];
 
   for (const child of constElements) {
-    const parsed = parseConstElement(child);
+    const parsed = parseConstElement(child, ctx);
     // В оригинальном EnumerationSet.java атрибут называется "dublicate" (поддерживаем оба варианта)
     const repeatRaw = child.getAttribute("dublicate") ?? child.getAttribute("duplicate");
     const repeatCount = repeatRaw !== null ? Math.max(1, ctx.evalExpr(repeatRaw)) : 1;
@@ -182,7 +312,7 @@ const parseEnumerationSet: SetParser = (el, ctx) => {
 };
 
 const parsePermutationSet: SetParser = (el, ctx) => {
-  const child = el.firstElementChild;
+  const child = getFirstElementChild(el);
   if (!child) throw new XmlParsingError("PermutationSet / LayoutSet missing base set");
   const lengthAttr = el.getAttribute("length");
   return {
@@ -200,7 +330,7 @@ const SET_PARSERS: Record<string, SetParser> = {
   }),
 
   DecartSet: (el, ctx) => {
-    const directSets = Array.from(el.children).filter((c) => c.tagName === "set");
+    const directSets = getElementChildren(el).filter((c) => c.tagName === "set");
 
     if (el.hasAttribute("length") && directSets.length === 1) {
       const length = ctx.evalExpr(el.getAttribute("length"));
@@ -211,7 +341,7 @@ const SET_PARSERS: Record<string, SetParser> = {
     }
 
     const dimensions: SetNode[] = [];
-    for (const child of Array.from(el.children)) {
+    for (const child of getElementChildren(el)) {
       if (child.tagName === "set") {
         dimensions.push(ctx.convertSet(child));
       } else if (child.tagName === "for") {
@@ -219,7 +349,7 @@ const SET_PARSERS: Record<string, SetParser> = {
         const last = ctx.evalExpr(child.getAttribute("last"));
         const incAttr = child.getAttribute("inc");
         const inc = incAttr !== null ? ctx.evalExpr(incAttr) || 1 : 1;
-        const innerSet = child.querySelector(":scope > set");
+        const innerSet = findDirectChild(child, "set");
         if (!innerSet) {
           throw new XmlParsingError("Внутри <for> в DecartSet отсутствует тег <set>");
         }
@@ -236,7 +366,7 @@ const SET_PARSERS: Record<string, SetParser> = {
   },
 
   CombinationSet: (el, ctx) => {
-    const child = el.firstElementChild;
+    const child = getFirstElementChild(el);
     if (!child) throw new XmlParsingError("CombinationSet missing base set");
     return {
       type: "CombinationSet",
@@ -249,7 +379,7 @@ const SET_PARSERS: Record<string, SetParser> = {
   LayoutSet: parsePermutationSet,
 
   PermutationWithRepetitionSet: (el, ctx) => {
-    const child = el.firstElementChild;
+    const child = getFirstElementChild(el);
     if (!child) throw new XmlParsingError("PermutationWithRepetitionSet missing base set");
     return {
       type: "PermutationWithRepetitionSet",
@@ -258,7 +388,7 @@ const SET_PARSERS: Record<string, SetParser> = {
   },
 
   DistinctSet: (el, ctx) => {
-    const sets = Array.from(el.children).filter((c) => c.tagName === "set");
+    const sets = getElementChildren(el).filter((c) => c.tagName === "set");
     if (sets.length === 0 || sets.length > 2) {
       throw new XmlParsingError("DistinctSet должен содержать 1 или 2 вложенных тега <set>");
     }
@@ -275,9 +405,9 @@ const SET_PARSERS: Record<string, SetParser> = {
         "Второе множество в DistinctSet должно иметь type='SubstitutionSet'",
       );
     }
-    const basisEls = Array.from(substNode.children).filter((c) => c.tagName === "constElement");
+    const basisEls = getElementChildren(substNode).filter((c) => c.tagName === "constElement");
     const substitutions = basisEls.map((c) => {
-      const raw = parseConstElement(c);
+      const raw = parseConstElement(c, ctx);
       return Array.isArray(raw) ? raw.map(Number) : [Number(raw)];
     });
     return {
@@ -294,7 +424,7 @@ const SET_PARSERS: Record<string, SetParser> = {
 
 const FUNCTION_TYPE_PARSERS: Record<string, FunctionParser> = {
   Projection: (el, ctx) => {
-    const child = el.firstElementChild;
+    const child = getFirstElementChild(el);
     if (!child) throw new XmlParsingError("Projection node missing child element");
     return {
       type: "GetItem",
@@ -303,8 +433,24 @@ const FUNCTION_TYPE_PARSERS: Record<string, FunctionParser> = {
     };
   },
 
+  FunctionElement: (el, ctx) => ({
+    type: "Tuple",
+    elements: getElementChildren(el).map((c) => ctx.convertFunction(c)),
+  }),
+
+  Parser: (el, ctx) => {
+    const expRaw = el.getAttribute("exp") ?? "0";
+    const modRaw = el.getAttribute("mod");
+    const exprAst = parseMathToAst(expRaw, ctx.params, false);
+    if (modRaw !== null && modRaw.trim() !== "") {
+      const modAst = parseMathToAst(modRaw, ctx.params, false);
+      return { type: "Mod", left: exprAst, right: modAst };
+    }
+    return exprAst;
+  },
+
   Count: (el, ctx) => {
-    const child = el.firstElementChild;
+    const child = getFirstElementChild(el);
     const axisAttr = el.getAttribute("axis");
     let axis: number | undefined;
     if (axisAttr !== null) {
@@ -323,7 +469,7 @@ const FUNCTION_TYPE_PARSERS: Record<string, FunctionParser> = {
   },
 
   Add: (el, ctx) => {
-    const children = Array.from(el.children).map((c) => ctx.convertFunction(c));
+    const children = getElementChildren(el).map((c) => ctx.convertFunction(c));
     if (children.length === 0) {
       return { type: "Const", value: 0 };
     }
@@ -346,7 +492,7 @@ const FUNCTION_TYPE_PARSERS: Record<string, FunctionParser> = {
   },
 
   Sub: (el, ctx) => {
-    const children = Array.from(el.children).map((c) => ctx.convertFunction(c));
+    const children = getElementChildren(el).map((c) => ctx.convertFunction(c));
     if (children.length === 0) {
       return { type: "Const", value: 0 };
     }
@@ -361,7 +507,7 @@ const FUNCTION_TYPE_PARSERS: Record<string, FunctionParser> = {
   },
 
   Abs: (el, ctx) => {
-    const child = el.firstElementChild;
+    const child = getFirstElementChild(el);
     if (!child) throw new XmlParsingError("Abs node missing child");
     return {
       type: "Abs",
@@ -370,23 +516,23 @@ const FUNCTION_TYPE_PARSERS: Record<string, FunctionParser> = {
   },
 
   Even: (el, ctx) => {
-    const child = el.firstElementChild;
+    const child = getFirstElementChild(el);
     return child ? { type: "Even", target: ctx.convertFunction(child) } : { type: "Even" };
   },
 
   Odd: (el, ctx) => {
-    const child = el.firstElementChild;
+    const child = getFirstElementChild(el);
     return child ? { type: "Odd", target: ctx.convertFunction(child) } : { type: "Odd" };
   },
 
   Like: (el, ctx) => {
-    const children = Array.from(el.children).map((c) => ctx.convertFunction(c));
+    const children = getElementChildren(el).map((c) => ctx.convertFunction(c));
     if (children.length < 2) throw new XmlParsingError("Like требует два аргумента");
     return { type: "Like", left: children[0], right: children[1] };
   },
 
   ToDigit: (el, ctx) => {
-    const child = el.firstElementChild;
+    const child = getFirstElementChild(el);
     return {
       type: "ToDigit",
       target: child ? ctx.convertFunction(child) : { type: "Var", name: "item" },
@@ -394,7 +540,7 @@ const FUNCTION_TYPE_PARSERS: Record<string, FunctionParser> = {
   },
 
   And: (el, ctx) => {
-    const children = Array.from(el.children)
+    const children = getElementChildren(el)
       .map((c) => ctx.convertFunction(c))
       .filter((c) => !(c.type === "Const" && c.value === 1));
     return children.length === 1 ? children[0] : { type: "And", conditions: children };
@@ -402,11 +548,11 @@ const FUNCTION_TYPE_PARSERS: Record<string, FunctionParser> = {
 
   Or: (el, ctx) => ({
     type: "Or",
-    conditions: Array.from(el.children).map((c) => ctx.convertFunction(c)),
+    conditions: getElementChildren(el).map((c) => ctx.convertFunction(c)),
   }),
 
   Not: (el, ctx) => {
-    const child = el.firstElementChild;
+    const child = getFirstElementChild(el);
     if (!child) throw new XmlParsingError("Not node missing child");
     return {
       type: "Not",
@@ -431,6 +577,7 @@ const binaryTypeMap: Record<string, BinaryAstType> = {
   Div: "Div",
   Mod: "Mod",
   Equals: "Equals",
+  Equal: "Equals",
   NotEquals: "NotEquals",
   Greater: "Greater",
   GreaterOrEqual: "GreaterOrEqual",
@@ -442,21 +589,45 @@ const binaryTypeMap: Record<string, BinaryAstType> = {
 
 Object.entries(binaryTypeMap).forEach(([xmlType, astType]) => {
   FUNCTION_TYPE_PARSERS[xmlType] = (el, ctx) => {
-    const children = Array.from(el.children).map((c) => ctx.convertFunction(c));
-    return { type: astType, left: children[0], right: children[1] };
+    const children = getElementChildren(el).map((c) => ctx.convertFunction(c));
+    return {
+      type: astType,
+      left: children[0] ?? { type: "Const", value: 0 },
+      right: children[1] ?? { type: "Const", value: 0 },
+    };
   };
 });
 
 const TAG_PARSERS: Record<string, FunctionParser> = {
-  constElement: (el) => {
-    const children = Array.from(el.children).filter((c) => c.tagName === "constElement");
+  constElement: (el, ctx) => {
+    const children = getElementChildren(el);
     if (children.length > 0) {
       return {
         type: "Tuple",
-        elements: children.map((c) => parseInt(c.textContent?.trim() || "0", 10)),
-      } as unknown as AstNode;
+        elements: children.map((c) => ctx.convertFunction(c)),
+      };
     }
-    const val = parseInt(el.textContent?.trim() || "0", 10);
+    const raw = el.textContent?.trim() || "0";
+    if (raw.includes("${")) {
+      return { type: "Const", value: ctx.evalExpr(raw) };
+    }
+    const val = parseInt(raw, 10);
+    return { type: "Const", value: Number.isNaN(val) ? 0 : val };
+  },
+
+  element: (el, ctx) => {
+    const children = getElementChildren(el);
+    if (children.length > 0) {
+      return {
+        type: "Tuple",
+        elements: children.map((c) => ctx.convertFunction(c)),
+      };
+    }
+    const raw = el.textContent?.trim() || "0";
+    if (raw.includes("${")) {
+      return { type: "Const", value: ctx.evalExpr(raw) };
+    }
+    const val = parseInt(raw, 10);
     return { type: "Const", value: Number.isNaN(val) ? 0 : val };
   },
 
@@ -466,17 +637,16 @@ const TAG_PARSERS: Record<string, FunctionParser> = {
   }),
 
   for: (el, ctx) => {
-    const bodyNode = el.firstElementChild;
+    const bodyNode = getFirstElementChild(el);
     if (!bodyNode) throw new XmlParsingError('Empty "for" loop body');
-    const incAttr = el.getAttribute("inc");
-    const step = incAttr !== null ? ctx.evalExpr(incAttr) : undefined;
+    const step = parseBoundExpr(el.getAttribute("inc"), ctx.params, 1);
     return {
       type: "Every",
       var: el.getAttribute("name") || "i",
       range: {
-        start: ctx.evalExpr(el.getAttribute("first")),
-        end: ctx.evalExpr(el.getAttribute("last")),
-        ...(step !== undefined && step !== 1 ? { step } : {}),
+        start: parseBoundExpr(el.getAttribute("first"), ctx.params, 0),
+        end: parseBoundExpr(el.getAttribute("last"), ctx.params, 0),
+        ...(step !== 1 ? { step } : {}),
       },
       body: ctx.convertFunction(bodyNode),
     };
@@ -514,25 +684,36 @@ export class XmlTaskConverter implements XmlParsingContext {
   constructor(xmlContent: string) {
     const parser = new DOMParser();
     this.doc = parser.parseFromString(xmlContent, "text/xml");
-
-    if (this.doc.querySelector("parsererror")) {
-      throw new XmlParsingError("Некорректный формат XML");
-    }
     this.parseParams();
   }
 
   private parseParams(): void {
-    const paramNodes = this.doc.querySelectorAll("description-params param, verifier-params param");
-    paramNodes.forEach((param) => {
-      const name = param.getAttribute("name");
-      const valText = param.querySelector("value")?.textContent?.trim();
-      if (name && valText !== undefined) {
-        const parsed = parseInt(valText, 10);
-        if (!Number.isNaN(parsed)) {
-          this.params.set(name, parsed);
+    const containers = [
+      ...Array.from(this.doc.getElementsByTagName("description-params")),
+      ...Array.from(this.doc.getElementsByTagName("verifier-params")),
+    ];
+
+    for (const container of containers) {
+      const paramNodes = Array.from(container.getElementsByTagName("param"));
+      for (const param of paramNodes) {
+        const name = param.getAttribute("name");
+        const valEl = findDirectChild(param, "value");
+        const valText = valEl?.textContent?.trim();
+        if (name && valText !== undefined && !this.params.has(name)) {
+          try {
+            const evaluated = this.evalExpr(valText);
+            if (Number.isFinite(evaluated)) {
+              this.params.set(name, evaluated);
+            }
+          } catch {
+            const parsed = parseInt(valText, 10);
+            if (!Number.isNaN(parsed)) {
+              this.params.set(name, parsed);
+            }
+          }
         }
       }
-    });
+    }
   }
 
   public evalExpr(exprStr: string | null): number {
@@ -554,8 +735,17 @@ export class XmlTaskConverter implements XmlParsingContext {
 
   public convert(): TaskAst {
     const root = this.doc.documentElement;
+    if (
+      !root ||
+      root.tagName === "parsererror" ||
+      this.doc.getElementsByTagName("parsererror").length > 0
+    ) {
+      throw new XmlParsingError("Некорректный формат XML");
+    }
+
     const title = root.getAttribute("title") || "Без названия";
-    let rawDesc = root.querySelector("description")?.textContent ?? "";
+    const descEl = findDirectChild(root, "description");
+    let rawDesc = descEl?.textContent ?? "";
 
     this.params.forEach((value, key) => {
       rawDesc = rawDesc.replace(new RegExp(`\\$\\{${key}\\}`, "g"), String(value));
@@ -563,12 +753,15 @@ export class XmlTaskConverter implements XmlParsingContext {
 
     const { desc, images } = cleanLegacyDescription(rawDesc);
 
-    const sourceSetXml = root.querySelector("mathDescription > sourceSet > set");
-    const verifierEl = root.querySelector("mathDescription > verifier");
-    const verifierXml = verifierEl?.querySelector(":scope > function");
+    const mathDescEl = findDirectChild(root, "mathDescription");
+    const sourceSetContainer = findDirectChild(mathDescEl, "sourceSet");
+    const sourceSetXml = findDirectChild(sourceSetContainer, "set");
+
+    const verifierEl = findDirectChild(mathDescEl, "verifier");
+    const verifierXml = findDirectChild(verifierEl, "function") ?? getFirstElementChild(verifierEl);
 
     if (!verifierXml) {
-      throw new XmlParsingError("В XML отсутствует обязательный тег verifier/function");
+      throw new XmlParsingError("В XML отсутствует обязательный тег verifier");
     }
 
     const mode = mapJavaVerifierTypeToMode(verifierEl?.getAttribute("type") ?? null);
@@ -577,14 +770,25 @@ export class XmlTaskConverter implements XmlParsingContext {
     }
 
     const normalizeRaw = verifierEl?.getAttribute("normalize");
-    const indexingEl = verifierEl?.querySelector(":scope > indexingElement > constElement");
+    let normalizeVal: number | string | undefined;
+    if (normalizeRaw && normalizeRaw.trim() !== "") {
+      try {
+        normalizeVal = this.evalExpr(normalizeRaw);
+      } catch {
+        normalizeVal = normalizeRaw;
+      }
+    }
+
+    const indexingContainer = findDirectChild(verifierEl, "indexingElement");
+    const indexingEl = findDirectChild(indexingContainer, "constElement");
 
     const paramsObj: Record<string, number> = {};
     this.params.forEach((v, k) => {
       paramsObj[k] = v;
     });
 
-    const hasVerifierOptions = mode !== "count" || normalizeRaw !== null || indexingEl !== null;
+    const hasVerifierOptions =
+      mode !== "count" || normalizeVal !== undefined || indexingEl !== null;
 
     return {
       id: crypto.randomUUID(),
@@ -599,8 +803,10 @@ export class XmlTaskConverter implements XmlParsingContext {
         ? {
             verifierOptions: {
               ...(mode !== "count" ? { mode } : {}),
-              ...(normalizeRaw !== null ? { normalize: normalizeRaw } : {}),
-              ...(indexingEl ? { indexingElement: parseConstElement(indexingEl) } : {}),
+              ...(normalizeVal !== undefined ? { normalize: normalizeVal } : {}),
+              ...(indexingEl !== null
+                ? { indexingElement: parseConstElement(indexingEl, this) }
+                : {}),
             },
           }
         : {}),
@@ -792,6 +998,10 @@ function serializeAstToXml(node: AstNode, indent = "      "): string {
         typeof node.target === "string" ? { type: "Var", name: node.target } : node.target;
       const inner = serializeAstToXml(targetNode, indent + "  ");
       return `${indent}<function type="ToDigit">\n${inner}\n${indent}</function>`;
+    }
+    case "Tuple": {
+      const children = node.elements.map((el) => serializeAstToXml(el, indent + "  ")).join("\n");
+      return `${indent}<function type="FunctionElement">\n${children}\n${indent}</function>`;
     }
     case "Not": {
       const inner = serializeAstToXml(node.condition, indent + "  ");

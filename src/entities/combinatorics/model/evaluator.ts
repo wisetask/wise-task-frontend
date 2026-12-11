@@ -224,6 +224,8 @@ export const NODE_EVALUATORS: NodeEvaluatorRegistry = {
     throw new AstEvaluationError("Некорректная индексация в узле GetItem", node);
   },
 
+  Tuple: (node, env, ctx) => node.elements.map((el) => ctx.evaluate(el, env)),
+
   GetPath: (node, env, ctx) => {
     let current: EvalValue = env[node.target];
     for (const step of node.path) {

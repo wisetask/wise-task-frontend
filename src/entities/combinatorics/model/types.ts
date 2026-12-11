@@ -18,11 +18,17 @@ export type AstNode =
   | AggregateNode
   | ValueFrequenciesNode
   | LikeNode
-  | ToDigitNode;
+  | ToDigitNode
+  | TupleNode;
 
 export interface ConstNode extends BaseAstNode {
   type: "Const";
   value: unknown;
+}
+
+export interface TupleNode extends BaseAstNode {
+  type: "Tuple";
+  elements: AstNode[];
 }
 
 export interface VarNode extends BaseAstNode {

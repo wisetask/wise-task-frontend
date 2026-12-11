@@ -1,6 +1,6 @@
 import { ref } from "vue";
 import type { TaskAst } from "../model/types";
-import { DEFAULT_COMB_TASKS } from "../model/defaultTask";
+import VERIFIED_MIGRATED_TASKS from "../model/verified_tasks_bundle.json";
 
 const DB_NAME = "wisetask_combinatorics_v1";
 const DB_VERSION = 1;
@@ -88,21 +88,39 @@ async function refreshTasks(): Promise<void> {
   tasks.value = await getAllTasks();
 }
 
+const ALL_BUILTIN_TASKS: TaskAst[] = [
+  // ...DEFAULT_COMB_TASKS,
+  ...(VERIFIED_MIGRATED_TASKS as TaskAst[]),
+];
+
 async function initStorage(): Promise<void> {
   try {
     const existing = await getAllTasks();
-    if (existing.length === 0) {
-      const defaults: TaskAst[] = DEFAULT_COMB_TASKS.map((t) => ({
-        ...t,
-        id: t.id && isValidUuid(t.id) ? t.id : crypto.randomUUID(),
-        systemInfo: {
-          ...t.systemInfo,
-          isBuiltIn: true,
-          sourceFormat: t.systemInfo?.sourceFormat ?? "native-json",
-        },
-      }));
-      await putTasks(defaults);
+    const existingIds = new Set(existing.map((t) => t.id));
+    const existingBuiltinNames = new Set(
+      existing.filter((t) => t.systemInfo?.isBuiltIn).map((t) => t.metadata.name),
+    );
+
+    const missingBuiltins: TaskAst[] = [];
+    for (const t of ALL_BUILTIN_TASKS) {
+      const id = t.id && isValidUuid(t.id) ? t.id : crypto.randomUUID();
+      if (!existingIds.has(id) && !existingBuiltinNames.has(t.metadata.name)) {
+        missingBuiltins.push({
+          ...t,
+          id,
+          systemInfo: {
+            ...t.systemInfo,
+            isBuiltIn: true,
+            sourceFormat: t.systemInfo?.sourceFormat ?? "native-json",
+          },
+        });
+      }
     }
+
+    if (missingBuiltins.length > 0) {
+      await putTasks(missingBuiltins);
+    }
+
     await refreshTasks();
   } catch (e) {
     console.error("Ошибка инициализации IndexedDB комбинаторики:", e);
