@@ -1,0 +1,1 @@
+import{d as s,c as t,x as o,D as n,o as d,_ as c}from"./index-CLuCYySN.js";const r=s({__name:"UiBadge",props:{tone:{default:"accent"},size:{default:"sm"}},setup(e){return(a,i)=>(d(),t("span",{class:o(["ui-badge",["ui-badge--"+e.tone,"ui-badge--"+e.size]])},[n(a.$slots,"default",{},void 0,!0)],2))}}),u=c(r,[["__scopeId","data-v-b657b1ed"]]);export{u as U};
