@@ -12,6 +12,15 @@
     />
     <script>
       (function () {
+        var match = window.location.pathname.match(/^(.*\/pr-preview\/pr-\d+\/)(.+)$/);
+        if (match !== null) {
+          var rest = match[2] + window.location.search + window.location.hash;
+          window.location.replace(match[1] + "?preview-path=" + encodeURIComponent(rest));
+        }
+      })();
+    </script>
+    <script>
+      (function () {
         var theme = null;
         try {
           theme = localStorage.getItem("wisetask.theme");
