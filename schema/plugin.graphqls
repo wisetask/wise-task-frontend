@@ -34,22 +34,9 @@ input PluginInput {
   isInternal: Boolean!
 }
 
-input SolutionInput {
+input ExecutePluginOnGraphsInput {
   pluginId: ID!
-  pluginType: PluginType!
-  payload: Payload!
-  additionalPayload: AdditionalPayload
-}
-
-input Payload {
-  discriminator: PayloadType!
-  graph: GraphInput
-}
-
-input AdditionalPayload {
-  discriminator: AdditionPayloadType!
-  otherGraph: GraphInput
-  handwrittenAnswer: String
+  graphs: [GraphInput!]!
 }
 
 type Plugin {
@@ -57,6 +44,8 @@ type Plugin {
   name: String!
   description: String!
   category: String!
+  createdAt: DateTime
+  updatedAt: DateTime
   author: Profile
   graphType: GraphType!
   isValid: Boolean!
@@ -71,7 +60,7 @@ type ImplementationResult {
 }
 
 type GraphTestResult {
-  graph: Graph
+  graphs: [Graph!]!
   originalTimeResult: Int!
   timeResult: Int!
   result: String!
@@ -82,7 +71,6 @@ enum PluginType {
   GRAPH_PROPERTY
   GRAPH_CHARACTERISTIC
   GRAPH_NEW_GRAPH
-  GRAPH_STRING
 }
 
 enum PayloadType {

@@ -56,6 +56,9 @@ import {
   type TaskDraft,
 } from "../model/taskDraft";
 import { useCreateTask, type CreatedTask } from "../model/useCreateTask";
+import { useUpdateTask } from "../model/useUpdateTask";
+import type { EditableTask } from "../model/editDraft";
+import { submitTexts } from "../model/submitTexts";
 import { graphTypeInput } from "../model/taskInput";
 import {
   buildTemplate,
@@ -76,6 +79,7 @@ import { createErrorMessage } from "../lib/createError";
 import { browserStorage, clearDraft, loadDraft, saveDraft } from "../lib/savedDraft";
 import { vertexBurst } from "../lib/vertexBurst";
 import ConstructorBackdrop from "./ConstructorBackdrop.vue";
+import EditTaskBanner from "./EditTaskBanner.vue";
 
 const TOAST_TIME = 7000;
 const PING_TIME = 1200;
@@ -87,9 +91,12 @@ interface Toast {
   action: (() => void) | null;
 }
 
-const storage = browserStorage();
-const savedDraft = loadDraft(storage);
-const draft = ref(savedDraft === null ? createTaskDraft() : savedDraft);
+const props = withDefaults(defineProps<{ editTask?: EditableTask | null }>(), { editTask: null });
+
+const isEditing = props.editTask !== null;
+const texts = submitTexts(isEditing);
+const storage = isEditing ? null : browserStorage();
+const draft = ref(startDraft());
 const isSaving = ref(storage !== null);
 const savePulse = ref(0);
 const isClearing = ref(false);
@@ -129,13 +136,22 @@ const editor = ref<InstanceType<typeof GraphEditor> | null>(null);
 const form = ref<HTMLElement | null>(null);
 const checklist = ref<HTMLElement | null>(null);
 const createButton = ref<InstanceType<typeof UiButton> | null>(null);
+const isPluginDragActive = ref(false);
+const isConditionsDragOver = ref(false);
 
 const userStore = useUserStore();
 const { createTask, loading: isCreating, error: createError } = useCreateTask();
+const { updateTask, loading: isUpdating, error: updateError } = useUpdateTask();
+const isSubmitting = computed(() => isCreating.value || isUpdating.value);
 const createdTask = ref<CreatedTask | null>(null);
 const shownProblems = ref<string[]>([]);
 const needsSignIn = ref(false);
-const errorMessage = computed(() => createErrorMessage(createError.value));
+const errorMessage = computed(() => {
+  if (isEditing) {
+    return createErrorMessage(updateError.value, true);
+  }
+  return createErrorMessage(createError.value);
+});
 const lively = computed(() => motionAllowed());
 const backdrops = computed(() => backdropsAllowed());
 
@@ -148,7 +164,7 @@ const ringDash = ringLength(RING_RADIUS);
 const ringShift = computed(() => ringOffset(share.value.percent, RING_RADIUS));
 const readinessSummary = computed(() => {
   if (problems.value.length === 0) {
-    return "Всё заполнено, задачу можно создавать.";
+    return texts.readyText;
   }
   return "Осталось заполнить: " + problems.value.length + ".";
 });
@@ -190,7 +206,9 @@ for (const template of GRAPH_TEMPLATES) {
 }
 const templatesOpen = ref(draft.value.graph.vertices.length === 0);
 const canUseLibrary = computed(
-  () => route.name === "constructor" && checkAccess(userStore.user, route.meta) === "allow",
+  () =>
+    (route.name === "constructor" || route.name === "task-edit") &&
+    checkAccess(userStore.user, route.meta) === "allow",
 );
 const libraryGraphId = computed(() => {
   const id = route.query.graph;
@@ -201,8 +219,8 @@ const libraryGraphId = computed(() => {
 });
 
 const saveStatus = computed(() => {
-  if (isSaving.value) {
-    return "Черновик сохраняется в браузере";
+  if (isEditing || isSaving.value) {
+    return texts.savedNote;
   }
   return "Браузер не даёт сохранить черновик";
 });
@@ -218,6 +236,14 @@ const clearedDraft = ref<TaskDraft | null>(null);
 let toastCount = 0;
 let toastTimer = 0;
 let pingTimer = 0;
+
+function startDraft(): TaskDraft {
+  if (props.editTask !== null) {
+    return structuredClone(props.editTask.draft);
+  }
+  const saved = loadDraft(storage);
+  return saved === null ? createTaskDraft() : saved;
+}
 
 function setTabButton(id: string, element: Element | ComponentPublicInstance | null) {
   if (element instanceof HTMLElement) {
@@ -412,6 +438,31 @@ function addPlugin(plugin: Plugin) {
   });
 }
 
+function addPluginAt(pluginId: string, index: number) {
+  const plugin = plugins.value.find((item) => item.id === pluginId);
+  if (plugin === undefined) {
+    return;
+  }
+
+  const condition = conditionFromPlugin(plugin);
+  const conditions = [...draft.value.conditions];
+  const safeIndex = Math.max(0, Math.min(index, conditions.length));
+  conditions.splice(safeIndex, 0, condition);
+  draft.value.conditions = conditions;
+  nextTick(() => {
+    const container = checklist.value;
+    if (container === null) {
+      return;
+    }
+    const cards = container.querySelectorAll<HTMLElement>(".condition");
+    const insertedCard = cards[safeIndex];
+    insertedCard?.scrollIntoView({
+      block: "nearest",
+      behavior: lively.value ? "smooth" : "auto",
+    });
+  });
+}
+
 function insertTemplate(id: TemplateId) {
   const graph = buildTemplate(id, draft.value.graph.isDirected);
   const egg = graphEgg(graph);
@@ -521,6 +572,10 @@ async function onCreate() {
     needsSignIn.value = true;
     return;
   }
+  if (props.editTask !== null) {
+    await saveChanges(props.editTask);
+    return;
+  }
   const task = await createTask(draft.value);
   if (task === null) {
     return;
@@ -528,6 +583,13 @@ async function onCreate() {
   startOver();
   createdTask.value = task;
   vertexBurst(buttonElement());
+}
+
+async function saveChanges(task: EditableTask) {
+  const isSaved = await updateTask(task, draft.value);
+  if (isSaved) {
+    router.push({ name: "task", params: { id: task.id } });
+  }
 }
 
 function setDirection(direction: GraphDirection) {
@@ -545,9 +607,7 @@ function onKeyDown(event: KeyboardEvent) {
   }
   if (event.code === "KeyS") {
     event.preventDefault();
-    showToast(
-      "Черновик и так сохраняется сам после каждой буквы. Но нажимать Ctrl+S приятно, понимаем.",
-    );
+    showToast(texts.ctrlSNote);
   }
 }
 
@@ -647,21 +707,29 @@ onBeforeUnmount(() => {
         <UiButton size="sm" @click="isClearing = false">Отмена</UiButton>
       </div>
       <div v-else class="constructor__actions">
-        <UiButton size="sm" @click="isClearing = true">Очистить черновик</UiButton>
+        <UiButton v-if="!isEditing" size="sm" @click="isClearing = true">
+          Очистить черновик
+        </UiButton>
         <UiButton
           ref="createButton"
           variant="primary"
           size="sm"
           class="constructor__save"
           :class="{ 'constructor__save--ready': isReady }"
-          :loading="isCreating"
+          :loading="isSubmitting"
           title="Ctrl+Enter"
           @click="onCreate"
         >
-          Создать задачу
+          {{ texts.button }}
         </UiButton>
       </div>
     </header>
+
+    <EditTaskBanner
+      v-if="props.editTask !== null"
+      :task-id="props.editTask.id"
+      :task-name="props.editTask.name"
+    />
 
     <div v-if="createdTask !== null" class="constructor__created" role="status">
       <svg class="constructor__created-mark" viewBox="0 0 64 48" aria-hidden="true">
@@ -696,7 +764,7 @@ onBeforeUnmount(() => {
       class="constructor__notice constructor__notice--error"
       role="alert"
     >
-      <span>Чтобы создать задачу, осталось:</span>
+      <span>{{ texts.problemsTitle }}</span>
       <ul class="constructor__notice-list">
         <li v-for="problem in shownProblems" :key="problem">{{ problem }}</li>
       </ul>
@@ -1108,9 +1176,20 @@ onBeforeUnmount(() => {
             :graph-type="graphType"
             :used="conditionUsage"
             @pick="addPlugin"
+            @plugin-drag-start="isPluginDragActive = true"
+            @plugin-drag-end="
+              isPluginDragActive = false;
+              isConditionsDragOver = false;
+            "
           />
         </div>
-        <div ref="checklist" class="constructor__checklist">
+        <div
+          ref="checklist"
+          class="constructor__checklist"
+          :class="{
+            'constructor__checklist--drag-over': isPluginDragActive || isConditionsDragOver,
+          }"
+        >
           <h2 class="constructor__side-title">Проверки задачи</h2>
           <p class="constructor__hint">
             Проверки идут по порядку. Студент видит только их названия, а текст ошибки — когда
@@ -1121,7 +1200,12 @@ onBeforeUnmount(() => {
               Проверка {{ number }} не подходит для такого вида графа
             </li>
           </ul>
-          <TaskConditionsEditor v-model="draft.conditions" />
+          <TaskConditionsEditor
+            v-model="draft.conditions"
+            :drop-zone="checklist"
+            @drag-over-change="isConditionsDragOver = $event"
+            @drop-plugin="addPluginAt"
+          />
         </div>
       </div>
     </section>
@@ -1203,6 +1287,8 @@ onBeforeUnmount(() => {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .constructor__save-dot {
@@ -2117,7 +2203,7 @@ onBeforeUnmount(() => {
 .constructor__conditions {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-  align-items: start;
+  align-items: stretch;
   gap: var(--space-6);
   max-width: 1200px;
   margin: 0 auto;
@@ -2136,9 +2222,21 @@ onBeforeUnmount(() => {
 }
 
 .constructor__checklist {
-  display: grid;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: var(--space-3);
+  min-height: 120px;
+  min-width: 0;
+  width: 100%;
   animation: constructor-rise 420ms var(--ease-out) 100ms backwards;
+}
+
+.constructor__checklist--drag-over {
+  outline: 2px dashed var(--color-focus);
+  outline-offset: 4px;
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-muted);
 }
 
 .constructor__checklist .constructor__side-title {

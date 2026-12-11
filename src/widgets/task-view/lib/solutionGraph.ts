@@ -1,7 +1,6 @@
 import { fromBackendGraph, type Graph } from "@/entities/graph";
 import { apolloClient } from "@/shared/api";
 import { GetAttemptGraphQuery, GetTaskAttemptsQuery } from "../api/getSolutionGraph";
-import { tryLoadFullGraph } from "./loadGraph";
 
 export interface AttemptItem {
   id: number;
@@ -27,11 +26,10 @@ async function fetchSolutionGraph(id: string): Promise<Graph | null> {
     if (solution.__typename !== "SolutionGraph") {
       return null;
     }
-    const full = await tryLoadFullGraph(solution.graph);
-    if (full === null) {
+    if (solution.graphs.length === 0) {
       return null;
     }
-    const graph = fromBackendGraph(full).graph;
+    const graph = fromBackendGraph(solution.graphs[0]).graph;
     return graph.vertices.length === 0 ? null : graph;
   } catch {
     return null;

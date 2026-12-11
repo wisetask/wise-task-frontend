@@ -95,6 +95,13 @@ export const router = createRouter({
               component: () => import("@/pages/task"),
             },
             {
+              path: "tasks/:id/edit",
+              name: "task-edit",
+              meta: AUTHORS,
+              props: true,
+              component: () => import("@/pages/task-constructor").then((page) => page.TaskEditPage),
+            },
+            {
               path: "solutions",
               name: "solutions",
               meta: SIGNED_IN,
@@ -131,7 +138,6 @@ export const router = createRouter({
               meta: AUTHORS,
               component: () => import("@/pages/task-constructor"),
             },
-
             {
               path: "plugins",
               name: "plugins",
@@ -156,12 +162,23 @@ export const router = createRouter({
               name: "comb-task",
               component: () => import("@/pages/comb-tasks").then((p) => p.CombTaskView),
             },
+            // {
+            //   path: "generators",
+            //   name: "comb-generators",
+            //   component: () => import("@/pages/comb-generators"),
+            // },
             {
               path: "constructor",
               name: "comb-constructor",
               meta: AUTHORS,
               component: () => import("@/pages/comb-constructor"),
             },
+            // {
+            //   path: "generator-constructor",
+            //   name: "comb-generator-constructor",
+            //   meta: AUTHORS,
+            //   component: () => import("@/pages/comb-generator-constructor"),
+            // },
           ],
         },
 
@@ -183,6 +200,13 @@ export const router = createRouter({
           component: () => import("@/pages/users"),
         },
         {
+          path: "users/:id",
+          name: "user",
+          meta: ADMINS,
+          props: true,
+          component: () => import("@/pages/user"),
+        },
+        {
           path: "forbidden",
           name: "forbidden",
           component: () => import("@/pages/forbidden"),
@@ -198,6 +222,7 @@ export const router = createRouter({
         { path: "algorithms", redirect: "/graphs/algorithms" },
         { path: "tasks", redirect: "/graphs/tasks" },
         { path: "tasks/:id", redirect: (to) => `/graphs/tasks/${to.params.id}` },
+        { path: "tasks/:id/edit", redirect: (to) => `/graphs/tasks/${to.params.id}/edit` },
         { path: "solutions", redirect: "/graphs/solutions" },
         { path: "solutions/:id", redirect: (to) => `/graphs/solutions/${to.params.id}` },
         { path: "constructor", redirect: "/graphs/constructor" },

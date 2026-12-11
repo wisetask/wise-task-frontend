@@ -1,13 +1,7 @@
 import { ref, shallowRef } from "vue";
-import { fromBackendGraph, type BackendGraph, type Graph } from "@/entities/graph";
+import { fromBackendGraph, type Graph } from "@/entities/graph";
 import { apolloClient } from "@/shared/api";
-import {
-  toCheckResult,
-  tryLoadFullGraph,
-  toTaskView,
-  type CheckResult,
-  type TaskView,
-} from "@/widgets/task-view";
+import { toCheckResult, toTaskView, type CheckResult, type TaskView } from "@/widgets/task-view";
 import { GetSolutionQuery } from "../api/getSolution";
 
 export function useSolution() {
@@ -46,19 +40,21 @@ export function useSolution() {
         }
         return;
       }
-      const taskGraph: BackendGraph | null = await tryLoadFullGraph(task.graph);
-      const answerGraph: BackendGraph | null = await tryLoadFullGraph(solution.graph);
       if (request !== lastRequest) {
         return;
       }
-      const taskView = toTaskView(task, taskGraph);
+      const taskView = toTaskView(task);
       if (taskView === null) {
         clear();
         isUnsupported.value = true;
         return;
       }
       view.value = taskView;
-      answer.value = answerGraph === null ? null : fromBackendGraph(answerGraph).graph;
+      if (solution.graphs.length > 0) {
+        answer.value = fromBackendGraph(solution.graphs[0]).graph;
+      } else {
+        answer.value = null;
+      }
       result.value = toCheckResult(solution.isCorrect, solution.pluginResults ?? [], taskView);
     } catch (caught) {
       if (request === lastRequest) {

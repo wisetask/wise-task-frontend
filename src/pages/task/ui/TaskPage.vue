@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { createEmptyGraph, setDirected, type Graph } from "@/entities/graph";
-import { useUserStore } from "@/entities/user";
+import { canChangeTask, useUserStore } from "@/entities/user";
 import { GuidedTour, TASK_TOUR } from "@/features/guided-tour";
 import { rememberRecentTask } from "@/shared/lib/recentTasks";
 import { UiButton, UiCheckbox } from "@/shared/ui";
@@ -18,11 +18,11 @@ import {
 } from "@/widgets/task-view";
 import { burstSparks, emptyGraphNote, repeatJoke, successTitle } from "../model/checkMotion";
 import { isTaskMissing, loadTaskErrorText, solveErrorText } from "../model/errors";
-import { canDeleteTask } from "../model/taskDelete";
 import { useSolve } from "../model/useSolve";
 import { useTask } from "../model/useTask";
 import { useNextTask } from "../model/useTaskExtras";
 import TaskDeleteButton from "./TaskDeleteButton.vue";
+import TaskEditLink from "./TaskEditLink.vue";
 
 const SPARKS = burstSparks(18);
 const FLASH_TIME = 1400;
@@ -35,13 +35,7 @@ const { checking, result, error: checkError, check, clear } = useSolve();
 const userStore = useUserStore();
 const { next: nextTask, load: loadNextTask } = useNextTask();
 
-const canDelete = computed(() => {
-  const user = userStore.user;
-  if (user === null) {
-    return false;
-  }
-  return canDeleteTask(user.role, user.id, authorId.value);
-});
+const canChange = computed(() => canChangeTask(userStore.user, authorId.value));
 
 function onDeleted() {
   router.push({ name: "tasks" });
@@ -253,8 +247,9 @@ onBeforeUnmount(() => {
             </svg>
             {{ checkLabel }}
           </button>
+          <TaskEditLink v-if="canChange" :task-id="view.id" />
           <TaskDeleteButton
-            v-if="canDelete"
+            v-if="canChange"
             :task-id="view.id"
             :task-name="view.name"
             @deleted="onDeleted"

@@ -8,9 +8,10 @@ export {
   changeCondition,
   conditionError,
   conditionFromPlugin,
+  conditionsFromTask,
   moveCondition,
   removeCondition,
   toPluginInfoInput,
   type TaskCondition,
 } from "./model/taskCondition";
-export type { PluginInfoInput } from "./model/taskCondition";
+export type { BackendPluginInfo, PluginInfoInput } from "./model/taskCondition";

@@ -1,12 +1,5 @@
 import { ApolloError } from "@apollo/client/core";
 
-export function canDeleteTask(role: string, userId: string, authorId: string): boolean {
-  if (role === "ADMIN") {
-    return true;
-  }
-  return role === "AUTHOR" && userId !== "" && userId === authorId;
-}
-
 export function deleteErrorText(error: unknown): string {
   if (!(error instanceof ApolloError)) {
     return "Не получилось удалить задачу. Попробуйте позже.";

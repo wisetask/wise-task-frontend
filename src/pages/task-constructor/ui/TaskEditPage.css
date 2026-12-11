@@ -1,0 +1,17 @@
+.task-edit {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+  padding: var(--space-6) var(--space-4);
+}
+
+.task-edit__back {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.task-edit__back:hover {
+  color: var(--color-accent);
+}

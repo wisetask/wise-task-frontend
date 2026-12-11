@@ -44,7 +44,7 @@ type Mutation {
   createPlugin(plugin: PluginInput!): Plugin
   updatePlugin(plugin: PluginInput!): Plugin
   deletePlugin(id: ID!): String!
-  checkPluginSolution(solution: SolutionInput!): String!
+  executePluginOnGraphs(executePluginRequest: ExecutePluginOnGraphsInput!): [String]!
   checkPluginImplementation(id: ID!, file: String!): ImplementationResult!
   validatePlugin(id: ID!): String!
 

@@ -6,7 +6,6 @@ describe("plugin type", () => {
     expect(pluginTypeTitle("GRAPH_PROPERTY")).toBe("Свойство");
     expect(pluginTypeTitle("GRAPH_CHARACTERISTIC")).toBe("Число");
     expect(pluginTypeTitle("GRAPH_NEW_GRAPH")).toBe("Новый граф");
-    expect(pluginTypeTitle("GRAPH_STRING")).toBe("Строка");
     expect(pluginTypeHint("GRAPH_PROPERTY")).toContain("свойство");
   });
 

@@ -23,9 +23,11 @@ const items = computed(() => buildStatsItems(graphStatistics(props.graph)));
 .graph-stats {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-1) var(--space-5);
+  min-height: 42px;
   margin: 0;
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-1) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -35,6 +37,7 @@ const items = computed(() => buildStatsItems(graphStatistics(props.graph)));
 
 .graph-stats__item {
   display: flex;
+  align-items: baseline;
   gap: var(--space-1);
 }
 

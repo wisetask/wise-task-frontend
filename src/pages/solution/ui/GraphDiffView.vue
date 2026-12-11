@@ -198,6 +198,8 @@ function itemDelay(index: number): Record<string, string> {
   margin: 0;
   padding: 0;
   list-style: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .diff__key {

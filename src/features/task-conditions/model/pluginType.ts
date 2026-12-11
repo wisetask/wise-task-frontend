@@ -1,4 +1,6 @@
 import type { PluginType } from "./plugin";
+export const PLUGIN_DRAG_TYPE = "application/x-wise-task-plugin";
+export const CONDITION_DRAG_TYPE = "application/x-wise-task-condition";
 
 export function pluginTypeTitle(type: PluginType): string {
   if (type === "GRAPH_CHARACTERISTIC") {
@@ -6,9 +8,6 @@ export function pluginTypeTitle(type: PluginType): string {
   }
   if (type === "GRAPH_NEW_GRAPH") {
     return "Новый граф";
-  }
-  if (type === "GRAPH_STRING") {
-    return "Строка";
   }
   return "Свойство";
 }
@@ -19,9 +18,6 @@ export function pluginTypeHint(type: PluginType): string {
   }
   if (type === "GRAPH_NEW_GRAPH") {
     return "Строит новый граф и проверяет его";
-  }
-  if (type === "GRAPH_STRING") {
-    return "Сравнивает строку";
   }
   return "Проверяет, выполняется ли свойство";
 }

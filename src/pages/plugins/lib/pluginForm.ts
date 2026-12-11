@@ -84,7 +84,7 @@ export const GRAPH_TYPE_OPTIONS: UiSegmentedOption[] = [
 ];
 
 export function toPluginType(value: string): PluginType {
-  if (value === "GRAPH_CHARACTERISTIC" || value === "GRAPH_NEW_GRAPH" || value === "GRAPH_STRING") {
+  if (value === "GRAPH_CHARACTERISTIC" || value === "GRAPH_NEW_GRAPH") {
     return value;
   }
   return "GRAPH_PROPERTY";

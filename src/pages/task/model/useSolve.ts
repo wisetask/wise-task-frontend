@@ -1,9 +1,9 @@
 import { ref, shallowRef } from "vue";
-import { toGraphInput, type Graph } from "@/entities/graph";
+import type { Graph } from "@/entities/graph";
 import { apolloClient } from "@/shared/api";
-import { createId } from "@/shared/lib/createId";
 import { toCheckResult, type CheckResult, type TaskView } from "@/widgets/task-view";
 import { SolveTaskGraphMutation } from "../api/solveTask";
+import { solutionGraphs } from "./solutionGraphs";
 
 export function useSolve() {
   const checking = ref(false);
@@ -19,9 +19,8 @@ export function useSolve() {
         mutation: SolveTaskGraphMutation,
         variables: {
           solution: {
-            id: createId(),
             taskId: view.id,
-            graph: toGraphInput(answer, createId()),
+            graphs: solutionGraphs(view, answer),
           },
         },
       });

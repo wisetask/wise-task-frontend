@@ -64,6 +64,8 @@ onMounted(async () => {
   color: var(--cat, var(--color-accent));
   font-size: 12px;
   font-weight: 600;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .preview__name {

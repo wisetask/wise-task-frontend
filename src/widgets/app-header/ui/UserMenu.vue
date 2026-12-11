@@ -199,6 +199,8 @@ const systemSections = computed(() => visibleSystemSections(props.user.role));
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .user-menu__item:hover {

@@ -2,7 +2,13 @@
 import { computed, onBeforeUnmount, ref } from "vue";
 import { UiTextField } from "@/shared/ui";
 import { pluginFitsTask, type GraphType, type Plugin, type PluginType } from "../model/plugin";
-import { pluginCategories, pluginTypeHint, pluginTypeTitle, usedText } from "../model/pluginType";
+import {
+  PLUGIN_DRAG_TYPE,
+  pluginCategories,
+  pluginTypeHint,
+  pluginTypeTitle,
+  usedText,
+} from "../model/pluginType";
 import PluginTypeIcon from "./PluginTypeIcon.vue";
 
 const props = withDefaults(
@@ -15,7 +21,11 @@ const props = withDefaults(
     used: () => ({}),
   },
 );
-const emit = defineEmits<{ pick: [plugin: Plugin] }>();
+const emit = defineEmits<{
+  pick: [plugin: Plugin];
+  "plugin-drag-start": [];
+  "plugin-drag-end": [];
+}>();
 const search = ref("");
 const category = ref("");
 const addedId = ref("");
@@ -85,9 +95,6 @@ function typeClass(type: PluginType): string {
   if (type === "GRAPH_NEW_GRAPH") {
     return "picker__plugin--graph";
   }
-  if (type === "GRAPH_STRING") {
-    return "picker__plugin--string";
-  }
   return "picker__plugin--property";
 }
 
@@ -102,6 +109,18 @@ function pick(plugin: Plugin) {
   addedTimer = window.setTimeout(() => {
     addedId.value = "";
   }, 900);
+}
+
+function startPluginDrag(event: DragEvent, plugin: Plugin) {
+  const dt = event.dataTransfer;
+  if (!dt) return;
+  dt.effectAllowed = "copy";
+  dt.setData(PLUGIN_DRAG_TYPE, plugin.id);
+  emit("plugin-drag-start");
+}
+
+function endPluginDrag() {
+  emit("plugin-drag-end");
 }
 
 onBeforeUnmount(() => {
@@ -145,6 +164,9 @@ onBeforeUnmount(() => {
             { 'picker__plugin--added': addedId === item.plugin.id },
           ]"
           :style="itemStyle(item)"
+          draggable="true"
+          @dragstart="startPluginDrag($event, item.plugin)"
+          @dragend="endPluginDrag"
         >
           <span class="picker__type" :title="pluginTypeHint(item.plugin.pluginType)">
             <PluginTypeIcon :type="item.plugin.pluginType" />
@@ -237,6 +259,8 @@ onBeforeUnmount(() => {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   font-weight: 600;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .picker__plugins {
@@ -264,6 +288,7 @@ onBeforeUnmount(() => {
     transform var(--duration) var(--ease-out),
     box-shadow var(--duration) var(--ease-out);
   animation: picker-in 420ms var(--ease-out) calc(var(--index) * 40ms) backwards;
+  cursor: grab;
 }
 
 .picker__plugin:hover {
@@ -278,10 +303,6 @@ onBeforeUnmount(() => {
 
 .picker__plugin--graph {
   --type: var(--graph-active);
-}
-
-.picker__plugin--string {
-  --type: color-mix(in oklch, var(--color-accent), var(--color-danger));
 }
 
 .picker__plugin--added::after {

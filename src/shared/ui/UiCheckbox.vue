@@ -15,7 +15,9 @@ const model = defineModel<boolean>({ default: false });
 <template>
   <label class="ui-checkbox" :class="{ 'ui-checkbox--disabled': disabled }">
     <input v-model="model" type="checkbox" class="ui-checkbox__input" :disabled="disabled" />
-    <span>{{ label }}</span>
+    <span
+      ><slot>{{ label }}</slot></span
+    >
   </label>
 </template>
 

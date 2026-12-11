@@ -60,6 +60,7 @@ input TaskGraphInput {
   authorId: String
   isPublic: Boolean!
   isHiddenMistake: Boolean!
+  graphType: GraphType!
   graph: GraphInput
   rule: RuleInput!
   condition: [PluginInfoInput]!
@@ -76,24 +77,16 @@ input TaskImplementationInput {
   pluginId: String!
 }
 
-input PluginStringInput {
-  key: String!
-  value: String!
-}
-
 input SolutionGraphInput {
-  id: ID
   taskId: String!
-  authorId: String
-  graph: GraphInput!
-  pluginsInput: [PluginStringInput!]
+  graphs: [GraphInput!]!
 }
 
 input SolutionImplementationInput {
   id: ID
   taskId: String!
   authorId: String
-  code: String!
+  file: String!
 }
 
 interface Task {
@@ -102,6 +95,8 @@ interface Task {
   description: String!
   category: String!
   taskType: TaskType!
+  createdAt: DateTime
+  updatedAt: DateTime
   author: Profile
   isPublic: Boolean!
 }
@@ -127,9 +122,12 @@ type TaskGraph implements Task {
   description: String!
   category: String!
   taskType: TaskType!
+  createdAt: DateTime
+  updatedAt: DateTime
   author: Profile
   isPublic: Boolean!
   isHiddenMistake: Boolean!
+  graphType: GraphType!
   graph: Graph
   rule: Rule!
   conditions: [PluginInfo!]
@@ -141,6 +139,8 @@ type TaskImplementation implements Task {
   description: String!
   category: String!
   taskType: TaskType!
+  createdAt: DateTime
+  updatedAt: DateTime
   author: Profile
   isPublic: Boolean!
   plugin: Plugin
@@ -158,7 +158,7 @@ type SolutionGraph implements Solution {
   task: Task
   author: Profile
   isCorrect: Boolean!
-  graph: Graph!
+  graphs: [Graph!]!
   pluginResults: [PluginResult!]
 }
 

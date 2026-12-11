@@ -4,6 +4,7 @@ import { UiButton, UiTextField } from "@/shared/ui";
 import { filledShare, looksLikeEmail, passwordStrength } from "../lib/formChecks";
 import { getAuthErrorMessage } from "../lib/getAuthErrorMessage";
 import { useSignUp } from "../model/useSignUp";
+import LegalConsent from "./LegalConsent.vue";
 
 const emit = defineEmits<{ success: []; progress: [value: number]; failed: [] }>();
 
@@ -12,6 +13,7 @@ const firstName = ref("");
 const patronymic = ref("");
 const email = ref("");
 const password = ref("");
+const agreed = ref(false);
 
 const NAME_HINT = "От 2 до 20 символов, без пробелов и буквы «ё»";
 
@@ -47,6 +49,9 @@ const { signUp, loading, error } = useSignUp();
 const errorMessage = computed(() => getAuthErrorMessage(error.value, "sign-up"));
 
 async function onSubmit() {
+  if (!agreed.value) {
+    return;
+  }
   const isSuccess = await signUp({
     lastName: lastName.value.trim(),
     firstName: firstName.value.trim(),
@@ -124,7 +129,10 @@ async function onSubmit() {
         <span class="auth-form__strength-title">{{ strength.title }}</span>
       </div>
     </div>
-    <UiButton type="submit" variant="primary" :loading="loading">Зарегистрироваться</UiButton>
+    <LegalConsent v-model="agreed" />
+    <UiButton type="submit" variant="primary" :loading="loading" :disabled="!agreed">
+      Зарегистрироваться
+    </UiButton>
   </form>
 </template>
 
