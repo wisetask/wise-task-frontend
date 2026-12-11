@@ -57,12 +57,6 @@ export const PLATFORM_DOMAINS: readonly PlatformDomain[] = [
     nav: [
       { title: "Задачи", to: "/comb/tasks", icon: "tasks" },
       {
-        title: "Конвертер",
-        to: "/comb/converter",
-        icon: "plugins",
-        roles: ["AUTHOR", "ADMIN"],
-      },
-      {
         title: "Конструктор задач",
         to: "/comb/constructor",
         icon: "constructor",

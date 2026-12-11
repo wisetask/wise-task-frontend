@@ -157,12 +157,6 @@ export const router = createRouter({
               component: () => import("@/pages/comb-tasks").then((p) => p.CombTaskView),
             },
             {
-              path: "converter",
-              name: "comb-converter",
-              meta: AUTHORS,
-              component: () => import("@/pages/comb-converter"),
-            },
-            {
               path: "constructor",
               name: "comb-constructor",
               meta: AUTHORS,
