@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from "vue";
-import { UiTextField } from "@/shared/ui";
+import { UiCheckbox, UiTextField } from "@/shared/ui";
 import { pluginFitsTask, type GraphType, type Plugin, type PluginType } from "../model/plugin";
 import {
   PLUGIN_DRAG_TYPE,
@@ -28,6 +28,7 @@ const emit = defineEmits<{
 }>();
 const search = ref("");
 const category = ref("");
+const onlyApproved = ref(false);
 const addedId = ref("");
 let addedTimer = 0;
 
@@ -44,6 +45,9 @@ interface PickerGroup {
 const fitting = computed(() => {
   const list: Plugin[] = [];
   for (const plugin of props.plugins) {
+    if (onlyApproved.value && !plugin.isValid) {
+      continue;
+    }
     if (pluginFitsTask(plugin, props.graphType)) {
       list.push(plugin);
     }
@@ -131,6 +135,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="picker">
     <UiTextField v-model="search" label="Поиск плагинов" />
+    <UiCheckbox v-model="onlyApproved" label="Только одобренные" />
     <div v-if="categories.length > 1" class="picker__chips" role="group" aria-label="Категории">
       <button
         type="button"
@@ -176,6 +181,13 @@ onBeforeUnmount(() => {
             <span class="picker__description">{{ item.plugin.description }}</span>
             <span class="picker__meta">
               {{ pluginTypeTitle(item.plugin.pluginType) }}
+              <span
+                v-if="!item.plugin.isValid"
+                class="picker__pending"
+                title="Плагин ещё не проверил администратор"
+              >
+                Не одобрен
+              </span>
               <span v-if="usedCount(item.plugin) > 0" class="picker__used">
                 {{ usedText(usedCount(item.plugin)) }}
               </span>
@@ -339,6 +351,14 @@ onBeforeUnmount(() => {
 .picker__description {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+}
+
+.picker__pending {
+  padding: 1px 8px;
+  border: 1px dashed currentColor;
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  font-weight: 700;
 }
 
 .picker__meta {

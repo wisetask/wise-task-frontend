@@ -81,7 +81,7 @@ it("loads catalog pages on demand and adds a plugin from the second page", async
       { page: 1, pageSize: 50 },
     ]);
     for (const [operation] of link.mock.calls) {
-      expect(print(operation.query)).toContain("filter: {isValid: true}");
+      expect(print(operation.query)).not.toContain("isValid: true");
     }
     expect(wrapper.text()).toContain("Размер графа");
     await wrapper.get("input").setValue("диаметр");
