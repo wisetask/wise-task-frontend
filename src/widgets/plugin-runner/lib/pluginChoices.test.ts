@@ -39,5 +39,8 @@ describe("plugin choices", () => {
     expect(options[0]).toEqual({ value: "", label: "Выберите плагин" });
     expect(options[1].value).toBe("p1");
     expect(options[1].label.startsWith("Связность — ")).toBe(true);
+    const pending = plugin("p5", "Новый", "GRAPH_PROPERTY", "ANY");
+    pending.isValid = false;
+    expect(pluginOptions([pending])[1].label.endsWith(", не одобрен")).toBe(true);
   });
 });
