@@ -1,29 +1,26 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
-import { RouterLink, useRoute } from "vue-router";
+import { computed } from "vue";
+import { RouterLink } from "vue-router";
 import {
-  DEFAULT_DOMAIN_ID,
   getDomainById,
-  getSavedDomainId,
-  saveLastDomain,
+  setActiveDomain,
+  useActiveDomain,
   type DomainId,
 } from "@/shared/config/domains";
 import { DomainLogo } from "@/widgets/app-header/";
 import AuthScene from "./AuthScene.vue";
 import CombAuthScene from "./CombAuthScene.vue";
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     title: string;
     subtitle: string;
     progress?: number;
     state?: "idle" | "error" | "success";
-    domain?: DomainId;
   }>(),
   {
     progress: 0,
     state: "idle",
-    domain: undefined,
   },
 );
 
@@ -56,32 +53,7 @@ const DOMAIN_AUTH_CONTENT: Record<DomainId, DomainAuthContent> = {
   },
 };
 
-const route = useRoute();
-
-function resolveDomain(): DomainId {
-  if (props.domain) return props.domain;
-
-  const redirect = route.query.redirect ?? route.query.from;
-  if (typeof redirect === "string" && redirect.startsWith("/")) {
-    if (redirect.startsWith("/comb")) return "comb";
-    if (redirect.startsWith("/graphs")) return "graphs";
-  }
-
-  if (route.meta.domain) {
-    return route.meta.domain;
-  }
-
-  return getSavedDomainId() ?? DEFAULT_DOMAIN_ID;
-}
-
-const activeDomainId = ref<DomainId>(resolveDomain());
-
-watch(
-  () => [props.domain, route.path, route.query.redirect],
-  () => {
-    activeDomainId.value = resolveDomain();
-  },
-);
+const activeDomainId = useActiveDomain();
 
 const activeDomain = computed(() => getDomainById(activeDomainId.value));
 const domainContent = computed(() => DOMAIN_AUTH_CONTENT[activeDomainId.value]);
@@ -91,8 +63,7 @@ const sceneComponent = computed(() =>
 
 function toggleDomain() {
   const next: DomainId = activeDomainId.value === "graphs" ? "comb" : "graphs";
-  activeDomainId.value = next;
-  saveLastDomain(next);
+  setActiveDomain(next);
 }
 </script>
 

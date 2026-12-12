@@ -4,7 +4,7 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 import { BackdropToggle, MotionToggle } from "@/features/motion-switch";
 import { ThemeToggle } from "@/features/theme-switch";
 import { userInitials } from "@/entities/user";
-import { detectDomainFromPath } from "@/shared/config/domains";
+import { getDomainById, useActiveDomain } from "@/shared/config/domains";
 import { UiButton } from "@/shared/ui";
 import {
   isSectionActive,
@@ -28,10 +28,11 @@ const userArea = ref<HTMLElement | null>(null);
 const moreArea = ref<HTMLElement | null>(null);
 const avatarButton = ref<HTMLButtonElement | null>(null);
 
-const activeDomain = computed(() => detectDomainFromPath(route.path));
+const activeDomainId = useActiveDomain();
+const activeDomain = computed(() => getDomainById(activeDomainId.value));
 
 const allSections = computed(() =>
-  visibleSections(props.user === null ? null : props.user.role, route.path),
+  visibleSections(props.user === null ? null : props.user.role, activeDomainId.value),
 );
 
 const splitNav = computed(() => splitTopbarSections(allSections.value, 4));

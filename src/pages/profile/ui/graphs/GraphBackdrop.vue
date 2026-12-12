@@ -8,7 +8,7 @@ import {
   primTree,
   type TreeEdge,
   type TreePoint,
-} from "../lib/primTree";
+} from "../../lib/graphs/primTree";
 
 const POINT_COUNT = 34;
 const MIN_GAP = 150;

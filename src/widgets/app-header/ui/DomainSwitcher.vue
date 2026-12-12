@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
 import {
-  detectDomainFromPath,
+  getDomainById,
   PLATFORM_DOMAINS,
-  saveLastDomain,
+  setActiveDomain,
+  useActiveDomain,
   type PlatformDomain,
 } from "@/shared/config/domains";
 import { UiIcon } from "@/shared/ui";
@@ -20,14 +21,14 @@ const props = withDefaults(
   },
 );
 
-const route = useRoute();
 const router = useRouter();
 
 const isOpen = ref(false);
 const rootEl = ref<HTMLElement | null>(null);
 const triggerEl = ref<HTMLButtonElement | null>(null);
 
-const activeDomain = computed<PlatformDomain>(() => detectDomainFromPath(route.path));
+const activeDomainId = useActiveDomain();
+const activeDomain = computed<PlatformDomain>(() => getDomainById(activeDomainId.value));
 
 const triggerLabel = computed(() =>
   props.compact ? activeDomain.value.badge.slice(0, 1) : activeDomain.value.badge,
@@ -39,7 +40,7 @@ function close() {
 
 function selectDomain(domain: PlatformDomain) {
   close();
-  saveLastDomain(domain.id);
+  setActiveDomain(domain.id);
   if (domain.id !== activeDomain.value.id) {
     router.push(domain.defaultPath);
   }

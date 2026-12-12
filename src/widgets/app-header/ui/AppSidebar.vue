@@ -4,7 +4,7 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 import { BackdropToggle, MotionToggle } from "@/features/motion-switch";
 import { ThemeToggle } from "@/features/theme-switch";
 import { userInitials } from "@/entities/user";
-import { detectDomainFromPath } from "@/shared/config/domains";
+import { getDomainById, useActiveDomain } from "@/shared/config/domains";
 import { UiButton, UiIcon } from "@/shared/ui";
 import { isSectionActive, visibleSections, type HeaderUser } from "../lib/sections";
 import DomainLogo from "./DomainLogo.vue";
@@ -26,9 +26,10 @@ const isMenuOpen = ref(false);
 const userArea = ref<HTMLElement | null>(null);
 const avatarButton = ref<HTMLButtonElement | null>(null);
 
-const activeDomain = computed(() => detectDomainFromPath(route.path));
+const activeDomainId = useActiveDomain();
+const activeDomain = computed(() => getDomainById(activeDomainId.value));
 const sections = computed(() =>
-  visibleSections(props.user === null ? null : props.user.role, route.path),
+  visibleSections(props.user === null ? null : props.user.role, activeDomainId.value),
 );
 
 const initials = computed(() =>
@@ -139,7 +140,7 @@ onBeforeUnmount(() => {
         class="app-sidebar__logo"
         :title="compactMode ? 'WiseTask' : undefined"
       >
-        <DomainLogo :domain-id="activeDomain.id" :show-text="!compactMode" />
+        <DomainLogo :domain-id="activeDomainId" :show-text="!compactMode" />
       </RouterLink>
 
       <button

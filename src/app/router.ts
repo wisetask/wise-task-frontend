@@ -4,7 +4,7 @@ import { checkAccess, useUserStore } from "@/entities/user";
 import {
   getDomainById,
   getSavedDomainId,
-  saveLastDomain,
+  syncDomainFromRoute,
   type DomainId,
 } from "@/shared/config/domains.ts";
 import type { Role } from "@/shared/api";
@@ -239,9 +239,7 @@ export const router = createRouter({
 });
 
 router.beforeEach(async (to) => {
-  if (to.meta.domain) {
-    saveLastDomain(to.meta.domain);
-  }
+  syncDomainFromRoute(to.path, to.query);
 
   const userStore = useUserStore();
   await userStore.whenReady();

@@ -1,5 +1,5 @@
 import { ref } from "vue";
-import { detectDomainFromPath, type DomainNavItem } from "@/shared/config/domains";
+import { getDomainById, type DomainId, type DomainNavItem } from "@/shared/config/domains";
 import type { Role } from "@/shared/api";
 import type { IconName } from "@/shared/ui/icons";
 
@@ -46,8 +46,8 @@ function hasNavAccess(item: DomainNavItem, role: string | null): boolean {
   return true;
 }
 
-export function visibleSections(role: string | null, currentPath: string): HeaderSection[] {
-  const domain = detectDomainFromPath(currentPath);
+export function visibleSections(role: string | null, domainId: DomainId): HeaderSection[] {
+  const domain = getDomainById(domainId);
   return domain.nav
     .filter((item) => hasNavAccess(item, role))
     .map(({ title, to, icon }) => ({ title, to, icon }));

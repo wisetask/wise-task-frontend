@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
-import { RouterView, useRoute, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
+import { onBeforeUnmount, ref, watch } from "vue";
+import { RouterView, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
 import { useUserStore } from "@/entities/user";
-import { detectDomainFromPath, type DomainId } from "@/shared/config/domains";
+import { useActiveDomain, type DomainId } from "@/shared/config/domains";
 import { AppHeader, AppSidebar, navLayoutMode } from "@/widgets/app-header";
 import type { Role } from "@/shared/api";
 
@@ -19,16 +19,15 @@ declare module "vue-router" {
 const PROGRESS_HIDE = 450;
 
 const userStore = useUserStore();
-const route = useRoute();
 const router = useRouter();
 const progress = ref("");
 const progressKey = ref(0);
 let progressTimer = 0;
 
-const activeDomain = computed(() => detectDomainFromPath(route.path));
+const activeDomainId = useActiveDomain();
 
 watch(
-  () => activeDomain.value.id,
+  () => activeDomainId.value,
   (domainId) => {
     document.documentElement.dataset.domain = domainId;
   },

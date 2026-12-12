@@ -1,3 +1,4 @@
+import { ref, readonly } from "vue";
 import type { Role } from "@/shared/api";
 import type { IconName } from "../ui/icons";
 
@@ -66,15 +67,52 @@ export const PLATFORM_DOMAINS: readonly PlatformDomain[] = [
   },
 ];
 
+const activeDomainId = ref<DomainId>(getSavedDomainId() ?? DEFAULT_DOMAIN_ID);
+
+export function useActiveDomain() {
+  return readonly(activeDomainId);
+}
+
+export function setActiveDomain(domainId: DomainId): void {
+  activeDomainId.value = domainId;
+  saveLastDomain(domainId);
+}
+
 export function getDomainById(id: DomainId): PlatformDomain {
   return PLATFORM_DOMAINS.find((d) => d.id === id) ?? PLATFORM_DOMAINS[0];
 }
 
-export function detectDomainFromPath(path: string): PlatformDomain {
-  const matched = PLATFORM_DOMAINS.find(
+export function syncDomainFromRoute(path: string, query?: Record<string, unknown>): DomainId {
+  const byPath = PLATFORM_DOMAINS.find(
     (d) => path === d.basePath || path.startsWith(d.basePath + "/"),
   );
-  return matched ?? PLATFORM_DOMAINS[0];
+  if (byPath) {
+    setActiveDomain(byPath.id);
+    return byPath.id;
+  }
+
+  const raw = query?.domain ?? query?.from ?? query?.redirect;
+  const candidate = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof candidate === "string") {
+    if (candidate === "comb" || candidate.startsWith("/comb")) {
+      setActiveDomain("comb");
+      return "comb";
+    }
+    if (candidate === "graphs" || candidate.startsWith("/graphs")) {
+      setActiveDomain("graphs");
+      return "graphs";
+    }
+  }
+
+  const saved = getSavedDomainId();
+  if (saved && saved !== activeDomainId.value) {
+    activeDomainId.value = saved;
+  }
+  return activeDomainId.value;
+}
+
+export function isDomainId(value: unknown): value is DomainId {
+  return value === "graphs" || value === "comb";
 }
 
 const LAST_DOMAIN_KEY = "wt:last-domain";
@@ -86,7 +124,7 @@ export function saveLastDomain(domainId: DomainId): void {
 export function getSavedDomainId(): DomainId | null {
   try {
     const value = localStorage.getItem(LAST_DOMAIN_KEY);
-    return value === "graphs" || value === "comb" ? value : null;
+    return isDomainId(value) ? value : null;
   } catch {
     return null;
   }
