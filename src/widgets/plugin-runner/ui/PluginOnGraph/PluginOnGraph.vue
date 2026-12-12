@@ -33,7 +33,7 @@ function onRun() {
       число или есть ли в графе гамильтонов цикл.
     </p>
     <p v-if="choices.length === 0" class="plugin-on-graph__lead">
-      Для такого вида графа одобренных плагинов пока нет.
+      Для такого вида графа плагинов пока нет.
     </p>
     <template v-else>
       <UiSelect v-model="pluginId" label="Плагин" :options="options" @update:model-value="reset" />

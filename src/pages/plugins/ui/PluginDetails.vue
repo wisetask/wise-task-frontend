@@ -100,8 +100,8 @@ function onPick(picked: PickedJar) {
       <UiBadge class="details__status" size="md" :tone="plugin.isValid ? 'success' : 'accent'">
         {{
           plugin.isValid
-            ? "Одобрен — доступен в конструкторе задач"
-            : "Ждёт одобрения администратора — в конструкторе его пока нет"
+            ? "Одобрен администратором"
+            : "Ждёт одобрения — в конструкторе помечен «Не одобрен»"
         }}
       </UiBadge>
       <h2 id="plugin-details-title" class="details__title">{{ plugin.name }}</h2>
@@ -176,11 +176,7 @@ function onPick(picked: PickedJar) {
 
     <p v-if="actionError !== ''" class="details__error" role="alert">{{ actionError }}</p>
 
-    <section
-      v-if="plugin.isValid || canManage"
-      class="details__check"
-      aria-labelledby="plugin-run-title"
-    >
+    <section class="details__check" aria-labelledby="plugin-run-title">
       <h3 id="plugin-run-title" class="details__check-title">Проверить на графе</h3>
       <p class="details__check-lead">
         Нарисуйте граф и запустите плагин — сервер вернёт его ответ. Так плагин можно проверить, не
