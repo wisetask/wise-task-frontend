@@ -1,10 +1,4 @@
-import {
-  findVertex,
-  graphNeighbors,
-  vertexDegree,
-  type Graph,
-  type Vertex,
-} from "@/entities/graph";
+import { findVertex, graphNeighbors, type Graph, type Vertex } from "@/entities/graph";
 import { edgeText, pluralize } from "@/widgets/graph-editor";
 
 export const PREVIEW_RADIUS = 18;
@@ -201,7 +195,6 @@ export function vertexCaption(graph: Graph, vertexId: string): string {
   if (!vertex) {
     return "";
   }
-  const degree = vertexDegree(graph, vertexId);
   const neighbors = graphNeighbors(graph).get(vertexId) ?? [];
   const labels: string[] = [];
   const known: Record<string, boolean> = {};
@@ -212,12 +205,11 @@ export function vertexCaption(graph: Graph, vertexId: string): string {
       labels.push(neighbor.label === "" ? "?" : neighbor.label);
     }
   }
-  let text =
-    "Вершина " + (vertex.label === "" ? "без имени" : vertex.label) + ": степень " + degree;
+  let text = "Вершина " + (vertex.label === "" ? "без имени" : vertex.label);
   if (labels.length === 0) {
-    return text + ", соседей нет";
+    return text + ": соседей нет";
   }
-  text = text + ", соседи " + labels.join(", ");
+  text = text + ": соседи " + labels.join(", ");
   return text;
 }
 

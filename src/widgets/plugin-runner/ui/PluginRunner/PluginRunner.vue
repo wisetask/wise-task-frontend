@@ -2,9 +2,15 @@
 import { computed, ref } from "vue";
 import type { Graph } from "@/entities/graph";
 import type { GraphType, PluginType } from "@/features/task-conditions";
-import { UiButton } from "@/shared/ui";
+import { UiButton, UiCheckbox } from "@/shared/ui";
 import { GraphEditor, type EditorTool } from "@/widgets/graph-editor";
-import { graphTitles, hasEmptyGraph, runnerRules, startGraphs } from "../../lib/runnerGraphs";
+import {
+  graphTitles,
+  hasEmptyGraph,
+  runnerRules,
+  startGraphs,
+  turnGraphs,
+} from "../../lib/runnerGraphs";
 import { useRunPlugin } from "../../model/useRunPlugin";
 
 const props = defineProps<{
@@ -24,19 +30,31 @@ const tools = ref<EditorTool[]>(startTools);
 const { answer, errorText, running, run, reset } = useRunPlugin();
 
 const isEmpty = computed(() => hasEmptyGraph(graphs.value));
+const isDirected = computed(() => graphs.value[0].isDirected);
+
+function onDirectedChange(value: boolean) {
+  graphs.value = turnGraphs(graphs.value, value);
+  reset();
+}
 
 function onRun() {
   run(props.pluginId, props.pluginType, graphs.value);
 }
 
 function onClear() {
-  graphs.value = startGraphs(props.pluginType, props.graphType);
+  graphs.value = turnGraphs(startGraphs(props.pluginType, props.graphType), isDirected.value);
   reset();
 }
 </script>
 
 <template>
   <div class="plugin-runner">
+    <UiCheckbox
+      v-if="graphType === 'ANY'"
+      :model-value="isDirected"
+      label="Ориентированный граф"
+      @update:model-value="onDirectedChange"
+    />
     <div class="plugin-runner__editors">
       <div v-for="(title, index) in titles" :key="title" class="plugin-runner__editor">
         <span class="plugin-runner__label">{{ title }}</span>

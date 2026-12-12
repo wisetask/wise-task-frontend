@@ -3,9 +3,12 @@ import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import PluginRunner from "./PluginRunner.vue";
 
-function mountRunner(pluginType: "GRAPH_PROPERTY" | "GRAPH_NEW_GRAPH") {
+function mountRunner(
+  pluginType: "GRAPH_PROPERTY" | "GRAPH_NEW_GRAPH",
+  graphType: "ANY" | "DIRECT" = "ANY",
+) {
   return mount(PluginRunner, {
-    props: { pluginId: "p1", pluginType: pluginType, graphType: "ANY" },
+    props: { pluginId: "p1", pluginType: pluginType, graphType: graphType },
     global: { stubs: { GraphEditor: true } },
   });
 }
@@ -16,6 +19,11 @@ describe("PluginRunner", () => {
     const two = mountRunner("GRAPH_NEW_GRAPH");
     const labels = two.findAll(".plugin-runner__label");
     expect(labels.map((label) => label.text())).toEqual(["Исходный граф", "Новый граф"]);
+  });
+
+  it("lets a plugin for any graph run on a directed graph too", () => {
+    expect(mountRunner("GRAPH_PROPERTY").text()).toContain("Ориентированный граф");
+    expect(mountRunner("GRAPH_PROPERTY", "DIRECT").text()).not.toContain("Ориентированный граф");
   });
 
   it("does not run the plugin on an empty graph", () => {

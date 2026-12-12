@@ -91,6 +91,14 @@ function panelTitle(wrapper: EditorWrapper): string {
 }
 
 describe("graph editor", () => {
+  it("hides the statistics line when hints are off", () => {
+    const graph = addVertex(createEmptyGraph(false), 0, 0);
+    const shown = mount(GraphEditor, { props: { graph: graph } });
+    expect(shown.find(".graph-stats").exists()).toBe(true);
+    const hidden = mount(GraphEditor, { props: { graph: graph, hints: false } });
+    expect(hidden.find(".graph-stats").exists()).toBe(false);
+  });
+
   it("adds a vertex where you click with the vertex tool", async () => {
     const wrapper = mountEditor(createEmptyGraph(false), "vertex");
     await wrapper.find("svg.graph-canvas__svg").trigger("click", { clientX: 120, clientY: 80 });

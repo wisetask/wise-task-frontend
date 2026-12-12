@@ -264,6 +264,7 @@ onBeforeUnmount(() => {
           :key="answerKey"
           v-model:graph="answer"
           :rules="view.rules"
+          :hints="false"
           class="task-page__editor"
         >
           <template #tools>
