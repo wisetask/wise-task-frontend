@@ -36,12 +36,14 @@ const props = withDefaults(
     analysis?: boolean;
     showDegrees?: boolean;
     showComponents?: boolean;
+    hints?: boolean;
   }>(),
   {
     rules: () => allowEverything(),
     analysis: false,
     showDegrees: false,
     showComponents: false,
+    hints: true,
   },
 );
 
@@ -89,6 +91,9 @@ const selected = computed(() => {
 
 const subtitle = computed(() => {
   if (vertex.value) {
+    if (!props.hints) {
+      return "";
+    }
     return vertexSummary(props.graph, vertex.value.id);
   }
   if (edge.value) {
