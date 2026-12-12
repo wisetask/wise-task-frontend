@@ -40,6 +40,8 @@ export function useTaskList() {
         items.push(toListItem(item));
         if (item.__typename === "TaskGraph") {
           rememberThumbGraph(item.id, item.graph);
+        } else {
+          rememberThumbGraph(item.id, null);
         }
       }
       if (page === 0) {
