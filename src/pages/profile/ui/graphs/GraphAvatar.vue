@@ -7,7 +7,7 @@ import {
   wheelColoring,
   wheelFacts,
   wheelGraph,
-} from "../lib/wheel";
+} from "../../lib/graphs/wheel";
 
 const props = withDefaults(
   defineProps<{ firstName: string; initials: string; breaking?: boolean }>(),

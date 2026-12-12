@@ -15,8 +15,12 @@ const props = withDefaults(
     days: DayActivity[];
     available: boolean;
     today?: Date;
+    emptyNote?: string;
   }>(),
-  { today: () => new Date() },
+  {
+    today: () => new Date(),
+    emptyNote: "Решите первую задачу — и здесь загорится первая вершина.",
+  },
 );
 
 const calendar = computed(() => buildCalendar(props.today, props.days));
@@ -27,7 +31,7 @@ const note = computed(() => {
     return "Скоро здесь будет видно, в какие дни вы решали задачи.";
   }
   if (calendar.value.total === 0) {
-    return "Решите первую задачу — и здесь загорится первая вершина.";
+    return props.emptyNote;
   }
   return "";
 });
