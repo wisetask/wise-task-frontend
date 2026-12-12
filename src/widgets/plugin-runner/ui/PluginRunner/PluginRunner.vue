@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import type { Graph } from "@/entities/graph";
 import type { GraphType, PluginType } from "@/features/task-conditions";
 import { UiButton, UiCheckbox } from "@/shared/ui";
@@ -10,7 +10,9 @@ import {
   runnerRules,
   startGraphs,
   turnGraphs,
+  withLoadedGraph,
 } from "../../lib/runnerGraphs";
+import { loadedText, readGraphFile } from "../../lib/runnerFile";
 import { useRunPlugin } from "../../model/useRunPlugin";
 
 const props = defineProps<{
@@ -32,6 +34,57 @@ const { answer, errorText, running, run, reset } = useRunPlugin();
 const isEmpty = computed(() => hasEmptyGraph(graphs.value));
 const isDirected = computed(() => graphs.value[0].isDirected);
 const expanded = ref(false);
+const fileInput = ref<HTMLInputElement | null>(null);
+const fileIndex = ref(0);
+const fileNote = ref("");
+const fileNoteIsError = ref(false);
+const editors: (InstanceType<typeof GraphEditor> | null)[] = [];
+
+function rememberEditor(index: number, element: unknown) {
+  editors[index] = element as InstanceType<typeof GraphEditor> | null;
+}
+
+function chooseFile(index: number) {
+  fileIndex.value = index;
+  if (fileInput.value !== null) {
+    fileInput.value.click();
+  }
+}
+
+async function onFileChosen(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files !== null ? input.files[0] : undefined;
+  input.value = "";
+  if (file !== undefined) {
+    await loadFile(fileIndex.value, file);
+  }
+}
+
+async function loadFile(index: number, file: File) {
+  const result = await readGraphFile(file);
+  if (!result.ok) {
+    fileNote.value = result.error;
+    fileNoteIsError.value = true;
+    return;
+  }
+  const next = withLoadedGraph(graphs.value, index, result.graph, props.graphType);
+  for (let i = 0; i < next.length; i += 1) {
+    if (i !== index) {
+      graphs.value[i] = next[i];
+    }
+  }
+  const editor = editors[index];
+  if (editor) {
+    editor.replaceGraph(next[index]);
+    await nextTick();
+    editor.fitView();
+  } else {
+    graphs.value[index] = next[index];
+  }
+  reset();
+  fileNote.value = loadedText(file.name, result.skippedEdges);
+  fileNoteIsError.value = result.skippedEdges > 0;
+}
 
 function onKeydown(event: KeyboardEvent) {
   if (event.key === "Escape") {
@@ -82,12 +135,20 @@ function onClear() {
       </div>
       <div class="plugin-runner__editors">
         <div v-for="(title, index) in titles" :key="title" class="plugin-runner__editor">
-          <span class="plugin-runner__label">{{ title }}</span>
+          <div class="plugin-runner__head">
+            <span class="plugin-runner__label">{{ title }}</span>
+            <button type="button" class="plugin-runner__file" @click="chooseFile(index)">
+              Открыть файл
+            </button>
+          </div>
           <GraphEditor
+            :ref="(element) => rememberEditor(index, element)"
             v-model:graph="graphs[index]"
             v-model:tool="tools[index]"
             class="plugin-runner__canvas"
             :rules="rules"
+            :load-from-file="true"
+            @drop-file="(file: File) => loadFile(index, file)"
             @update:graph="reset"
           />
         </div>
@@ -113,6 +174,21 @@ function onClear() {
         {{ answer.text }}
       </p>
       <p v-if="errorText !== ''" class="plugin-runner__error" role="alert">{{ errorText }}</p>
+      <p
+        v-if="fileNote !== ''"
+        class="plugin-runner__note"
+        :class="{ 'plugin-runner__note--error': fileNoteIsError }"
+        role="status"
+      >
+        {{ fileNote }}
+      </p>
+      <input
+        ref="fileInput"
+        class="plugin-runner__input"
+        type="file"
+        accept=".json,application/json"
+        @change="onFileChosen"
+      />
     </div>
   </Teleport>
 </template>

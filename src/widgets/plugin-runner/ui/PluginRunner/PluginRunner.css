@@ -51,6 +51,47 @@
   min-width: 0;
 }
 
+.plugin-runner__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.plugin-runner__file {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.plugin-runner__file:hover {
+  text-decoration: underline;
+}
+
+.plugin-runner__file:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.plugin-runner__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.plugin-runner__note--error {
+  color: var(--color-danger);
+}
+
+.plugin-runner__input {
+  display: none;
+}
+
 .plugin-runner__label {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);

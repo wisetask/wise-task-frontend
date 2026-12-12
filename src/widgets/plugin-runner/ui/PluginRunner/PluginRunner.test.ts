@@ -37,6 +37,13 @@ describe("PluginRunner", () => {
     wrapper.unmount();
   });
 
+  it("offers to open a graph from a file for every canvas", () => {
+    const two = mountRunner("GRAPH_NEW_GRAPH");
+    const buttons = two.findAll("button").filter((button) => button.text() === "Открыть файл");
+    expect(buttons.length).toBe(2);
+    expect(two.find('input[type="file"]').attributes("accept")).toContain(".json");
+  });
+
   it("does not run the plugin on an empty graph", () => {
     const wrapper = mountRunner("GRAPH_PROPERTY");
     expect(wrapper.text()).toContain("Нарисуйте граф, чтобы запустить");
