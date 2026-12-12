@@ -26,6 +26,17 @@ describe("PluginRunner", () => {
     expect(mountRunner("GRAPH_PROPERTY", "DIRECT").text()).not.toContain("Ориентированный граф");
   });
 
+  it("opens the runner on the whole screen and closes it with Escape", async () => {
+    const wrapper = mountRunner("GRAPH_PROPERTY");
+    const expand = wrapper.findAll("button").find((button) => button.text() === "Развернуть");
+    await expand?.trigger("click");
+    expect(document.body.querySelector(".plugin-runner--expanded")).not.toBeNull();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await wrapper.vm.$nextTick();
+    expect(document.body.querySelector(".plugin-runner--expanded")).toBeNull();
+    wrapper.unmount();
+  });
+
   it("does not run the plugin on an empty graph", () => {
     const wrapper = mountRunner("GRAPH_PROPERTY");
     expect(wrapper.text()).toContain("Нарисуйте граф, чтобы запустить");
