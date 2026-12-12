@@ -21,7 +21,7 @@
 }
 
 .plugin-runner__canvas {
-  height: 380px;
+  height: clamp(460px, 65vh, 680px);
   min-width: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
