@@ -35,6 +35,30 @@ export function turnGraphs(graphs: Graph[], isDirected: boolean): Graph[] {
   return result;
 }
 
+export function withLoadedGraph(
+  graphs: Graph[],
+  index: number,
+  loaded: Graph,
+  graphType: GraphType,
+): Graph[] {
+  let isDirected = loaded.isDirected;
+  if (graphType === "DIRECT") {
+    isDirected = true;
+  }
+  if (graphType === "UNDIRECT") {
+    isDirected = false;
+  }
+  const result: Graph[] = [];
+  for (let i = 0; i < graphs.length; i += 1) {
+    if (i === index) {
+      result.push(setDirected(loaded, isDirected));
+    } else {
+      result.push(setDirected(graphs[i], isDirected));
+    }
+  }
+  return result;
+}
+
 export function hasEmptyGraph(graphs: Graph[]): boolean {
   for (const graph of graphs) {
     if (graph.vertices.length === 0) {
