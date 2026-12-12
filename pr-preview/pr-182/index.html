@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WiseTask</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        var match = window.location.pathname.match(/^(.*\/pr-preview\/pr-\d+\/)(.+)$/);
+        if (match !== null) {
+          var rest = match[2] + window.location.search + window.location.hash;
+          window.location.replace(match[1] + "?preview-path=" + encodeURIComponent(rest));
+        }
+      })();
+    </script>
+    <script>
+      (function () {
+        var theme = null;
+        try {
+          theme = localStorage.getItem("wisetask.theme");
+        } catch (error) {
+          theme = null;
+        }
+        if (theme !== "night") {
+          theme = "day";
+        }
+        document.documentElement.dataset.theme = theme;
+        var motion = null;
+        try {
+          motion = localStorage.getItem("wisetask.motion");
+        } catch (error) {
+          motion = null;
+        }
+        document.documentElement.dataset.motion = motion === "off" ? "off" : "on";
+        var backdrops = null;
+        try {
+          backdrops = localStorage.getItem("wisetask.backdrops");
+        } catch (error) {
+          backdrops = null;
+        }
+        document.documentElement.dataset.backdrops = backdrops === "on" ? "on" : "off";
+      })();
+    </script>
+    <script type="module" crossorigin src="/wise-task-frontend/pr-preview/pr-182/assets/index-DXyGnNI9.js"></script>
+    <link rel="stylesheet" crossorigin href="/wise-task-frontend/pr-preview/pr-182/assets/index-XZNVK8eL.css">
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>
