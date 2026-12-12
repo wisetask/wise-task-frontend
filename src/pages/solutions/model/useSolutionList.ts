@@ -37,6 +37,8 @@ export function useSolutionList() {
           const task = item.task;
           if (task && task.__typename === "TaskGraph") {
             rememberThumbGraph(task.id, task.graph);
+          } else if (task) {
+            rememberThumbGraph(task.id, null);
           }
         }
         solutions.value = items.slice();

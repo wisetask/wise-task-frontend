@@ -20,3 +20,5 @@
 `TaskConditionsEditor` показывает проверки карточками с цветной полосой по типу плагина. Добавление, перестановка и удаление анимированы через `TransitionGroup`, элементы при этом не пересоздаются.
 
 Файлы: `model/pluginType.ts` (`pluginTypeTitle`, `pluginTypeHint`, `usedText`, `pluginCategories`), `ui/PluginTypeIcon.vue`.
+
+`usePlugins` грузит каталог по 200 плагинов за запрос и отбрасывает повторы по `id` (`addNewById` из `shared/lib`).

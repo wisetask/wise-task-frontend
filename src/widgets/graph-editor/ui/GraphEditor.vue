@@ -44,12 +44,14 @@ const props = withDefaults(
     rules?: EditorRules;
     analysis?: boolean;
     loadFromFile?: boolean;
+    hints?: boolean;
   }>(),
   {
     readonly: false,
     rules: () => allowEverything(),
     analysis: false,
     loadFromFile: false,
+    hints: true,
   },
 );
 
@@ -494,7 +496,7 @@ defineExpose({
         </div>
       </div>
 
-      <GraphStatsBar :graph="graph" class="graph-editor__stats" />
+      <GraphStatsBar v-if="hints" :graph="graph" class="graph-editor__stats" />
 
       <Transition name="graph-editor-toast">
         <div
@@ -568,6 +570,7 @@ defineExpose({
           class="graph-editor__properties"
           :rules="rules"
           :analysis="analysis"
+          :hints="hints"
           @arrange="replaceGraph"
           @before-change="onBeforeChange"
           @help="helpOpen = true"

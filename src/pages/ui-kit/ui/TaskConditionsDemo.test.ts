@@ -77,8 +77,8 @@ it("loads catalog pages on demand and adds a plugin from the second page", async
     await flushPromises();
 
     expect(link.mock.calls.map(([operation]) => operation.variables)).toEqual([
-      { page: 0, pageSize: 50 },
-      { page: 1, pageSize: 50 },
+      { page: 0, pageSize: 200 },
+      { page: 1, pageSize: 200 },
     ]);
     for (const [operation] of link.mock.calls) {
       expect(print(operation.query)).toContain("filter: {isValid: true}");

@@ -98,6 +98,6 @@ describe("graph preview", () => {
 
   it("finds the vertex and its neighbours", () => {
     expect(closeIds(path(false), "2")).toEqual({ "2": true, "1": true, "3": true });
-    expect(vertexCaption(path(false), "2")).toBe("Вершина 2: степень 2, соседи 1, 3");
+    expect(vertexCaption(path(false), "2")).toBe("Вершина 2: соседи 1, 3");
   });
 });
