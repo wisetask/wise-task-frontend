@@ -86,6 +86,11 @@ async function clickVertex(wrapper: EditorWrapper, index: number, ctrl: boolean)
   await flushPromises();
 }
 
+async function clickTrash(wrapper: EditorWrapper) {
+  await wrapper.find('.graph-toolbar__button[aria-label^="Удаление"]').trigger("click");
+  await flushPromises();
+}
+
 function panelTitle(wrapper: EditorWrapper): string {
   return wrapper.find(".graph-properties__title").text();
 }
@@ -186,6 +191,68 @@ describe("graph editor", () => {
     const graph = graphOf(wrapper);
     expect(graph.vertices.length).toBe(1);
     expect(graph.vertices[0].x).toBe(300);
+  });
+
+  it("deletes the selected group with the trash button and keeps the tool", async () => {
+    const wrapper = mountEditor(threeVertices(), "select");
+    await clickVertex(wrapper, 0, false);
+    await clickVertex(wrapper, 1, true);
+    await clickTrash(wrapper);
+    expect(graphOf(wrapper).vertices.map((vertex) => vertex.label)).toEqual(["3"]);
+    expect(wrapper.props("tool")).toBe("select");
+    await press("KeyZ", true);
+    expect(graphOf(wrapper).vertices.length).toBe(3);
+  });
+
+  it("deletes the selected group with the 4 key", async () => {
+    const wrapper = mountEditor(threeVertices(), "select");
+    await clickVertex(wrapper, 0, false);
+    await clickVertex(wrapper, 1, true);
+    await press("Digit4", false);
+    expect(graphOf(wrapper).vertices.length).toBe(1);
+    expect(wrapper.props("tool")).toBe("select");
+  });
+
+  it("only turns the delete tool on when one vertex is selected", async () => {
+    const wrapper = mountEditor(threeVertices(), "select");
+    await clickVertex(wrapper, 0, false);
+    await clickTrash(wrapper);
+    expect(graphOf(wrapper).vertices.length).toBe(3);
+    expect(wrapper.props("tool")).toBe("delete");
+    await clickVertex(wrapper, 1, false);
+    expect(graphOf(wrapper).vertices.map((vertex) => vertex.label)).toEqual(["1", "3"]);
+  });
+
+  it("deletes the whole selection by clicking a selected item with the delete tool", async () => {
+    let graph = threeVertices();
+    graph = addEdge(graph, graph.vertices[0].id, graph.vertices[1].id);
+    const wrapper = mountEditor(graph, "delete");
+    await press("KeyA", true);
+    await wrapper.find(".graph-edge").trigger("click");
+    await flushPromises();
+    expect(graphOf(wrapper).vertices.length).toBe(0);
+    await press("KeyZ", true);
+    await press("KeyA", true);
+    await clickVertex(wrapper, 2, false);
+    expect(graphOf(wrapper).vertices.length).toBe(0);
+  });
+
+  it("deletes the group with the trash button when the delete tool is already on", async () => {
+    const wrapper = mountEditor(threeVertices(), "delete");
+    await press("KeyA", true);
+    await clickTrash(wrapper);
+    expect(graphOf(wrapper).vertices.length).toBe(0);
+    expect(wrapper.props("tool")).toBe("delete");
+  });
+
+  it("deletes only the clicked vertex when it is not selected", async () => {
+    const wrapper = mountEditor(threeVertices(), "select");
+    await clickVertex(wrapper, 0, false);
+    await clickVertex(wrapper, 1, true);
+    await wrapper.setProps({ tool: "delete" });
+    await clickVertex(wrapper, 2, false);
+    expect(graphOf(wrapper).vertices.map((vertex) => vertex.label)).toEqual(["1", "2"]);
+    expect(panelTitle(wrapper)).toBe("Выбрано: 2 вершины");
   });
 
   it("selects vertices inside a frame", async () => {
