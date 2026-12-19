@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import UiTooltip from "./UiTooltip.vue";
+
 withDefaults(
   defineProps<{
     label: string;
@@ -17,25 +19,25 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <button
-    type="button"
-    class="ui-icon-button"
-    :class="{ 'ui-icon-button--pressed': pressed === true }"
-    :aria-label="label"
-    :aria-pressed="pressed === null ? undefined : pressed"
-    :disabled="disabled"
-    @click="emit('click', $event)"
-  >
-    <span class="ui-icon-button__icon" aria-hidden="true">
-      <slot />
-    </span>
-    <span class="ui-icon-button__tip" aria-hidden="true">{{ label }}</span>
-  </button>
+  <UiTooltip :text="label" side="bottom">
+    <button
+      type="button"
+      class="ui-icon-button"
+      :class="{ 'ui-icon-button--pressed': pressed === true }"
+      :aria-label="label"
+      :aria-pressed="pressed === null ? undefined : pressed"
+      :disabled="disabled"
+      @click="emit('click', $event)"
+    >
+      <span class="ui-icon-button__icon" aria-hidden="true">
+        <slot />
+      </span>
+    </button>
+  </UiTooltip>
 </template>
 
 <style scoped>
 .ui-icon-button {
-  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -94,32 +96,5 @@ const emit = defineEmits<{
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.ui-icon-button__tip {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 50%;
-  z-index: 30;
-  padding: 4px var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-text);
-  color: var(--color-surface);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, -4px);
-  transition:
-    opacity var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
-
-.ui-icon-button:hover .ui-icon-button__tip,
-.ui-icon-button:focus-visible .ui-icon-button__tip {
-  opacity: 1;
-  transform: translate(-50%, 0);
-  transition-delay: 250ms;
 }
 </style>

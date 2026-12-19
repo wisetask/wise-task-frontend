@@ -11,6 +11,7 @@ import {
   UiSegmented,
   UiSelect,
   UiTextField,
+  UiTooltip,
   type UiSegmentedOption,
   type UiSelectOption,
 } from "@/shared/ui";
@@ -176,6 +177,30 @@ function fakeSave() {
             <path d="M6 6 L18 18 M18 6 L6 18" />
           </svg>
         </UiIconButton>
+      </div>
+    </section>
+
+    <section class="ui-kit__section">
+      <h2 class="ui-kit__heading">Подсказки</h2>
+      <div class="ui-kit__row">
+        <UiTooltip text="Подсказка сверху">
+          <UiButton>Сверху</UiButton>
+        </UiTooltip>
+        <UiTooltip text="Подсказка снизу" side="bottom">
+          <UiButton>Снизу</UiButton>
+        </UiTooltip>
+        <UiTooltip text="Подсказка справа" side="right">
+          <UiButton>Справа</UiButton>
+        </UiTooltip>
+        <UiTooltip text="Подсказка слева" side="left">
+          <UiButton>Слева</UiButton>
+        </UiTooltip>
+        <UiTooltip text="Отменить" hotkey="Ctrl+Z">
+          <UiButton>С клавишей</UiButton>
+        </UiTooltip>
+        <UiTooltip text="Отменять пока нечего">
+          <UiButton disabled>Выключенная кнопка</UiButton>
+        </UiTooltip>
       </div>
     </section>
 
