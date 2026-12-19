@@ -9,6 +9,8 @@ export { default as UiSegmented } from "./UiSegmented.vue";
 export { default as UiSelect } from "./UiSelect.vue";
 export { default as UiTextArea } from "./UiTextArea.vue";
 export { default as UiTextField } from "./UiTextField.vue";
+export { default as UiTooltip } from "./UiTooltip.vue";
 export type { UiMenuItem } from "./menu";
 export type { UiSegmentedOption } from "./segmented";
 export type { UiSelectOption } from "./select";
+export type { UiTooltipSide } from "./tooltip";
