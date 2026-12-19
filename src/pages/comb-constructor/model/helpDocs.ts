@@ -613,3 +613,45 @@ export const SHORTCUT_DOCS: ShortcutDocItem[] = [
     context: "Везде в конструкторе",
   },
 ];
+
+export interface NodeDocSummary {
+  kind: "set" | "ast";
+  type: string;
+  title: string;
+  signature?: string;
+  desc: string;
+  extra?: string;
+}
+
+const DOC_BY_TYPE = new Map<string, NodeDocSummary>();
+
+for (const s of SET_DOCS) {
+  DOC_BY_TYPE.set(s.type, {
+    kind: "set",
+    type: s.type,
+    title: s.title,
+    signature: s.cardinalityFormula,
+    desc: s.summary,
+    extra: `Формат item: ${s.itemFormat}`,
+  });
+}
+
+for (const grp of AST_DOC_GROUPS) {
+  for (const item of grp.items) {
+    for (const rawName of item.type.split("/")) {
+      const clean = rawName.trim();
+      DOC_BY_TYPE.set(clean, {
+        kind: "ast",
+        type: clean,
+        title: clean,
+        signature: item.signature,
+        desc: item.description,
+        extra: item.pitfall ? `Важно: ${item.pitfall}` : undefined,
+      });
+    }
+  }
+}
+
+export function getNodeDoc(type: string): NodeDocSummary | undefined {
+  return DOC_BY_TYPE.get(type);
+}

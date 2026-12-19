@@ -16,6 +16,7 @@ import AstJsonEditor from "./AstJsonEditor.vue";
 import AstNodeInspector from "./AstNodeInspector.vue";
 import AstTreeBranch from "./AstTreeBranch.vue";
 import CombHelpModal from "./CombHelpModal.vue";
+import { getNodeDoc, type NodeDocSummary } from "../model/helpDocs";
 
 const WORKER_LIMIT = 2_500_000;
 
@@ -67,8 +68,13 @@ const emit = defineEmits<{
 }>();
 
 const helpOpen = ref(false);
+const helpInitialQuery = ref("");
 const ctxMenu = ref<ContextMenuState | null>(null);
 const zoomPercent = ref(100);
+
+const hoverTip = ref<{ doc: NodeDocSummary; x: number; y: number } | null>(null);
+let showTipTimer = 0;
+let hideTipTimer = 0;
 
 const cardinalityBadge = computed(() => {
   const c = props.setMetrics.cardinality;
@@ -93,6 +99,37 @@ const cardinalityBadge = computed(() => {
     title: "Оценка числа элементарных исходов",
   };
 });
+
+function openHelpFor(typeName?: string) {
+  hoverTip.value = null;
+  helpInitialQuery.value = typeName ?? "";
+  helpOpen.value = true;
+}
+
+function onNodeHover(payload: { type: string; rect: DOMRect } | null) {
+  window.clearTimeout(showTipTimer);
+  window.clearTimeout(hideTipTimer);
+
+  if (!payload) {
+    hideTipTimer = window.setTimeout(() => {
+      hoverTip.value = null;
+    }, 180);
+    return;
+  }
+
+  const doc = getNodeDoc(payload.type);
+  if (!doc) return;
+
+  showTipTimer = window.setTimeout(() => {
+    const x = Math.min(payload.rect.left, window.innerWidth - 360);
+    const y = payload.rect.bottom + 6;
+    hoverTip.value = { doc, x: Math.max(12, x), y };
+  }, 350);
+}
+
+function cancelHideTip() {
+  window.clearTimeout(hideTipTimer);
+}
 
 function setZoom(next: number) {
   zoomPercent.value = Math.min(160, Math.max(70, Math.round(next / 10) * 10));
@@ -254,6 +291,8 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onEditorKeyDown);
+  window.clearTimeout(showTipTimer);
+  window.clearTimeout(hideTipTimer);
 });
 </script>
 
@@ -416,6 +455,7 @@ onBeforeUnmount(() => {
             :selected-ids="selectedIds"
             :collapsed-ids="collapsedIds"
             @node-click="(t, m) => emit('nodeClick', t, m)"
+            @node-hover="onNodeHover"
             @node-context-menu="onNodeContextMenu"
             @toggle-collapse="emit('toggleCollapse', $event)"
             @quick-add="(p, next) => emit('quickAddBranch', 'set', p, next)"
@@ -451,6 +491,7 @@ onBeforeUnmount(() => {
             :selected-ids="selectedIds"
             :collapsed-ids="collapsedIds"
             @node-click="(t, m) => emit('nodeClick', t, m)"
+            @node-hover="onNodeHover"
             @node-context-menu="onNodeContextMenu"
             @toggle-collapse="emit('toggleCollapse', $event)"
             @quick-add="(p, next) => emit('quickAddBranch', 'ast', p, next)"
@@ -493,15 +534,94 @@ onBeforeUnmount(() => {
       @unwrap="emit('unwrap')"
     />
 
+    <div
+      v-if="hoverTip"
+      class="tree-tooltip"
+      :style="{ left: `${hoverTip.x}px`, top: `${hoverTip.y}px` }"
+      @mouseenter="cancelHideTip"
+      @mouseleave="onNodeHover(null)"
+    >
+      <div class="tree-tooltip__title">
+        {{ hoverTip.doc.type }}
+        <span v-if="hoverTip.doc.title !== hoverTip.doc.type">— {{ hoverTip.doc.title }}</span>
+      </div>
+      <div v-if="hoverTip.doc.signature" class="tree-tooltip__sig">
+        {{ hoverTip.doc.signature }}
+      </div>
+      <div class="tree-tooltip__desc">{{ hoverTip.doc.desc }}</div>
+      <div v-if="hoverTip.doc.extra" class="tree-tooltip__extra">
+        {{ hoverTip.doc.extra }}
+      </div>
+      <button type="button" class="tree-tooltip__link" @click="openHelpFor(hoverTip.doc.type)">
+        Подробнее в справке →
+      </button>
+    </div>
+
     <CombHelpModal
       v-if="helpOpen"
-      @close="helpOpen = false"
+      :initial-query="helpInitialQuery"
+      @close="
+        helpOpen = false;
+        helpInitialQuery = '';
+      "
       @insert-verifier="(ast, title) => emit('insertVerifier', ast, title)"
     />
   </div>
 </template>
 
 <style scoped>
+.tree-tooltip {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 340px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-popover);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.tree-tooltip__title {
+  color: var(--color-accent);
+  font-weight: 800;
+}
+
+.tree-tooltip__sig {
+  color: var(--color-text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+
+.tree-tooltip__extra {
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 11.5px;
+}
+
+.tree-tooltip__link {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tree-tooltip__link:hover {
+  text-decoration: underline;
+}
 .comb-model-tab {
   display: flex;
   flex-direction: column;

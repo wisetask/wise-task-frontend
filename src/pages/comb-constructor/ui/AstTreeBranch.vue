@@ -35,6 +35,7 @@ const emit = defineEmits<{
   nodeContextMenu: [target: SelectedTarget, event: MouseEvent];
   toggleCollapse: [id: string];
   quickAdd: [path: Array<string | number>, nextParent: SetNode | AstNode];
+  nodeHover: [payload: { type: string; rect: DOMRect } | null];
 }>();
 
 const id = computed(() => targetId(props.kind, props.path));
@@ -119,7 +120,18 @@ function onRowContextMenu(event: MouseEvent) {
       <span v-else class="tree-row__dot" />
 
       <span v-if="role" class="tree-row__role">{{ role }}:</span>
-      <span class="tree-row__type">{{ node.type }}</span>
+      <span
+        class="tree-row__type"
+        @mouseenter="
+          emit('nodeHover', {
+            type: node.type,
+            rect: ($event.currentTarget as HTMLElement).getBoundingClientRect(),
+          })
+        "
+        @mouseleave="emit('nodeHover', null)"
+      >
+        {{ node.type }}
+      </span>
       <span v-if="summary" class="tree-row__summary">{{ summary }}</span>
       <span v-if="commentText" class="tree-row__comment">// {{ commentText }}</span>
 
@@ -150,6 +162,7 @@ function onRowContextMenu(event: MouseEvent) {
         :collapsed-ids="collapsedIds"
         :depth="depth + 1"
         @node-click="(t, m) => emit('nodeClick', t, m)"
+        @node-hover="emit('nodeHover', $event)"
         @node-context-menu="(t, e) => emit('nodeContextMenu', t, e)"
         @toggle-collapse="emit('toggleCollapse', $event)"
         @quick-add="(p, next) => emit('quickAdd', p, next)"

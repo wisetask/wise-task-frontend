@@ -18,7 +18,12 @@ const emit = defineEmits<{
 }>();
 
 const activeSection = ref<HelpSectionId>("quickstart");
-const query = ref("");
+
+const props = defineProps<{
+  initialQuery?: string;
+}>();
+
+const query = ref(props.initialQuery ?? "");
 const copiedKey = ref<string | null>(null);
 const searchInput = ref<HTMLInputElement | null>(null);
 
