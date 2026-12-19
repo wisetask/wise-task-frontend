@@ -40,10 +40,11 @@ function close() {
 
 function selectDomain(domain: PlatformDomain) {
   close();
-  setActiveDomain(domain.id);
-  if (domain.id !== activeDomain.value.id) {
-    router.push(domain.defaultPath);
+  if (domain.id === activeDomain.value.id) {
+    return;
   }
+  setActiveDomain(domain.id);
+  router.push(domain.defaultPath);
 }
 
 function onWindowPointerDown(event: PointerEvent) {
