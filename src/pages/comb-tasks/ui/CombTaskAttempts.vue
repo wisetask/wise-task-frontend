@@ -212,8 +212,10 @@ function copyProtocol() {
 
 .protocol-card__banner-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .protocol-card__banner-title {
@@ -222,8 +224,11 @@ function copyProtocol() {
 }
 
 .protocol-card__banner-sub {
+  overflow: hidden;
   color: var(--color-text-muted);
   font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .protocol-card__pulse {
@@ -337,6 +342,8 @@ function copyProtocol() {
   gap: 4px;
   padding: var(--space-2);
   overflow-y: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .protocol-term__line {
@@ -378,9 +385,14 @@ function copyProtocol() {
 }
 
 .protocol-term__eq {
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .protocol-term__status {

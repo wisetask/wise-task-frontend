@@ -212,7 +212,7 @@ function onSubmit() {
   <div class="answer-panel">
     <div class="answer-panel__head">
       <h2 class="answer-panel__title">Решение</h2>
-      <span v-if="previewState.ok" class="answer-panel__preview">
+      <span v-if="previewState.ok" class="answer-panel__preview" :title="previewState.formatted">
         = {{ previewState.formatted }}
       </span>
     </div>
@@ -281,7 +281,10 @@ function onSubmit() {
           @click="handleKeyClick(key)"
         >
           <UiIcon v-if="key.icon" :name="key.icon" :size="17" />
-          <span v-else>{{ key.id === "C" || key.id === "A" ? key.id : key.label }}</span>
+          <span v-else-if="key.id === 'C' || key.id === 'A'" class="key-btn__comb">
+            {{ key.id }}<span class="key-btn__indices"><sup>k</sup><sub>n</sub></span>
+          </span>
+          <span v-else>{{ key.label }}</span>
         </button>
       </template>
     </div>
@@ -312,12 +315,17 @@ function onSubmit() {
 }
 
 .answer-panel__title {
+  flex-shrink: 0;
   margin: 0;
   font-size: var(--font-size-lg);
   font-weight: 800;
 }
 
 .answer-panel__preview {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 2px var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--color-accent-muted);
@@ -326,6 +334,27 @@ function onSubmit() {
   font-size: var(--font-size-sm);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.key-btn__comb {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.key-btn__indices {
+  display: inline-flex;
+  flex-direction: column;
+  margin-left: 1px;
+  font-size: 0.58em;
+  line-height: 1.05;
+}
+
+.key-btn__indices sup,
+.key-btn__indices sub {
+  position: static;
+  font-size: inherit;
+  line-height: inherit;
 }
 
 .answer-panel__input-row {
