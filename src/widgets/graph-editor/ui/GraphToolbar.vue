@@ -13,6 +13,7 @@ interface ToolButton {
 
 const props = withDefaults(
   defineProps<{
+    tool: EditorTool;
     rules?: EditorRules;
   }>(),
   {
@@ -22,9 +23,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   help: [];
+  "update:tool": [tool: EditorTool];
 }>();
-
-const tool = defineModel<EditorTool>("tool", { required: true });
 
 const BUTTON_SIZE = 44;
 const BUTTON_GAP = 4;
@@ -34,7 +34,7 @@ const ALL_TOOLS: ToolButton[] = [
   { id: "pan", title: "Рука — двигать холст", tip: "Рука — двигать холст" },
   { id: "vertex", title: "Вершина", tip: "Вершина — клик по пустому месту" },
   { id: "edge", title: "Ребро", tip: "Ребро — от вершины к вершине" },
-  { id: "delete", title: "Удаление", tip: "Удаление — клик по вершине или ребру" },
+  { id: "delete", title: "Удаление", tip: "Удаление — клик по объекту или всё выделенное" },
 ];
 
 const tools = computed(() => {
@@ -49,7 +49,7 @@ const tools = computed(() => {
 
 const activeIndex = computed(() => {
   for (let index = 0; index < tools.value.length; index++) {
-    if (tools.value[index].id === tool.value) {
+    if (tools.value[index].id === props.tool) {
       return index;
     }
   }
@@ -93,7 +93,7 @@ function toolKey(button: ToolButton): string {
           :class="{ 'graph-toolbar__button--active': tool === button.id }"
           :aria-pressed="tool === button.id"
           :aria-label="toolTitle(button)"
-          @click="tool = button.id"
+          @click="emit('update:tool', button.id)"
         >
           <svg class="graph-toolbar__icon" viewBox="0 0 24 24" aria-hidden="true">
             <path

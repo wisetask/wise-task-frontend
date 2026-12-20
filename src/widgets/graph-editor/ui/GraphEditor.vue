@@ -169,6 +169,15 @@ function startOver(newGraph: Graph) {
   history.clear();
 }
 
+function pickTool(newTool: EditorTool) {
+  const isGroupSelected = selection.value !== null && selection.value.kind === "group";
+  if (newTool === "delete" && isGroupSelected && canvas.value !== null) {
+    canvas.value.deleteSelected();
+    return;
+  }
+  tool.value = newTool;
+}
+
 function runHotkey(action: HotkeyAction, isRepeat: boolean) {
   if (helpOpen.value) {
     if (action === "help" || action === "cancel") {
@@ -185,7 +194,7 @@ function runHotkey(action: HotkeyAction, isRepeat: boolean) {
   }
   const newTool = toolFromAction(action);
   if (newTool !== null) {
-    tool.value = newTool;
+    pickTool(newTool);
     return;
   }
   if (action === "undo") {
@@ -463,9 +472,10 @@ defineExpose({
 
       <GraphToolbar
         v-if="!readonly"
-        v-model:tool="tool"
+        :tool="tool"
         class="graph-editor__toolbar"
         :rules="rules"
+        @update:tool="pickTool"
         @help="helpOpen = true"
       />
 
