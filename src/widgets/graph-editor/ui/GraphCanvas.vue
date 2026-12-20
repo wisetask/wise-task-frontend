@@ -21,6 +21,7 @@ import {
 import { copySelection, type GraphClipboard } from "../lib/clipboard";
 import { layoutOfAction, menuTitle, type MenuAction, type MenuTarget } from "../lib/contextMenu";
 import { degreeMap } from "../lib/degrees";
+import { keepApart } from "../lib/collisions";
 import { GUIDE_SNAP, snapToGuides, type Guide } from "../lib/guides";
 import {
   blendGraph,
@@ -564,14 +565,16 @@ const { draggedVertexId, startDrag, consumeClick } = useVertexDrag({
   getGroup: (vertexId) => verticesToMove(props.selection, vertexId),
   onStart: () => emit("before-change", props.graph),
   onMove: (graph) => emit("update:graph", graph),
-  adjust: (position, group, free) => {
+  adjust: (position, group, free, draggedId) => {
     if (free) {
       guides.value = [];
       return position;
     }
     const snapped = snapToGuides(props.graph, group, position, GUIDE_SNAP);
-    guides.value = snapped.guides;
-    return snapped.point;
+    const apart = keepApart(props.graph, group, draggedId, snapped.point);
+    const moved = apart.x !== snapped.point.x || apart.y !== snapped.point.y;
+    guides.value = moved ? [] : snapped.guides;
+    return apart;
   },
   onEnd: () => {
     guides.value = [];
