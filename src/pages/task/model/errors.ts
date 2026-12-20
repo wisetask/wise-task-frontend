@@ -40,6 +40,17 @@ export function isTaskMissing(error: unknown): boolean {
 }
 
 export function solveErrorText(error: unknown): string {
+  if (isNetworkError(error)) {
+    return "Нет связи с сервером. Решение осталось на месте, попробуйте ещё раз.";
+  }
+  const classification = classificationOf(error);
+  if (classification === "UNAUTHORIZED") {
+    return "Войдите, чтобы проверить решение.";
+  }
+  const serverMessage = error instanceof ApolloError ? error.graphQLErrors[0]?.message : undefined;
+  if (classification === "BAD_REQUEST" && serverMessage) {
+    return `Сервер не принял решение: ${serverMessage}`;
+  }
   const message = "Не получилось проверить решение, попробуйте ещё раз.";
   const code = solveErrorCode(error);
   return code ? `${message} Код ошибки: ${code}` : message;

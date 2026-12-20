@@ -28,7 +28,7 @@
 - `ui/TaskEditLink.vue` (стили в `TaskEditLink.css`) — ссылка на редактирование;
 - `ui/TaskDeleteButton.vue`, `api/deleteTask.ts`, `model/taskDelete.ts` — удаление задачи;
 - `model/checkMotion.ts` — искры, заголовки успеха и шутки для проверки;
-- `model/errors.ts` — тексты ошибок загрузки и проверки;
+- `model/errors.ts` — тексты ошибок загрузки и проверки: нет связи, нужно войти и ответ сервера на `BAD_REQUEST` объясняются словами, остальные ошибки показывают код (`extensions.code` или `classification`); `logSolveError` пишет подробности неудачной проверки в консоль;
 - `model/useTask.ts`, `model/useSolve.ts` — загрузка задачи и отправка решения;
 - `model/solutionGraphs.ts` — какие графы отправить на проверку;
 - `ui/TaskPage.vue` — сама страница.
