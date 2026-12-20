@@ -1,1 +1,0 @@
-function h(t){if(t==="")return{level:0,title:""};if(t.length<3)return{level:1,title:"Слишком короткий"};const e=/[a-zа-я]/i.test(t),l=/[0-9]/.test(t),n=/[^a-zа-я0-9]/i.test(t),i=/[a-zа-я]/.test(t)&&/[A-ZА-Я]/.test(t);return t.length>=10&&e&&l&&(n||i)?{level:4,title:"Отличный"}:t.length>=8&&e&&l?{level:3,title:"Хороший"}:{level:2,title:"Слабый"}}export{h as p};
