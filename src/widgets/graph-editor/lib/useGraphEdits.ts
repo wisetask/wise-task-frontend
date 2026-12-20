@@ -10,6 +10,7 @@ import {
   type GraphColor,
 } from "@/entities/graph";
 import { pasteClipboard, type GraphClipboard } from "./clipboard";
+import { freeSpot, wouldOverlap } from "./collisions";
 import type { MenuTarget } from "./contextMenu";
 import type { RenameTarget } from "./rename";
 import { layoutGraph, type LayoutKind } from "./layout";
@@ -45,14 +46,18 @@ export function useGraphEdits(options: GraphEditsOptions) {
   }
 
   function addVertexAt(point: Point) {
-    const newGraph = addVertex(options.getGraph(), point.x, point.y);
+    const graph = options.getGraph();
+    const spot = freeSpot(graph, point);
+    const newGraph = addVertex(graph, spot.x, spot.y);
     const newVertex = newGraph.vertices[newGraph.vertices.length - 1];
     apply(newGraph);
     options.onSelect({ kind: "vertex", id: newVertex.id });
   }
 
   function growFrom(sourceId: string, point: Point) {
-    const withVertex = addVertex(options.getGraph(), point.x, point.y);
+    const graph = options.getGraph();
+    const spot = freeSpot(graph, point);
+    const withVertex = addVertex(graph, spot.x, spot.y);
     const newVertex = withVertex.vertices[withVertex.vertices.length - 1];
     apply(addEdge(withVertex, sourceId, newVertex.id));
     options.onSelect({ kind: "vertex", id: newVertex.id });
@@ -110,7 +115,11 @@ export function useGraphEdits(options: GraphEditsOptions) {
     if (vertexIds.length === 0) {
       return;
     }
-    const newGraph = moveVertices(options.getGraph(), vertexIds, dx, dy);
+    const graph = options.getGraph();
+    if (wouldOverlap(graph, vertexIds, dx, dy) && !wouldOverlap(graph, vertexIds, 0, 0)) {
+      return;
+    }
+    const newGraph = moveVertices(graph, vertexIds, dx, dy);
     if (record) {
       apply(newGraph);
     } else {

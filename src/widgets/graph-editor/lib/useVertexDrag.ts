@@ -10,7 +10,7 @@ interface DragCallbacks {
   getGroup: (vertexId: string) => string[];
   onStart: () => void;
   onMove: (graph: Graph) => void;
-  adjust?: (position: Point, group: string[], free: boolean) => Point;
+  adjust?: (position: Point, group: string[], free: boolean, draggedId: string) => Point;
   onEnd?: () => void;
 }
 
@@ -29,7 +29,7 @@ export function useVertexDrag(callbacks: DragCallbacks) {
       const wanted = { x: point.x - grabOffset.x, y: point.y - grabOffset.y };
       let position = callbacks.limit(wanted);
       if (callbacks.adjust !== undefined) {
-        position = callbacks.adjust(position, group, event.altKey);
+        position = callbacks.adjust(position, group, event.altKey, draggedVertexId.value);
       }
       const graph = callbacks.getGraph();
       const vertex = findVertex(graph, draggedVertexId.value);
