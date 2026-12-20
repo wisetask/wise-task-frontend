@@ -4,17 +4,20 @@ import { useRouter } from "vue-router";
 import { fullName, roleTitle, userInitials, useUserStore } from "@/entities/user";
 import { ChangePasswordForm } from "@/features/change-password";
 import { DeleteAccountSection } from "@/features/delete-account";
+import { useActiveDomain } from "@/shared/config/domains";
 import { backdropsAllowed } from "@/shared/lib/backdrops";
 import { motionAllowed } from "@/shared/lib/motion";
 import { UiBadge, UiButton, UiCard } from "@/shared/ui";
+import { getProfileTheme } from "../model/profileTheme";
 import { useActivity } from "../model/useActivity";
 import ActivityCalendar from "./ActivityCalendar.vue";
-import ProfileBackdrop from "./ProfileBackdrop.vue";
-import ProfileWheel from "./ProfileWheel.vue";
 import RoleCard from "./RoleCard.vue";
 
 const userStore = useUserStore();
 const router = useRouter();
+
+const activeDomain = useActiveDomain();
+const theme = computed(() => getProfileTheme(activeDomain.value));
 
 const user = computed(() => userStore.user);
 const backdrops = computed(() => backdropsAllowed());
@@ -59,7 +62,7 @@ async function signOut() {
     await wait(BREAK_TIME);
   }
   await userStore.logOut();
-  router.push({ name: "sign-in" });
+  router.push({ name: "sign-in", query: { from: activeDomain.value } });
 }
 
 function onDeleted() {
@@ -69,15 +72,16 @@ function onDeleted() {
 
 <template>
   <div class="profile-page">
-    <!-- Один корневой элемент: AppLayout оборачивает страницы в <Transition>, а он анимирует
-         только элемент. Комментарий внутри: снаружи Vue тоже посчитал бы его вторым корнем. -->
-    <ProfileBackdrop v-if="backdrops" />
+    <component :is="theme.backdrop" v-if="backdrops" />
     <main v-if="user !== null" class="profile">
-      <!-- Широкий экран: слева «кто я» и всё про аккаунт, справа активность и настройки.
-           Узкий: колонки исчезают (display: contents), карточки идут одна под другой по order. -->
       <aside class="profile__side">
         <section ref="hero" class="profile__hero" aria-labelledby="profile-name">
-          <ProfileWheel :first-name="user.firstName" :initials="initials" :breaking="breaking" />
+          <component
+            :is="theme.avatar"
+            :first-name="user.firstName"
+            :initials="initials"
+            :breaking="breaking"
+          />
           <div class="profile__who">
             <UiBadge class="profile__role" size="md">{{ roleTitle(user.role) }}</UiBadge>
             <h1 id="profile-name" class="profile__name">{{ name !== "" ? name : user.email }}</h1>
@@ -102,7 +106,11 @@ function onDeleted() {
           size="lg"
           title="Активность"
         >
-          <ActivityCalendar :days="activityDays" :available="activity.available" />
+          <ActivityCalendar
+            :days="activityDays"
+            :available="activity.available"
+            :empty-note="theme.emptyActivityNote"
+          />
         </UiCard>
 
         <UiCard
@@ -200,7 +208,7 @@ function onDeleted() {
     ),
     radial-gradient(
       circle at 95% 110%,
-      color-mix(in srgb, var(--graph-active) 14%, transparent),
+      color-mix(in srgb, var(--color-accent-secondary) 14%, transparent),
       transparent 50%
     ),
     var(--color-surface);
