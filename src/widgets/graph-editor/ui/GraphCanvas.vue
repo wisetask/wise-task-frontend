@@ -943,7 +943,11 @@ function onVertexClick(event: MouseEvent, vertexId: string) {
     return;
   }
   if (props.tool === "delete") {
-    deleteVertex(vertexId);
+    if (isSelected(props.selection, "vertex", vertexId)) {
+      deleteSelected();
+    } else {
+      deleteVertex(vertexId);
+    }
   } else if (props.tool === "edge") {
     connectTo(vertexId);
   } else if (wantsToggle(event)) {
@@ -968,7 +972,11 @@ function onEdgeClick(event: MouseEvent, edgeId: string) {
     return;
   }
   if (props.tool === "delete") {
-    edits.deleteEdge(edgeId);
+    if (isSelected(props.selection, "edge", edgeId)) {
+      deleteSelected();
+    } else {
+      edits.deleteEdge(edgeId);
+    }
     return;
   }
   cancelEdge();
