@@ -13,6 +13,7 @@ import { env } from "@/shared/config/env";
 import { refreshTokens } from "./refresh";
 import { shouldEndSession } from "./session";
 import { getToken, removeTokens } from "./token";
+import { possibleTypes } from "./possibleTypes";
 
 let unauthorizedHandler: (() => void) | null = null;
 
@@ -94,5 +95,5 @@ function endUserSession() {
 
 export const apolloClient = new ApolloClient({
   link: ApolloLink.from([errorLink, authLink, httpLink]),
-  cache: new InMemoryCache(),
+  cache: new InMemoryCache({ possibleTypes }),
 });

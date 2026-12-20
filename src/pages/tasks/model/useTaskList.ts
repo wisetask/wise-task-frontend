@@ -1,10 +1,25 @@
 import { ref, shallowRef } from "vue";
-import { apolloClient } from "@/shared/api";
+import { apolloClient, readCached, type QueryData } from "@/shared/api";
 import { rememberThumbGraph } from "@/widgets/task-view";
 import { GetTasksQuery } from "../api/getTasks";
 import { filterValue, toListItem, type TaskFilter, type TaskListItem } from "./taskList";
 
 export const PAGE_SIZE = 20;
+
+type TasksPage = QueryData<typeof GetTasksQuery>["getAllTasks"];
+
+function taskVariables(filter: TaskFilter, page: number, pageSize: number) {
+  return {
+    page,
+    pageSize,
+    name: filterValue(filter.name),
+    category: filterValue(filter.category),
+  };
+}
+
+function sameTasks(left: TaskListItem[], right: TaskListItem[]): boolean {
+  return left.length === right.length && left.every((task, index) => task.id === right[index].id);
+}
 
 export function useTaskList() {
   const tasks = ref<TaskListItem[]>([]);
@@ -16,44 +31,46 @@ export function useTaskList() {
   let nextPage = 0;
   let lastRequest = 0;
 
+  function showPage(response: TasksPage, page: number) {
+    const items = (response.items ?? []).map((item) => {
+      rememberThumbGraph(item.id, item.__typename === "TaskGraph" ? item.graph : null);
+      return toListItem(item);
+    });
+    if (page === 0) {
+      if (!sameTasks(tasks.value, items)) {
+        generation.value = generation.value + 1;
+      }
+      tasks.value = items;
+    } else {
+      tasks.value = tasks.value.concat(items);
+    }
+    hasNext.value = response.pagination?.hasNext === true;
+    totalCount.value = response.pagination?.totalCount ?? null;
+    nextPage = page + 1;
+  }
+
   async function loadPage(filter: TaskFilter, page: number) {
     lastRequest = lastRequest + 1;
     const request = lastRequest;
     loading.value = true;
     error.value = null;
+    const variables = taskVariables(filter, page, PAGE_SIZE);
+    if (page === 0) {
+      const cached = readCached(GetTasksQuery, variables);
+      if (cached !== null) {
+        showPage(cached.getAllTasks, 0);
+      }
+    }
     try {
       const { data } = await apolloClient.query({
         query: GetTasksQuery,
-        variables: {
-          page: page,
-          pageSize: PAGE_SIZE,
-          name: filterValue(filter.name),
-          category: filterValue(filter.category),
-        },
+        variables,
         fetchPolicy: "network-only",
       });
       if (request !== lastRequest) {
         return;
       }
-      const items: TaskListItem[] = [];
-      for (const item of data.getAllTasks.items ?? []) {
-        items.push(toListItem(item));
-        if (item.__typename === "TaskGraph") {
-          rememberThumbGraph(item.id, item.graph);
-        } else {
-          rememberThumbGraph(item.id, null);
-        }
-      }
-      if (page === 0) {
-        tasks.value = items;
-        generation.value = generation.value + 1;
-      } else {
-        tasks.value = tasks.value.concat(items);
-      }
-      const pagination = data.getAllTasks.pagination;
-      hasNext.value = pagination?.hasNext === true;
-      totalCount.value = pagination?.totalCount ?? null;
-      nextPage = page + 1;
+      showPage(data.getAllTasks, page);
     } catch (caught) {
       if (request === lastRequest) {
         error.value = caught;
@@ -74,12 +91,7 @@ export function useTaskList() {
     try {
       const { data } = await apolloClient.query({
         query: GetTasksQuery,
-        variables: {
-          page: index,
-          pageSize: 1,
-          name: filterValue(filter.name),
-          category: filterValue(filter.category),
-        },
+        variables: taskVariables(filter, index, 1),
         fetchPolicy: "network-only",
       });
       const items = data.getAllTasks.items ?? [];
