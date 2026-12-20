@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import UiTooltip from "./UiTooltip.vue";
 
+defineOptions({ inheritAttrs: false });
+
 withDefaults(
   defineProps<{
     label: string;
@@ -21,6 +23,7 @@ const emit = defineEmits<{
 <template>
   <UiTooltip :text="label" side="bottom">
     <button
+      v-bind="$attrs"
       type="button"
       class="ui-icon-button"
       :class="{ 'ui-icon-button--pressed': pressed === true }"
