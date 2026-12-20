@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { Graph } from "@/entities/graph";
 import { useGraphHistory } from "@/features/graph-history";
 import { motionAllowed } from "@/shared/lib/motion";
+import { UiTooltip } from "@/shared/ui";
 import {
   CELEBRATION_TEXTS,
   cometDuration,
@@ -23,6 +24,7 @@ import { pasteShift, type GraphClipboard } from "../lib/clipboard";
 import type { Point } from "../lib/geometry";
 import {
   DEFAULT_HOTKEYS,
+  hotkeyText,
   moveFromAction,
   toolFromAction,
   withHotkey,
@@ -68,6 +70,9 @@ watch(selection, (value) => {
   }
 });
 const panelOpen = ref(true);
+const collapseText = computed(() =>
+  panelOpen.value ? "Свернуть панель свойств" : "Показать панель свойств",
+);
 const helpOpen = ref(false);
 const showDegrees = ref(false);
 const showComponents = ref(false);
@@ -88,6 +93,8 @@ const SPARKS = [0, 45, 90, 135, 180, 225, 270, 315];
 
 const undoTitle = withHotkey("Отменить", "undo", DEFAULT_HOTKEYS);
 const redoTitle = withHotkey("Повторить", "redo", DEFAULT_HOTKEYS);
+const undoKey = hotkeyText("undo", DEFAULT_HOTKEYS);
+const redoKey = hotkeyText("redo", DEFAULT_HOTKEYS);
 const clipboard = ref<GraphClipboard | null>(null);
 const hasPasted = ref(false);
 const pasteRepeat = ref(0);
@@ -474,32 +481,34 @@ defineExpose({
 
       <div v-if="!readonly || $slots.tools" class="graph-editor__topbar">
         <div v-if="!readonly" class="graph-editor__group">
-          <button
-            type="button"
-            class="graph-editor__icon-button"
-            :title="undoTitle"
-            :aria-label="undoTitle"
-            :disabled="!canUndo"
-            @click="undo"
-          >
-            <svg class="graph-editor__icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M9 14 L4 9 L9 4" />
-              <path d="M4 9 H14 A6 6 0 0 1 14 21 H10" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            class="graph-editor__icon-button"
-            :title="redoTitle"
-            :aria-label="redoTitle"
-            :disabled="!canRedo"
-            @click="redo"
-          >
-            <svg class="graph-editor__icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15 14 L20 9 L15 4" />
-              <path d="M20 9 H10 A6 6 0 0 0 10 21 H14" />
-            </svg>
-          </button>
+          <UiTooltip text="Отменить" :hotkey="undoKey" side="bottom">
+            <button
+              type="button"
+              class="graph-editor__icon-button"
+              :aria-label="undoTitle"
+              :disabled="!canUndo"
+              @click="undo"
+            >
+              <svg class="graph-editor__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 14 L4 9 L9 4" />
+                <path d="M4 9 H14 A6 6 0 0 1 14 21 H10" />
+              </svg>
+            </button>
+          </UiTooltip>
+          <UiTooltip text="Повторить" :hotkey="redoKey" side="bottom">
+            <button
+              type="button"
+              class="graph-editor__icon-button graph-editor__icon-button--redo"
+              :aria-label="redoTitle"
+              :disabled="!canRedo"
+              @click="redo"
+            >
+              <svg class="graph-editor__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 14 L20 9 L15 4" />
+                <path d="M20 9 H10 A6 6 0 0 0 10 21 H14" />
+              </svg>
+            </button>
+          </UiTooltip>
         </div>
         <div v-if="$slots.tools" class="graph-editor__tools">
           <slot name="tools" />
@@ -559,17 +568,19 @@ defineExpose({
       class="graph-editor__side"
       :class="{ 'graph-editor__side--collapsed': !panelOpen }"
     >
-      <button
-        type="button"
-        class="graph-editor__collapse"
-        :title="panelOpen ? 'Свернуть панель свойств' : 'Показать панель свойств'"
-        :aria-expanded="panelOpen"
-        @click="panelOpen = !panelOpen"
-      >
-        <svg class="graph-editor__collapse-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 6 L15 12 L9 18" />
-        </svg>
-      </button>
+      <UiTooltip class="graph-editor__collapse-place" :text="collapseText" side="bottom">
+        <button
+          type="button"
+          class="graph-editor__collapse"
+          :aria-label="collapseText"
+          :aria-expanded="panelOpen"
+          @click="panelOpen = !panelOpen"
+        >
+          <svg class="graph-editor__collapse-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6 L15 12 L9 18" />
+          </svg>
+        </button>
+      </UiTooltip>
       <Transition name="graph-editor-panel">
         <GraphPropertiesPanel
           v-if="panelOpen"
@@ -605,6 +616,7 @@ defineExpose({
   flex: 1;
   min-width: 0;
   min-height: 0;
+  container: graph-editor-stage / inline-size;
 }
 
 .graph-editor__canvas {
@@ -672,7 +684,7 @@ defineExpose({
   transform: rotate(-12deg);
 }
 
-.graph-editor__icon-button + .graph-editor__icon-button:hover:not(:disabled) .graph-editor__icon {
+.graph-editor__icon-button--redo:hover:not(:disabled) .graph-editor__icon {
   transform: rotate(12deg);
 }
 
@@ -914,6 +926,12 @@ defineExpose({
   }
 }
 
+@container graph-editor-stage (max-width: 640px) {
+  .graph-editor__stats {
+    bottom: calc(var(--space-4) + 52px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .graph-editor__burst-icon,
   .graph-editor__spark {
@@ -949,11 +967,14 @@ defineExpose({
   width: 52px;
 }
 
-.graph-editor__collapse {
+.graph-editor__collapse-place {
   position: absolute;
   top: var(--space-4);
   right: 10px;
   z-index: 1;
+}
+
+.graph-editor__collapse {
   display: flex;
   align-items: center;
   justify-content: center;

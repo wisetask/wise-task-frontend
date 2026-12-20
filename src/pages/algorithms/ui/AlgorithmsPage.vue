@@ -210,7 +210,7 @@ onBeforeUnmount(() => {
       </p>
     </header>
 
-    <div class="algos__layout">
+    <div class="algos__layout" :class="{ 'algos__layout--editing': editing }">
       <nav class="algos__list" aria-label="Алгоритмы">
         <div v-for="group in GROUPS" :key="group" class="algos__group">
           <h2 class="algos__group-title">{{ group }}</h2>
@@ -375,6 +375,10 @@ onBeforeUnmount(() => {
   grid-template-columns: 15rem minmax(0, 1fr) 22rem;
   gap: var(--space-4);
   align-items: start;
+}
+
+.algos__layout--editing {
+  grid-template-columns: 15rem minmax(0, 1fr);
 }
 
 .algos__list,
@@ -553,7 +557,7 @@ onBeforeUnmount(() => {
 }
 
 .algos__canvas--editing {
-  height: 34rem;
+  height: clamp(34rem, calc(100vh - 20rem), 40rem);
 }
 
 .algos__editor {

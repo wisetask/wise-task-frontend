@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { requestTour } from "@/features/guided-tour";
+import { UiTooltip } from "@/shared/ui";
 import { filterHelp, hotkeyHelp } from "../lib/hotkeyHelp";
 import { DEFAULT_HOTKEYS } from "../lib/hotkeys";
 
@@ -45,17 +46,18 @@ onMounted(() => {
           aria-label="Найти действие или клавишу"
           @keydown.esc="emit('close')"
         />
-        <button
-          type="button"
-          class="graph-help__close"
-          title="Закрыть (Esc)"
-          aria-label="Закрыть"
-          @click="emit('close')"
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M4 4 L12 12 M12 4 L4 12" />
-          </svg>
-        </button>
+        <UiTooltip text="Закрыть" hotkey="Esc" side="bottom">
+          <button
+            type="button"
+            class="graph-help__close"
+            aria-label="Закрыть"
+            @click="emit('close')"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4 4 L12 12 M12 4 L4 12" />
+            </svg>
+          </button>
+        </UiTooltip>
       </header>
       <div class="graph-help__body">
         <p v-if="sections.length === 0" class="graph-help__nothing">
