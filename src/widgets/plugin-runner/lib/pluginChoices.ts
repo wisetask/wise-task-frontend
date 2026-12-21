@@ -20,10 +20,11 @@ export function choosablePlugins(plugins: Plugin[], isDirected: boolean): Plugin
 export function pluginOptions(plugins: Plugin[]): UiSelectOption[] {
   const options: UiSelectOption[] = [{ value: "", label: "Выберите плагин" }];
   for (const plugin of plugins) {
-    options.push({
-      value: plugin.id,
-      label: plugin.name + " — " + pluginTypeTitle(plugin.pluginType).toLowerCase(),
-    });
+    let label = plugin.name + " — " + pluginTypeTitle(plugin.pluginType).toLowerCase();
+    if (!plugin.isValid) {
+      label = label + ", не одобрен";
+    }
+    options.push({ value: plugin.id, label: label });
   }
   return options;
 }
