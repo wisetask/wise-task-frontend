@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftFromTask, editableTask, type BackendTaskForEdit } from "./editDraft";
+import { draftFromTask, editableTask, draftSnapshot, type BackendTaskForEdit } from "./editDraft";
 import { toTaskGraphInput } from "./taskInput";
 
 function treeTask(): BackendTaskForEdit {
@@ -67,6 +67,33 @@ describe("draft from an existing task", () => {
     expect(input.graphType).toBe("UNDIRECT");
     expect(input.rule).toEqual(task.rule);
     expect(input.condition[0]).toMatchObject({ pluginId: "tree", order: 1 });
+  });
+
+  it("sees no changes in a freshly loaded task", () => {
+    expect(draftSnapshot(draftFromTask(treeTask()))).toBe(draftSnapshot(draftFromTask(treeTask())));
+  });
+
+  it("sees changed fields, graph and checks", () => {
+    const saved = draftSnapshot(draftFromTask(treeTask()));
+
+    const renamed = draftFromTask(treeTask());
+    renamed.name = "Лес";
+    expect(draftSnapshot(renamed)).not.toBe(saved);
+
+    const moved = draftFromTask(treeTask());
+    moved.graph.vertices[0].x = 40;
+    expect(draftSnapshot(moved)).not.toBe(saved);
+
+    const withoutChecks = draftFromTask(treeTask());
+    withoutChecks.conditions = [];
+    expect(draftSnapshot(withoutChecks)).not.toBe(saved);
+  });
+
+  it("ignores edits that will not reach the backend", () => {
+    const saved = draftSnapshot(draftFromTask(treeTask()));
+    const spaced = draftFromTask(treeTask());
+    spaced.name = "  Дерево ";
+    expect(draftSnapshot(spaced)).toBe(saved);
   });
 
   it("keeps the task id, name and hidden mistakes aside from the draft", () => {

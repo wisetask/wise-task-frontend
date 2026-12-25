@@ -8,7 +8,13 @@ import {
   watch,
   type ComponentPublicInstance,
 } from "vue";
-import { RouterLink, useRoute, useRouter } from "vue-router";
+import {
+  onBeforeRouteLeave,
+  RouterLink,
+  useRoute,
+  useRouter,
+  type RouteLocationNormalized,
+} from "vue-router";
 import { setDirected, type Graph } from "@/entities/graph";
 import { checkAccess, useUserStore } from "@/entities/user";
 import {
@@ -57,7 +63,7 @@ import {
 } from "../model/taskDraft";
 import { useCreateTask, type CreatedTask } from "../model/useCreateTask";
 import { useUpdateTask } from "../model/useUpdateTask";
-import type { EditableTask } from "../model/editDraft";
+import { draftSnapshot, type EditableTask } from "../model/editDraft";
 import { submitTexts } from "../model/submitTexts";
 import { graphTypeInput } from "../model/taskInput";
 import {
@@ -233,6 +239,11 @@ const seenEggs = new Set<string>();
 const special = ref<SketchId | "">("");
 const specialKey = ref(0);
 const clearedDraft = ref<TaskDraft | null>(null);
+const leaveTarget = ref<RouteLocationNormalized | null>(null);
+const stayButton = ref<HTMLButtonElement | null>(null);
+let savedSnapshot = props.editTask === null ? null : draftSnapshot(props.editTask.draft);
+let isLeaving = false;
+let focusBeforeLeave: HTMLElement | null = null;
 let toastCount = 0;
 let toastTimer = 0;
 let pingTimer = 0;
@@ -586,10 +597,64 @@ async function onCreate() {
 }
 
 async function saveChanges(task: EditableTask) {
+  const sentSnapshot = draftSnapshot(draft.value);
   const isSaved = await updateTask(task, draft.value);
   if (isSaved) {
+    savedSnapshot = sentSnapshot;
     router.push({ name: "task", params: { id: task.id } });
   }
+}
+
+function mustAskBeforeLeaving(): boolean {
+  return !isLeaving && savedSnapshot !== null && savedSnapshot !== draftSnapshot(draft.value);
+}
+
+function askBeforeLeaving(to: RouteLocationNormalized) {
+  if (document.activeElement instanceof HTMLElement) {
+    focusBeforeLeave = document.activeElement;
+  }
+  toast.value = null;
+  leaveTarget.value = to;
+  nextTick(() => {
+    stayButton.value?.focus();
+  });
+}
+
+async function leaveWithoutSaving() {
+  const target = leaveTarget.value;
+  if (target === null) {
+    return;
+  }
+  leaveTarget.value = null;
+  isLeaving = true;
+  const failure = await router.push(target.fullPath);
+  if (failure) {
+    isLeaving = false;
+  }
+}
+
+function stayOnPage() {
+  leaveTarget.value = null;
+  if (focusBeforeLeave !== null && focusBeforeLeave.isConnected) {
+    focusBeforeLeave.focus();
+  }
+  focusBeforeLeave = null;
+}
+
+function onBeforeUnload(event: BeforeUnloadEvent) {
+  if (mustAskBeforeLeaving()) {
+    event.preventDefault();
+  }
+}
+
+if (isEditing) {
+  onBeforeRouteLeave((to) => {
+    if (!mustAskBeforeLeaving()) {
+      return true;
+    }
+    askBeforeLeaving(to);
+    return false;
+  });
 }
 
 function setDirection(direction: GraphDirection) {
@@ -615,6 +680,7 @@ onMounted(() => {
   nextTick(placeSlider);
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("resize", placeSlider);
+  window.addEventListener("beforeunload", onBeforeUnload);
 });
 
 onBeforeUnmount(() => {
@@ -622,6 +688,7 @@ onBeforeUnmount(() => {
   window.clearTimeout(pingTimer);
   window.removeEventListener("keydown", onKeyDown);
   window.removeEventListener("resize", placeSlider);
+  window.removeEventListener("beforeunload", onBeforeUnload);
 });
 </script>
 
@@ -1230,6 +1297,32 @@ onBeforeUnmount(() => {
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="M4 4 L12 12 M12 4 L4 12" />
           </svg>
+        </button>
+      </div>
+    </Transition>
+    <Transition name="constructor-toast">
+      <div
+        v-if="leaveTarget !== null"
+        class="constructor__toast"
+        role="alertdialog"
+        aria-labelledby="constructor-leave-title"
+        aria-describedby="constructor-leave-text"
+        @keydown.esc="stayOnPage"
+      >
+        <span>
+          <strong id="constructor-leave-title">Уйти без сохранения?</strong>
+          <span id="constructor-leave-text"> Изменения задачи пропадут.</span>
+        </span>
+        <button type="button" class="constructor__toast-action" @click="leaveWithoutSaving">
+          Уйти
+        </button>
+        <button
+          ref="stayButton"
+          type="button"
+          class="constructor__toast-action"
+          @click="stayOnPage"
+        >
+          Остаться
         </button>
       </div>
     </Transition>
