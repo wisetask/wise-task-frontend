@@ -4,11 +4,13 @@ import { ApolloClient, ApolloLink, InMemoryCache, Observable } from "@apollo/cli
 import { DefaultApolloClient } from "@vue/apollo-composable";
 import { enableAutoUnmount, flushPromises, mount, RouterLinkStub } from "@vue/test-utils";
 import { createPinia } from "pinia";
-import { createMemoryHistory, createRouter, type Router } from "vue-router";
+import { h } from "vue";
+import { createMemoryHistory, createRouter, RouterView, type Router } from "vue-router";
 import { addVertex } from "@/entities/graph";
 import { useUserStore } from "@/entities/user";
 import { apolloClient, type Role } from "@/shared/api";
 import { GraphEditor } from "@/widgets/graph-editor";
+import { editableTask } from "../model/editDraft";
 import { createTaskDraft } from "../model/taskDraft";
 import { browserStorage, saveDraft } from "../lib/savedDraft";
 import TaskConstructorPage from "./TaskConstructorPage.vue";
@@ -786,6 +788,174 @@ describe("task constructor page", () => {
       );
     } finally {
       wrapper.unmount();
+      client.stop();
+    }
+  });
+});
+
+function treeTaskToEdit() {
+  return editableTask({
+    id: "t1",
+    name: "Дерево",
+    description: "Сделайте граф деревом",
+    category: "Деревья",
+    isPublic: true,
+    isHiddenMistake: false,
+    graphType: "UNDIRECT",
+    rule: { isColor: true, isEdit: true, isMove: true, isDelete: true },
+    graph: {
+      id: "g1",
+      isDirect: false,
+      vertexList: [
+        { id: 1, label: "A", weight: 0, xCoordinate: 0, yCoordinate: 0, color: "GRAY" },
+        { id: 2, label: "B", weight: 0, xCoordinate: 150, yCoordinate: 0, color: "GRAY" },
+      ],
+      edgeList: [{ source: 1, target: 2, weight: 0, label: "", color: "GRAY" }],
+    },
+    conditions: [
+      {
+        plugin: { id: "tree", name: "Граф — дерево" },
+        pluginType: "GRAPH_PROPERTY",
+        value: "Выполняется",
+        sign: "",
+        mistakeText: "Это не дерево",
+      },
+    ],
+  });
+}
+
+function savingClient() {
+  return new ApolloClient({
+    cache: new InMemoryCache(),
+    link: new ApolloLink(
+      () =>
+        new Observable((observer) => {
+          observer.next({
+            data: { updateTaskGraph: { __typename: "TaskGraph", id: "t1", name: "Лес" } },
+          });
+          observer.complete();
+        }),
+    ),
+  });
+}
+
+async function mountEditPage(client?: ApolloClient) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      {
+        path: "/tasks/:id/edit",
+        name: "task-edit",
+        meta: { roles: ["AUTHOR", "ADMIN"] },
+        component: TaskConstructorPage,
+        props: { editTask: treeTaskToEdit() },
+      },
+      {
+        path: "/tasks/:id",
+        name: "task",
+        component: { render: () => h("p", "Страница задачи") },
+      },
+    ],
+  });
+  await router.push("/tasks/t1/edit");
+  const pinia = createPinia();
+  useUserStore(pinia).user = {
+    id: "author-1",
+    email: "author@example.test",
+    role: "AUTHOR",
+    firstName: "Артём",
+    lastName: "Автор",
+    patronymic: null,
+  };
+  const wrapper = mount(RouterView, {
+    attachTo: document.body,
+    global: {
+      plugins: [pinia, router],
+      provide: client === undefined ? {} : { [DefaultApolloClient]: client },
+    },
+  });
+  await flushPromises();
+  return { wrapper: wrapper, router: router };
+}
+
+function buttonWithText(wrapper: ReturnType<typeof mount>, text: string) {
+  const button = wrapper.findAll("button").find((item) => item.text() === text);
+  if (button === undefined) {
+    throw new Error("Нет кнопки «" + text + "»");
+  }
+  return button;
+}
+
+async function goToTask(router: Router) {
+  await router.push({ name: "task", params: { id: "t1" } });
+  await flushPromises();
+}
+
+describe("leaving an edited task", () => {
+  it("leaves without asking when nothing changed", async () => {
+    const { wrapper, router } = await mountEditPage();
+    await wrapper.get("#constructor-tab-graph").trigger("click");
+    await flushPromises();
+    await goToTask(router);
+    expect(router.currentRoute.value.name).toBe("task");
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false);
+  });
+
+  it("asks before leaving with changes and stays on «Остаться»", async () => {
+    const { wrapper, router } = await mountEditPage();
+    await wrapper.get('[data-field="name"] input').setValue("Лес");
+    await goToTask(router);
+    expect(router.currentRoute.value.name).toBe("task-edit");
+    const dialog = wrapper.get('[role="alertdialog"]');
+    expect(dialog.text()).toContain("Уйти без сохранения?");
+    const stay = buttonWithText(wrapper, "Остаться");
+    expect(document.activeElement).toBe(stay.element);
+    await stay.trigger("click");
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false);
+    expect(router.currentRoute.value.name).toBe("task-edit");
+    expect(wrapper.get<HTMLInputElement>('[data-field="name"] input').element.value).toBe("Лес");
+  });
+
+  it("closes the question with Esc", async () => {
+    const { wrapper, router } = await mountEditPage();
+    await wrapper.get('[data-field="name"] input').setValue("Лес");
+    await goToTask(router);
+    await wrapper.get('[role="alertdialog"]').trigger("keydown", { key: "Escape" });
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false);
+    expect(router.currentRoute.value.name).toBe("task-edit");
+  });
+
+  it("leaves on «Уйти»", async () => {
+    const { wrapper, router } = await mountEditPage();
+    await wrapper.get('[data-field="name"] input').setValue("Лес");
+    await goToTask(router);
+    await buttonWithText(wrapper, "Уйти").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("task");
+  });
+
+  it("asks the browser to confirm closing the tab only with changes", async () => {
+    const { wrapper } = await mountEditPage();
+    const untouched = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(untouched);
+    expect(untouched.defaultPrevented).toBe(false);
+
+    await wrapper.get('[data-field="name"] input').setValue("Лес");
+    const changed = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(changed);
+    expect(changed.defaultPrevented).toBe(true);
+  });
+
+  it("opens the task after saving without asking", async () => {
+    const client = savingClient();
+    const { wrapper, router } = await mountEditPage(client);
+    try {
+      await wrapper.get('[data-field="name"] input').setValue("Лес");
+      await buttonWithText(wrapper, "Сохранить изменения").trigger("click");
+      await flushPromises();
+      expect(router.currentRoute.value.name).toBe("task");
+      expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false);
+    } finally {
       client.stop();
     }
   });

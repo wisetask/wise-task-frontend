@@ -1,7 +1,7 @@
 import { createEmptyGraph, fromBackendGraph, type BackendGraph } from "@/entities/graph";
 import { conditionsFromTask, type BackendPluginInfo } from "@/features/task-conditions";
 import type { TaskDraft } from "./taskDraft";
-import { rulesFromInput, type GraphTypeInput, type RuleInput } from "./taskInput";
+import { rulesFromInput, toTaskGraphInput, type GraphTypeInput, type RuleInput } from "./taskInput";
 
 export interface BackendTaskForEdit {
   id: string;
@@ -44,6 +44,10 @@ export function draftFromTask(task: BackendTaskForEdit): TaskDraft {
     rules: rules,
     conditions: conditionsFromTask(task.conditions ?? []),
   };
+}
+
+export function draftSnapshot(draft: TaskDraft): string {
+  return JSON.stringify(toTaskGraphInput(draft));
 }
 
 export function editableTask(task: BackendTaskForEdit): EditableTask {
