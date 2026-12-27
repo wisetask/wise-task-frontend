@@ -125,9 +125,10 @@ export function graphPoints(graph: Graph): Point[] {
 
 export function buildEdgeShapes(graph: Graph, radius: number): EdgeShape[] {
   const shapes: EdgeShape[] = [];
+  const vertices = new Map(graph.vertices.map((vertex) => [vertex.id, vertex]));
   for (const edge of graph.edges) {
-    const source = findVertex(graph, edge.source);
-    const target = findVertex(graph, edge.target);
+    const source = vertices.get(edge.source);
+    const target = vertices.get(edge.target);
     if (!source || !target) {
       continue;
     }

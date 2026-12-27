@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw, useId, watch } from "vue";
 import {
   findEdge,
   findVertex,
@@ -109,6 +109,7 @@ const svgElement = ref<SVGSVGElement | null>(null);
 const viewOnly = computed(() => props.readonly);
 const edgeSourceId = ref<string | null>(null);
 const hoveredVertexId = ref<string | null>(null);
+const hoveredEdgeId = ref<string | null>(null);
 const snapTargetId = ref<string | null>(null);
 const guides = ref<Guide[]>([]);
 const GROW_DISTANCE = VERTEX_RADIUS * 2.5;
@@ -558,7 +559,7 @@ const {
 } = useViewport(svgElement);
 
 const edits = useGraphEdits({
-  getGraph: () => props.graph,
+  getGraph: () => toRaw(props.graph),
   getSelection: () => props.selection,
   onChange: (before, after) => {
     emit("before-change", before);
@@ -568,35 +569,42 @@ const edits = useGraphEdits({
   onSelect: select,
 });
 
+function showGuides(next: Guide[]) {
+  if (guides.value.length > 0 || next.length > 0) {
+    guides.value = next;
+  }
+}
+
 const { draggedVertexId, startDrag, consumeClick } = useVertexDrag({
   toWorld: toWorld,
   limit: limitToView,
-  getGraph: () => props.graph,
+  getGraph: () => toRaw(props.graph),
   getGroup: (vertexId) => verticesToMove(props.selection, vertexId),
   onStart: () => emit("before-change", props.graph),
   onMove: (graph) => emit("update:graph", graph),
   adjust: (position, group, free, draggedId) => {
+    const graph = toRaw(props.graph);
     if (free) {
-      guides.value = [];
+      showGuides([]);
       return position;
     }
-    const snapped = snapToGuides(props.graph, group, position, GUIDE_SNAP);
-    const apart = keepApart(props.graph, group, draggedId, snapped.point);
+    const snapped = snapToGuides(graph, group, position, GUIDE_SNAP);
+    const apart = keepApart(graph, group, draggedId, snapped.point);
     if (apart.x !== snapped.point.x || apart.y !== snapped.point.y) {
-      guides.value = [];
-      return keepApart(props.graph, group, draggedId, position);
+      showGuides([]);
+      return keepApart(graph, group, draggedId, position);
     }
-    guides.value = snapped.guides;
+    showGuides(snapped.guides);
     return apart;
   },
   onEnd: () => {
-    guides.value = [];
+    showGuides([]);
   },
 });
 
 const edgeBending = useEdgeBend({
   toWorld: toWorld,
-  getGraph: () => props.graph,
+  getGraph: () => toRaw(props.graph),
   onStart: (edgeId) => {
     emit("before-change", props.graph);
     select({ kind: "edge", id: edgeId });
@@ -645,7 +653,7 @@ const {
   () => props.rules,
 );
 
-const edgeShapes = computed(() => buildEdgeShapes(shownGraph.value, VERTEX_RADIUS));
+const edgeShapes = computed(() => buildEdgeShapes(toRaw(shownGraph.value), VERTEX_RADIUS));
 
 const degrees = computed(() => {
   if (!props.showDegrees) {
@@ -669,7 +677,10 @@ function degreeOfVertex(id: string): number | null {
   return degrees.value[id] ?? 0;
 }
 
-function edgeTitle(id: string): string {
+function edgeTitle(id: string): string | undefined {
+  if (hoveredEdgeId.value !== id) {
+    return undefined;
+  }
   return menuTitle(props.graph, { kind: "edge", id: id });
 }
 
@@ -1301,6 +1312,8 @@ defineExpose({
           :title="edgeTitle(shape.id)"
           :lit="lit.edgeIds.includes(shape.id)"
           :bending="shape.id === bentEdgeId"
+          @pointerenter="hoveredEdgeId = shape.id"
+          @pointerleave="hoveredEdgeId = null"
           @pick="onEdgeClick($event, shape.id)"
           @grab="onEdgePointerDown($event, shape.id)"
           @rename="startRename('edge', shape.id)"
