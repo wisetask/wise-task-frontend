@@ -4,6 +4,7 @@ import {
   type BackendEdge,
   type BackendVertex,
 } from "./backendFormat";
+import { findVertex } from "./operations";
 import type { Graph } from "./types";
 
 export type GraphFileResult =
@@ -18,7 +19,12 @@ function failure(error: string): GraphFileResult {
 }
 
 export function graphToFileText(graph: Graph): string {
-  return JSON.stringify(toGraphInput(graph, null), null, 2) + "\n";
+  const input = toGraphInput(graph, null);
+  const savedEdges = graph.edges.filter(
+    ({ source, target }) => findVertex(graph, source) && findVertex(graph, target),
+  );
+  const edgeList = input.edgeList.map((item, index) => ({ ...item, bend: savedEdges[index].bend }));
+  return JSON.stringify({ ...input, edgeList }, null, 2) + "\n";
 }
 
 export function graphFileName(graph: Graph): string {
@@ -73,6 +79,7 @@ export function graphFromFileText(text: string): GraphFileResult {
     edgeList.push({
       source: item.source,
       target: item.target,
+      bend: typeof item.bend === "number" ? item.bend : null,
       weight: typeof item.weight === "number" ? item.weight : null,
       label: typeof item.label === "string" ? item.label : null,
       color: typeof item.color === "string" ? item.color : null,

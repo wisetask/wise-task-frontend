@@ -120,7 +120,7 @@ export function canRunMenuAction(action: MenuAction, rules: EditorRules): boolea
   if (action === "contract-edge" || action === "merge-vertices") {
     return canMerge(rules);
   }
-  if (action.startsWith("layout")) {
+  if (action === "bend-edge" || action === "straighten-edge" || action.startsWith("layout")) {
     return rules.canMove;
   }
   return true;

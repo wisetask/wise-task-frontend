@@ -1,8 +1,16 @@
-import { findVertex, hasEdge, type Graph, type GraphColor, type Vertex } from "@/entities/graph";
+import {
+  findVertex,
+  hasEdge,
+  type Edge,
+  type Graph,
+  type GraphColor,
+  type Vertex,
+} from "@/entities/graph";
+import { arcPath, arcPoints, arcTop } from "./arc";
 import { edgeText } from "./labels";
 
 export const VERTEX_RADIUS = 18;
-export const CURVE_BEND = 28;
+export const PAIR_BEND = 18;
 
 export interface Point {
   x: number;
@@ -43,16 +51,6 @@ function stepTowards(from: Point, to: Point, length: number): Point {
   };
 }
 
-function curveControl(source: Point, target: Point, bend: number): Point {
-  const length = distance(source, target);
-  const normalX = -(target.y - source.y) / length;
-  const normalY = (target.x - source.x) / length;
-  return {
-    x: (source.x + target.x) / 2 + normalX * bend,
-    y: (source.y + target.y) / 2 + normalY * bend,
-  };
-}
-
 export function straightEdgePath(source: Point, target: Point, radius: number): string {
   if (distance(source, target) <= radius * 2) {
     return "";
@@ -60,16 +58,6 @@ export function straightEdgePath(source: Point, target: Point, radius: number): 
   const start = stepTowards(source, target, radius);
   const end = stepTowards(target, source, radius);
   return "M " + formatPoint(start) + " L " + formatPoint(end);
-}
-
-export function curvedEdgePath(source: Point, target: Point, radius: number, bend: number): string {
-  if (distance(source, target) <= radius * 2) {
-    return "";
-  }
-  const control = curveControl(source, target, bend);
-  const start = stepTowards(source, control, radius);
-  const end = stepTowards(target, control, radius);
-  return "M " + formatPoint(start) + " Q " + formatPoint(control) + " " + formatPoint(end);
 }
 
 export function loopPath(center: Point, radius: number): string {
@@ -101,26 +89,37 @@ export function loopPath(center: Point, radius: number): string {
   );
 }
 
-export function straightLabelPoint(source: Point, target: Point): Point {
-  return {
-    x: round((source.x + target.x) / 2),
-    y: round((source.y + target.y) / 2),
-  };
-}
-
-export function curvedLabelPoint(source: Point, target: Point, bend: number): Point {
-  const control = curveControl(source, target, bend);
-  return {
-    x: round(0.25 * source.x + 0.5 * control.x + 0.25 * target.x),
-    y: round(0.25 * source.y + 0.5 * control.y + 0.25 * target.y),
-  };
-}
-
 export function loopLabelPoint(center: Point, radius: number): Point {
   return {
     x: round(center.x),
     y: round(center.y - radius * 2.6 - 8),
   };
+}
+
+export function edgeBend(graph: Graph, edge: Edge): number {
+  if (edge.bend !== undefined) {
+    return edge.bend;
+  }
+  const hasPair =
+    graph.isDirected && edge.source !== edge.target && hasEdge(graph, edge.target, edge.source);
+  return hasPair ? PAIR_BEND : 0;
+}
+
+export function edgeMiddle(source: Point, target: Point, bend: number): Point {
+  const { x, y } = arcTop(source, target, bend);
+  return { x: round(x), y: round(y) };
+}
+
+export function graphPoints(graph: Graph): Point[] {
+  const bent = graph.edges.flatMap((edge) => {
+    const source = findVertex(graph, edge.source);
+    const target = findVertex(graph, edge.target);
+    if (edge.bend === undefined || !source || !target || source === target) {
+      return [];
+    }
+    return arcPoints(source, target, edge.bend);
+  });
+  return [...graph.vertices, ...bent];
 }
 
 export function buildEdgeShapes(graph: Graph, radius: number): EdgeShape[] {
@@ -136,12 +135,13 @@ export function buildEdgeShapes(graph: Graph, radius: number): EdgeShape[] {
     if (source.id === target.id) {
       path = loopPath(source, radius);
       labelPoint = loopLabelPoint(source, radius);
-    } else if (graph.isDirected && hasEdge(graph, target.id, source.id)) {
-      path = curvedEdgePath(source, target, radius, CURVE_BEND);
-      labelPoint = curvedLabelPoint(source, target, CURVE_BEND);
     } else {
-      path = straightEdgePath(source, target, radius);
-      labelPoint = straightLabelPoint(source, target);
+      const bend = edgeBend(graph, edge);
+      path =
+        bend === 0
+          ? straightEdgePath(source, target, radius)
+          : arcPath(source, target, radius, bend);
+      labelPoint = edgeMiddle(source, target, bend);
     }
     if (path !== "") {
       shapes.push({

@@ -673,4 +673,39 @@ describe("graph editor", () => {
     await press("KeyM", false);
     expect(graphOf(limited).vertices).toHaveLength(3);
   });
+
+  it("bends an edge by dragging it and undoes it in one step", async () => {
+    let graph = threeVertices();
+    graph = addEdge(graph, graph.vertices[0].id, graph.vertices[1].id);
+    const wrapper = mountEditor(graph, "select");
+    const edge = wrapper.find(".graph-edge");
+
+    await edge.trigger("pointerdown", { button: 0, clientX: 200, clientY: 100 });
+    window.dispatchEvent(new MouseEvent("pointermove", { clientX: 200, clientY: 130 }));
+    window.dispatchEvent(new MouseEvent("pointermove", { clientX: 200, clientY: 150 }));
+    window.dispatchEvent(new MouseEvent("pointerup"));
+    await edge.trigger("click");
+    await flushPromises();
+
+    expect(graphOf(wrapper).edges[0].bend).toBe(50);
+    expect(wrapper.find(".graph-edge__line").attributes("d")).toContain("A");
+
+    await press("KeyZ", true);
+    expect(graphOf(wrapper)).toEqual(graph);
+  });
+
+  it("does not bend edges when vertices must stay in place", async () => {
+    let graph = threeVertices();
+    graph = addEdge(graph, graph.vertices[0].id, graph.vertices[1].id);
+    const wrapper = mountWithRules(graph, "select", { ...taskRules(), canMove: false });
+
+    await wrapper
+      .find(".graph-edge")
+      .trigger("pointerdown", { button: 0, clientX: 200, clientY: 100 });
+    window.dispatchEvent(new MouseEvent("pointermove", { clientX: 200, clientY: 150 }));
+    window.dispatchEvent(new MouseEvent("pointerup"));
+    await flushPromises();
+
+    expect(graphOf(wrapper)).toBe(graph);
+  });
 });

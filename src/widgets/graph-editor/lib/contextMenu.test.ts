@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addEdge, addVertex, createEmptyGraph, updateVertex } from "@/entities/graph";
+import { addEdge, addVertex, bendEdge, createEmptyGraph, updateVertex } from "@/entities/graph";
 import { makeSelection } from "./selection";
 import {
   buildMenuItems,
@@ -219,5 +219,19 @@ describe("editor context menu", () => {
     expect(itemsFor(ids)).toEqual(["merge-vertices", "delete"]);
     expect(itemsFor([ids[0]])).toEqual(["delete"]);
     expect(itemsFor(ids, { ...allowEverything(), canAdd: false })).toEqual(["delete"]);
+  });
+
+  it("offers an arc for a straight edge and straightening for an arc", () => {
+    let graph = createEmptyGraph(false);
+    graph = addVertex(graph, 0, 0);
+    graph = addVertex(graph, 100, 0);
+    graph = addEdge(graph, graph.vertices[0].id, graph.vertices[1].id);
+    const target = { kind: "edge" as const, id: graph.edges[0].id };
+    const fixed = { ...allowEverything(), canMove: false };
+
+    expect(actionsOf(buildMenuItems(graph, target))).toContain("bend-edge");
+    expect(actionsOf(buildMenuItems(graph, target, fixed))).not.toContain("bend-edge");
+    const bent = bendEdge(graph, target.id, 30);
+    expect(actionsOf(buildMenuItems(bent, target))).toContain("straighten-edge");
   });
 });

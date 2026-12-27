@@ -1,6 +1,6 @@
 import { graphFileName, type Graph, type GraphColor } from "@/entities/graph";
 import { colorClass } from "./colors";
-import { buildEdgeShapes, VERTEX_RADIUS } from "./geometry";
+import { buildEdgeShapes, graphPoints, VERTEX_RADIUS } from "./geometry";
 import { pointsArea } from "./viewport";
 
 export const IMAGE_MARGIN = VERTEX_RADIUS * 4;
@@ -58,7 +58,7 @@ function arrowMarkers(): string[] {
 }
 
 export function graphToSvg(graph: Graph): GraphImage {
-  let area = pointsArea(graph.vertices);
+  let area = pointsArea(graphPoints(graph));
   if (area === null) {
     area = { left: 0, right: 0, top: 0, bottom: 0 };
   }

@@ -16,6 +16,7 @@ export interface Edge {
   label: string;
   color: GraphColor;
   weight: number;
+  bend?: number;
 }
 
 export interface Graph {

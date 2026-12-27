@@ -2,6 +2,7 @@ export type { Edge, EdgeChanges, Graph, GraphColor, Vertex, VertexChanges } from
 export {
   addEdge,
   addVertex,
+  bendEdge,
   createEmptyGraph,
   findEdge,
   findVertex,

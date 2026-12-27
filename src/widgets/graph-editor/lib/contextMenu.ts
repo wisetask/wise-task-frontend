@@ -16,6 +16,8 @@ export type MenuAction =
   | "add-vertex"
   | "layout"
   | "add-loop"
+  | "bend-edge"
+  | "straighten-edge"
   | "contract-edge"
   | "merge-vertices"
   | "delete"
@@ -190,6 +192,11 @@ function allMenuItems(
     const edge = findEdge(graph, target.id);
     const items: MenuItem[] = [menuItem("rename", "Подписать", false)];
     if (edge !== undefined && edge.source !== edge.target) {
+      items.push(
+        edge.bend === undefined
+          ? menuItem("bend-edge", "Сделать дугой", false)
+          : menuItem("straighten-edge", "Выпрямить", false),
+      );
       items.push(menuItem("contract-edge", "Стянуть ребро", false));
     }
     items.push(menuItem("delete", "Удалить ребро", true));

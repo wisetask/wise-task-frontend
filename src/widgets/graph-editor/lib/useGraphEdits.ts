@@ -1,7 +1,9 @@
 import {
   addEdge,
   addVertex,
+  bendEdge,
   findEdge,
+  findVertex,
   mergeVertices,
   moveVertices,
   removeEdge,
@@ -12,6 +14,7 @@ import {
   type GraphColor,
 } from "@/entities/graph";
 import { pasteClipboard, type GraphClipboard } from "./clipboard";
+import { newArcBend } from "./arc";
 import { freeSpot, mergePoint, wouldOverlap } from "./collisions";
 import type { MenuTarget } from "./contextMenu";
 import type { RenameTarget } from "./rename";
@@ -103,6 +106,20 @@ export function useGraphEdits(options: GraphEditsOptions) {
       : merge(selectedIds(selection).vertexIds);
   }
 
+  function makeArc(edgeId: string) {
+    const graph = options.getGraph();
+    const edge = findEdge(graph, edgeId);
+    const source = edge && findVertex(graph, edge.source);
+    const target = edge && findVertex(graph, edge.target);
+    if (source && target) {
+      apply(bendEdge(graph, edgeId, newArcBend(source, target)));
+    }
+  }
+
+  function straighten(edgeId: string) {
+    apply(bendEdge(options.getGraph(), edgeId, null));
+  }
+
   function deleteVertex(vertexId: string) {
     apply(removeVertex(options.getGraph(), vertexId));
   }
@@ -182,6 +199,8 @@ export function useGraphEdits(options: GraphEditsOptions) {
     connect: connect,
     growFrom: growFrom,
     addLoop: addLoop,
+    makeArc: makeArc,
+    straighten: straighten,
     contractEdge: contractEdge,
     mergeSelected: mergeSelected,
     deleteVertex: deleteVertex,
