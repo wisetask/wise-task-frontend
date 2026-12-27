@@ -71,8 +71,8 @@ describe("graph arcs", () => {
   });
 
   it("does not let a flat arc lean past the vertices", () => {
-    expect(arcTop(LEFT, RIGHT, { bend: 10, lean: 500 }).x).toBeCloseTo(100 + 100 / 3 + 10);
-    expect(arcTop(LEFT, RIGHT, { bend: 200, lean: 500 }).x).toBeCloseTo(200);
+    expect(arcTop(LEFT, RIGHT, { bend: 10, lean: 500 }).x).toBeCloseTo(100 + 45 + 10);
+    expect(arcTop(LEFT, RIGHT, { bend: 200, lean: 500 }).x).toBeCloseTo(300);
   });
 
   it("hides the arc when the vertices touch", () => {

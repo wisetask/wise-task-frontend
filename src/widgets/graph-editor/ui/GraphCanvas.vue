@@ -730,6 +730,10 @@ const verticesDraggable = computed(() => {
   return props.tool === "select" || props.tool === "vertex";
 });
 
+const edgesBendable = computed(
+  () => !viewOnly.value && props.rules.canMove && props.tool !== "delete" && props.tool !== "pan",
+);
+
 const ignoresClicks = computed(() => viewOnly.value || props.tool === "pan");
 
 function select(selection: GraphSelection | null) {
@@ -1005,7 +1009,7 @@ function onEdgePointerDown(event: PointerEvent, edgeId: string) {
     onBackgroundPointerDown(event);
     return;
   }
-  if (event.button === 0 && verticesDraggable.value) {
+  if (event.button === 0 && edgesBendable.value) {
     closeMenu();
     edgeBending.startBend(event, edgeId);
   }

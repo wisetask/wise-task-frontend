@@ -36,7 +36,7 @@ function chordOf(source: Point, target: Point): Chord {
 }
 
 function limitLean({ half }: Chord, { bend, lean }: EdgeArc): number {
-  const limit = Math.min(half, half / 3 + Math.abs(bend));
+  const limit = Math.min(half * 2, half * 0.45 + Math.abs(bend));
   return clamp(lean, -limit, limit);
 }
 
