@@ -1,7 +1,8 @@
 import { ref } from "vue";
-import { findVertex, moveVertices, type Graph, type Vertex } from "@/entities/graph";
+import type { Graph, Vertex } from "@/entities/graph";
 import type { Point } from "./geometry";
 import { usePointerDrag } from "./usePointerDrag";
+import { useVertexGlide } from "./useVertexGlide";
 
 interface DragCallbacks {
   toWorld: (event: MouseEvent) => Point;
@@ -18,6 +19,7 @@ export function useVertexDrag(callbacks: DragCallbacks) {
   const draggedVertexId = ref<string | null>(null);
   let grabOffset: Point = { x: 0, y: 0 };
   let group: string[] = [];
+  const glide = useVertexGlide({ getGraph: callbacks.getGraph, onMove: callbacks.onMove });
 
   const drag = usePointerDrag({
     onStart: callbacks.onStart,
@@ -31,14 +33,7 @@ export function useVertexDrag(callbacks: DragCallbacks) {
       if (callbacks.adjust !== undefined) {
         position = callbacks.adjust(position, group, event.altKey, draggedVertexId.value);
       }
-      const graph = callbacks.getGraph();
-      const vertex = findVertex(graph, draggedVertexId.value);
-      if (vertex === undefined) {
-        return;
-      }
-      const dx = position.x - vertex.x;
-      const dy = position.y - vertex.y;
-      callbacks.onMove(moveVertices(graph, group, dx, dy));
+      glide.moveTo(group, draggedVertexId.value, position, event.altKey);
     },
     onEnd: () => {
       draggedVertexId.value = null;
@@ -50,6 +45,7 @@ export function useVertexDrag(callbacks: DragCallbacks) {
   });
 
   function startDrag(event: PointerEvent, vertex: Vertex) {
+    glide.stop();
     const point = callbacks.toWorld(event);
     grabOffset = { x: point.x - vertex.x, y: point.y - vertex.y };
     draggedVertexId.value = vertex.id;

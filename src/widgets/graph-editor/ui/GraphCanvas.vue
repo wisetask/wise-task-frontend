@@ -582,8 +582,11 @@ const { draggedVertexId, startDrag, consumeClick } = useVertexDrag({
     }
     const snapped = snapToGuides(props.graph, group, position, GUIDE_SNAP);
     const apart = keepApart(props.graph, group, draggedId, snapped.point);
-    const moved = apart.x !== snapped.point.x || apart.y !== snapped.point.y;
-    guides.value = moved ? [] : snapped.guides;
+    if (apart.x !== snapped.point.x || apart.y !== snapped.point.y) {
+      guides.value = [];
+      return keepApart(props.graph, group, draggedId, position);
+    }
+    guides.value = snapped.guides;
     return apart;
   },
   onEnd: () => {
