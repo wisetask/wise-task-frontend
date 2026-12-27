@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, toRaw } from "vue";
 import { graphStatistics, type Graph } from "@/entities/graph";
 import { buildStatsItems } from "../lib/statsItems";
 
@@ -7,7 +7,7 @@ const props = defineProps<{
   graph: Graph;
 }>();
 
-const items = computed(() => buildStatsItems(graphStatistics(props.graph)));
+const items = computed(() => buildStatsItems(graphStatistics(toRaw(props.graph))));
 </script>
 
 <template>
