@@ -638,4 +638,39 @@ describe("graph editor", () => {
     await stage.trigger("drop", { dataTransfer: dt });
     expect(wrapper.emitted("dropFile")).toBeUndefined();
   });
+
+  it("contracts the selected edge with M and undoes it in one step", async () => {
+    let graph = threeVertices();
+    const [first, second, third] = graph.vertices;
+    graph = addEdge(graph, first.id, second.id);
+    graph = addEdge(graph, second.id, third.id);
+    const wrapper = mountEditor(graph, "select");
+
+    await wrapper.findAll(".graph-edge")[0].trigger("click");
+    await press("KeyM", false);
+
+    const result = graphOf(wrapper);
+    expect(result.vertices.map((vertex) => vertex.id)).toEqual([first.id, third.id]);
+    expect(result.vertices[0]).toMatchObject({ x: 200, y: 100 });
+    expect(result.edges).toHaveLength(1);
+    expect(panelTitle(wrapper)).toContain("1");
+
+    await press("KeyZ", true);
+    expect(graphOf(wrapper)).toEqual(graph);
+  });
+
+  it("merges the selected vertices with M, but not when the task forbids it", async () => {
+    const wrapper = mountEditor(threeVertices(), "select");
+    await clickVertex(wrapper, 0, false);
+    await clickVertex(wrapper, 1, true);
+    await press("KeyM", false);
+    expect(graphOf(wrapper).vertices).toHaveLength(2);
+
+    const limited = mountWithRules(threeVertices(), "select", taskRules());
+    await wrapper.setProps({ readonly: true });
+    await clickVertex(limited, 0, false);
+    await clickVertex(limited, 1, true);
+    await press("KeyM", false);
+    expect(graphOf(limited).vertices).toHaveLength(3);
+  });
 });

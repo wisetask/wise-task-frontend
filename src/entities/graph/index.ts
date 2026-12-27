@@ -15,6 +15,7 @@ export {
   updateEdge,
   updateVertex,
 } from "./model/operations";
+export { mergeVertices } from "./model/merge";
 export type {
   BackendEdge,
   BackendGraph,

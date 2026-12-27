@@ -30,6 +30,7 @@ export type HotkeyAction =
   | "move-left-far"
   | "move-right-far"
   | "rename"
+  | "merge"
   | "help";
 
 export interface Hotkey {
@@ -99,6 +100,7 @@ export const DEFAULT_HOTKEYS: Hotkey[] = [
   shiftKey("move-left-far", "ArrowLeft"),
   shiftKey("move-right-far", "ArrowRight"),
   key("rename", "F2"),
+  key("merge", "KeyM"),
   shiftKey("help", "Slash"),
 ];
 

@@ -1040,6 +1040,21 @@ function arrange(action: MenuAction) {
   });
 }
 
+function mergeWith(change: () => boolean) {
+  const before = props.graph;
+  cancelEdge();
+  if (change()) {
+    nextTick(() => morphFrom(before));
+  }
+}
+
+function mergeSelected() {
+  if (!viewOnly.value) {
+    closeMenu();
+    mergeWith(edits.mergeSelected);
+  }
+}
+
 function onMenuChoose(action: MenuAction) {
   const target = takeMenuTarget();
   if (target === null) {
@@ -1057,6 +1072,10 @@ function onMenuChoose(action: MenuAction) {
     edits.addVertexAt({ x: target.x, y: target.y });
   } else if (action === "add-loop" && target.kind === "vertex") {
     edits.addLoop(target.id);
+  } else if (action === "contract-edge" && target.kind === "edge") {
+    mergeWith(() => edits.contractEdge(target.id));
+  } else if (action === "merge-vertices" && target.kind === "group") {
+    mergeWith(edits.mergeSelected);
   } else if (action === "delete" && target.kind === "vertex") {
     deleteVertex(target.id);
   } else if (action === "delete" && target.kind === "edge") {
@@ -1140,6 +1159,7 @@ defineExpose({
   pointerPosition: pointerPosition,
   moveSelected: moveSelected,
   renameSelected: renameSelected,
+  mergeSelected: mergeSelected,
   cancel: cancel,
 });
 </script>

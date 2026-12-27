@@ -1,6 +1,8 @@
 import {
   addEdge,
   addVertex,
+  findEdge,
+  mergeVertices,
   moveVertices,
   removeEdge,
   removeVertex,
@@ -10,7 +12,7 @@ import {
   type GraphColor,
 } from "@/entities/graph";
 import { pasteClipboard, type GraphClipboard } from "./clipboard";
-import { freeSpot, wouldOverlap } from "./collisions";
+import { freeSpot, mergePoint, wouldOverlap } from "./collisions";
 import type { MenuTarget } from "./contextMenu";
 import type { RenameTarget } from "./rename";
 import { layoutGraph, type LayoutKind } from "./layout";
@@ -76,6 +78,29 @@ export function useGraphEdits(options: GraphEditsOptions) {
 
   function addLoop(vertexId: string) {
     apply(addEdge(options.getGraph(), vertexId, vertexId));
+  }
+
+  function merge(vertexIds: string[]): boolean {
+    const graph = options.getGraph();
+    const newGraph = mergeVertices(graph, vertexIds, mergePoint(graph, vertexIds));
+    if (newGraph === graph) {
+      return false;
+    }
+    options.onChange(graph, newGraph);
+    options.onSelect({ kind: "vertex", id: vertexIds[0] });
+    return true;
+  }
+
+  function contractEdge(edgeId: string): boolean {
+    const edge = findEdge(options.getGraph(), edgeId);
+    return edge !== undefined && merge([edge.source, edge.target]);
+  }
+
+  function mergeSelected(): boolean {
+    const selection = options.getSelection();
+    return selection?.kind === "edge"
+      ? contractEdge(selection.id)
+      : merge(selectedIds(selection).vertexIds);
   }
 
   function deleteVertex(vertexId: string) {
@@ -157,6 +182,8 @@ export function useGraphEdits(options: GraphEditsOptions) {
     connect: connect,
     growFrom: growFrom,
     addLoop: addLoop,
+    contractEdge: contractEdge,
+    mergeSelected: mergeSelected,
     deleteVertex: deleteVertex,
     deleteEdge: deleteEdge,
     deleteSelected: deleteSelected,

@@ -182,4 +182,42 @@ describe("editor context menu", () => {
     expect(menuHint("add-loop")).toBe("");
     expect(menuHeight(2, false, true)).toBeGreaterThan(menuHeight(2, false));
   });
+
+  it("offers to contract an edge but not a loop", () => {
+    let graph = createEmptyGraph(false);
+    graph = addVertex(graph, 0, 0);
+    graph = addVertex(graph, 100, 0);
+    const [first, second] = graph.vertices;
+    graph = addEdge(graph, first.id, second.id);
+    graph = addEdge(graph, first.id, first.id);
+    const [edge, loop] = graph.edges;
+
+    expect(actionsOf(buildMenuItems(graph, { kind: "edge", id: edge.id }))).toContain(
+      "contract-edge",
+    );
+    expect(actionsOf(buildMenuItems(graph, { kind: "edge", id: loop.id }))).not.toContain(
+      "contract-edge",
+    );
+  });
+
+  it("offers to merge a group only when it has two vertices", () => {
+    let graph = createEmptyGraph(false);
+    graph = addVertex(graph, 0, 0);
+    graph = addVertex(graph, 100, 0);
+    graph = addEdge(graph, graph.vertices[0].id, graph.vertices[1].id);
+    const ids = graph.vertices.map((vertex) => vertex.id);
+    const itemsFor = (vertexIds: string[], rules = allowEverything()) =>
+      actionsOf(
+        buildMenuItems(
+          graph,
+          { kind: "group" },
+          rules,
+          makeSelection(vertexIds, [graph.edges[0].id]),
+        ),
+      );
+
+    expect(itemsFor(ids)).toEqual(["merge-vertices", "delete"]);
+    expect(itemsFor([ids[0]])).toEqual(["delete"]);
+    expect(itemsFor(ids, { ...allowEverything(), canAdd: false })).toEqual(["delete"]);
+  });
 });

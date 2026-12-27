@@ -94,4 +94,11 @@ describe("editor rules", () => {
     expect(directed.canColor).toBe(false);
     expect(noColor.direction).toBe("any");
   });
+
+  it("allows merging only when both adding and deleting are allowed", () => {
+    const rules = allowEverything();
+    expect(canRunHotkey("merge", rules)).toBe(true);
+    expect(canRunHotkey("merge", withFlag(rules, "canAdd", false))).toBe(false);
+    expect(canRunMenuAction("contract-edge", withFlag(rules, "canDelete", false))).toBe(false);
+  });
 });

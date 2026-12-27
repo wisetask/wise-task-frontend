@@ -44,6 +44,7 @@ const HELP_SOURCES: HelpSectionSource[] = [
       { title: "Дублировать", actions: ["duplicate"] },
       { title: "Удалить выделенное", actions: ["delete"] },
       { title: "Переименовать вершину или ребро", actions: ["rename"] },
+      { title: "Стянуть ребро или склеить вершины", actions: ["merge"] },
       {
         title: "Сдвинуть выделенные вершины",
         actions: ["move-up", "move-down", "move-left", "move-right"],
