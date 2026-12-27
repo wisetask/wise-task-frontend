@@ -1,4 +1,12 @@
-export type { Edge, EdgeChanges, Graph, GraphColor, Vertex, VertexChanges } from "./model/types";
+export type {
+  Edge,
+  EdgeArc,
+  EdgeChanges,
+  Graph,
+  GraphColor,
+  Vertex,
+  VertexChanges,
+} from "./model/types";
 export {
   addEdge,
   addVertex,

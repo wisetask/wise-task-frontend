@@ -33,7 +33,7 @@ import {
 } from "../lib/motionMath";
 import {
   buildEdgeShapes,
-  edgeBend,
+  edgeArc,
   edgeMiddle,
   graphPoints,
   vertexAt,
@@ -427,7 +427,7 @@ function addCuts(now: Graph, before: Graph) {
     if (stillThere || from === undefined || to === undefined) {
       continue;
     }
-    const middle = edgeMiddle(from, to, edgeBend(before, edge));
+    const middle = edgeMiddle(from, to, edgeArc(before, edge));
     ghostCount = ghostCount + 1;
     added.push({
       key: ghostCount,

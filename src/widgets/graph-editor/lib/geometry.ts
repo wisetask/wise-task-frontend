@@ -2,6 +2,7 @@ import {
   findVertex,
   hasEdge,
   type Edge,
+  type EdgeArc,
   type Graph,
   type GraphColor,
   type Vertex,
@@ -96,17 +97,17 @@ export function loopLabelPoint(center: Point, radius: number): Point {
   };
 }
 
-export function edgeBend(graph: Graph, edge: Edge): number {
+export function edgeArc(graph: Graph, edge: Edge): EdgeArc {
   if (edge.bend !== undefined) {
-    return edge.bend;
+    return { bend: edge.bend, lean: edge.lean ?? 0 };
   }
   const hasPair =
     graph.isDirected && edge.source !== edge.target && hasEdge(graph, edge.target, edge.source);
-  return hasPair ? PAIR_BEND : 0;
+  return { bend: hasPair ? PAIR_BEND : 0, lean: 0 };
 }
 
-export function edgeMiddle(source: Point, target: Point, bend: number): Point {
-  const { x, y } = arcTop(source, target, bend);
+export function edgeMiddle(source: Point, target: Point, arc: EdgeArc): Point {
+  const { x, y } = arcTop(source, target, arc);
   return { x: round(x), y: round(y) };
 }
 
@@ -117,7 +118,7 @@ export function graphPoints(graph: Graph): Point[] {
     if (edge.bend === undefined || !source || !target || source === target) {
       return [];
     }
-    return arcPoints(source, target, edge.bend);
+    return arcPoints(source, target, edgeArc(graph, edge));
   });
   return [...graph.vertices, ...bent];
 }
@@ -136,12 +137,12 @@ export function buildEdgeShapes(graph: Graph, radius: number): EdgeShape[] {
       path = loopPath(source, radius);
       labelPoint = loopLabelPoint(source, radius);
     } else {
-      const bend = edgeBend(graph, edge);
+      const arc = edgeArc(graph, edge);
       path =
-        bend === 0
+        arc.bend === 0
           ? straightEdgePath(source, target, radius)
-          : arcPath(source, target, radius, bend);
-      labelPoint = edgeMiddle(source, target, bend);
+          : arcPath(source, target, radius, arc);
+      labelPoint = edgeMiddle(source, target, arc);
     }
     if (path !== "") {
       shapes.push({

@@ -231,7 +231,7 @@ describe("editor context menu", () => {
 
     expect(actionsOf(buildMenuItems(graph, target))).toContain("bend-edge");
     expect(actionsOf(buildMenuItems(graph, target, fixed))).not.toContain("bend-edge");
-    const bent = bendEdge(graph, target.id, 30);
+    const bent = bendEdge(graph, target.id, { bend: 30, lean: 0 });
     expect(actionsOf(buildMenuItems(bent, target))).toContain("straighten-edge");
   });
 });

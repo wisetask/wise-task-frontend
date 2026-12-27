@@ -681,13 +681,13 @@ describe("graph editor", () => {
     const edge = wrapper.find(".graph-edge");
 
     await edge.trigger("pointerdown", { button: 0, clientX: 200, clientY: 100 });
-    window.dispatchEvent(new MouseEvent("pointermove", { clientX: 200, clientY: 130 }));
-    window.dispatchEvent(new MouseEvent("pointermove", { clientX: 200, clientY: 150 }));
+    window.dispatchEvent(new MouseEvent("pointermove", { clientX: 210, clientY: 130 }));
+    window.dispatchEvent(new MouseEvent("pointermove", { clientX: 230, clientY: 150 }));
     window.dispatchEvent(new MouseEvent("pointerup"));
     await edge.trigger("click");
     await flushPromises();
 
-    expect(graphOf(wrapper).edges[0].bend).toBe(50);
+    expect(graphOf(wrapper).edges[0]).toMatchObject({ bend: 50, lean: 30 });
     expect(wrapper.find(".graph-edge__line").attributes("d")).toContain("A");
 
     await press("KeyZ", true);

@@ -55,8 +55,14 @@ describe("graph canvas geometry", () => {
   });
 
   it("puts edge labels in the middle of the line, the curve and above the loop", () => {
-    expect(edgeMiddle({ x: 0, y: 0 }, { x: 100, y: 40 }, 0)).toEqual({ x: 50, y: 20 });
-    expect(edgeMiddle({ x: 0, y: 0 }, { x: 100, y: 0 }, 20)).toEqual({ x: 50, y: 20 });
+    expect(edgeMiddle({ x: 0, y: 0 }, { x: 100, y: 40 }, { bend: 0, lean: 0 })).toEqual({
+      x: 50,
+      y: 20,
+    });
+    expect(edgeMiddle({ x: 0, y: 0 }, { x: 100, y: 0 }, { bend: 20, lean: 0 })).toEqual({
+      x: 50,
+      y: 20,
+    });
     expect(loopLabelPoint({ x: 100, y: 100 }, 20)).toEqual({ x: 100, y: 40 });
   });
 
@@ -75,7 +81,7 @@ describe("graph canvas geometry", () => {
     graph = addVertex(graph, 0, 0);
     graph = addVertex(graph, 100, 0);
     graph = addEdge(graph, graph.vertices[0].id, graph.vertices[1].id);
-    graph = bendEdge(graph, graph.edges[0].id, -40);
+    graph = bendEdge(graph, graph.edges[0].id, { bend: -40, lean: 0 });
 
     const [shape] = buildEdgeShapes(graph, 10);
 

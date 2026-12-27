@@ -82,7 +82,7 @@ describe("saved sandbox graph", () => {
     graph = addEdge(graph, graph.vertices[0].id, graph.vertices[1].id);
     const [edge] = graph.edges;
 
-    expect(isGraph(bendEdge(graph, edge.id, 40))).toBe(true);
+    expect(isGraph(bendEdge(graph, edge.id, { bend: 40, lean: 10 }))).toBe(true);
     expect(isGraph({ ...graph, edges: [{ ...edge, bend: "40" }] })).toBe(false);
   });
 });

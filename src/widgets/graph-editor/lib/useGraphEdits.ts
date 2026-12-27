@@ -14,7 +14,7 @@ import {
   type GraphColor,
 } from "@/entities/graph";
 import { pasteClipboard, type GraphClipboard } from "./clipboard";
-import { newArcBend } from "./arc";
+import { newArc } from "./arc";
 import { freeSpot, mergePoint, wouldOverlap } from "./collisions";
 import type { MenuTarget } from "./contextMenu";
 import type { RenameTarget } from "./rename";
@@ -112,7 +112,7 @@ export function useGraphEdits(options: GraphEditsOptions) {
     const source = edge && findVertex(graph, edge.source);
     const target = edge && findVertex(graph, edge.target);
     if (source && target) {
-      apply(bendEdge(graph, edgeId, newArcBend(source, target)));
+      apply(bendEdge(graph, edgeId, newArc(source, target)));
     }
   }
 

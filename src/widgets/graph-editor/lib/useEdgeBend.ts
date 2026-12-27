@@ -1,7 +1,14 @@
 import { ref } from "vue";
-import { bendEdge, findEdge, findVertex, type Graph } from "@/entities/graph";
-import { bendThrough, settleBend } from "./arc";
-import { edgeBend, type Point } from "./geometry";
+import {
+  bendEdge,
+  findEdge,
+  findVertex,
+  type Edge,
+  type Graph,
+  type Vertex,
+} from "@/entities/graph";
+import { grabArc, pullArc, settleArc, type ArcGrab } from "./arc";
+import { edgeArc, type Point } from "./geometry";
 import { usePointerDrag } from "./usePointerDrag";
 
 interface EdgeBendCallbacks {
@@ -11,20 +18,25 @@ interface EdgeBendCallbacks {
   onMove: (graph: Graph) => void;
 }
 
+interface EdgeEnds {
+  edge: Edge;
+  source: Vertex;
+  target: Vertex;
+}
+
+function endsOf(graph: Graph, edgeId: string): EdgeEnds | null {
+  const edge = findEdge(graph, edgeId);
+  const source = edge && findVertex(graph, edge.source);
+  const target = edge && findVertex(graph, edge.target);
+  if (!edge || !source || !target || source === target) {
+    return null;
+  }
+  return { edge, source, target };
+}
+
 export function useEdgeBend(callbacks: EdgeBendCallbacks) {
   const bentEdgeId = ref<string | null>(null);
-  let grabOffset = 0;
-
-  function bendUnder(edgeId: string, event: MouseEvent): number | null {
-    const graph = callbacks.getGraph();
-    const edge = findEdge(graph, edgeId);
-    const source = edge && findVertex(graph, edge.source);
-    const target = edge && findVertex(graph, edge.target);
-    if (!source || !target || source === target) {
-      return null;
-    }
-    return bendThrough(source, target, callbacks.toWorld(event));
-  }
+  let grab: ArcGrab | null = null;
 
   const drag = usePointerDrag({
     onStart: () => {
@@ -33,28 +45,28 @@ export function useEdgeBend(callbacks: EdgeBendCallbacks) {
       }
     },
     onMove: (event) => {
-      if (bentEdgeId.value === null) {
+      const graph = callbacks.getGraph();
+      const ends = bentEdgeId.value === null ? null : endsOf(graph, bentEdgeId.value);
+      if (ends === null || grab === null) {
         return;
       }
-      const bend = bendUnder(bentEdgeId.value, event);
-      if (bend !== null) {
-        const settled = settleBend(bend + grabOffset);
-        callbacks.onMove(bendEdge(callbacks.getGraph(), bentEdgeId.value, settled));
-      }
+      const pulled = pullArc(ends.source, ends.target, grab, callbacks.toWorld(event));
+      callbacks.onMove(bendEdge(graph, ends.edge.id, settleArc(pulled)));
     },
     onEnd: () => {
       bentEdgeId.value = null;
+      grab = null;
     },
   });
 
   function startBend(event: PointerEvent, edgeId: string) {
     const graph = callbacks.getGraph();
-    const edge = findEdge(graph, edgeId);
-    const bend = bendUnder(edgeId, event);
-    if (edge === undefined || bend === null) {
+    const ends = endsOf(graph, edgeId);
+    if (ends === null) {
       return;
     }
-    grabOffset = edgeBend(graph, edge) - bend;
+    const { edge, source, target } = ends;
+    grab = grabArc(source, target, edgeArc(graph, edge), callbacks.toWorld(event));
     bentEdgeId.value = edgeId;
     drag.begin(event);
   }

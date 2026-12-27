@@ -92,11 +92,11 @@ describe("graph files", () => {
 
   it("keeps the bend of an edge in the file but does not send it to the backend", () => {
     const straight = sampleGraph();
-    const graph = bendEdge(straight, straight.edges[0].id, -45);
+    const graph = bendEdge(straight, straight.edges[0].id, { bend: -45, lean: 20 });
 
     const result = graphFromFileText(graphToFileText(graph));
 
-    expect(result.ok && result.graph.edges[0].bend).toBe(-45);
+    expect(result.ok && result.graph.edges[0]).toMatchObject({ bend: -45, lean: 20 });
     expect(toGraphInput(graph, null)).toEqual(toGraphInput(straight, null));
     expect(graphToFileText(straight)).not.toContain("bend");
   });

@@ -17,6 +17,12 @@ export interface Edge {
   color: GraphColor;
   weight: number;
   bend?: number;
+  lean?: number;
+}
+
+export interface EdgeArc {
+  bend: number;
+  lean: number;
 }
 
 export interface Graph {

@@ -23,7 +23,11 @@ export function graphToFileText(graph: Graph): string {
   const savedEdges = graph.edges.filter(
     ({ source, target }) => findVertex(graph, source) && findVertex(graph, target),
   );
-  const edgeList = input.edgeList.map((item, index) => ({ ...item, bend: savedEdges[index].bend }));
+  const edgeList = input.edgeList.map((item, index) => ({
+    ...item,
+    bend: savedEdges[index].bend,
+    lean: savedEdges[index].lean,
+  }));
   return JSON.stringify({ ...input, edgeList }, null, 2) + "\n";
 }
 
@@ -80,6 +84,7 @@ export function graphFromFileText(text: string): GraphFileResult {
       source: item.source,
       target: item.target,
       bend: typeof item.bend === "number" ? item.bend : null,
+      lean: typeof item.lean === "number" ? item.lean : null,
       weight: typeof item.weight === "number" ? item.weight : null,
       label: typeof item.label === "string" ? item.label : null,
       color: typeof item.color === "string" ? item.color : null,
