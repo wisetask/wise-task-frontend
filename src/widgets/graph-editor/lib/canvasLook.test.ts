@@ -21,7 +21,7 @@ describe("litParts", () => {
 
 describe("emptyCanvasText", () => {
   it("tells how to put the first vertex", () => {
-    expect(emptyCanvasText(false, "vertex", true)).toContain("Кликните");
+    expect(emptyCanvasText(false, "vertex", true)).toContain("Нажмите");
     expect(emptyCanvasText(false, "select", true)).toContain("Нажмите 2");
     expect(emptyCanvasText(true, "vertex", true)).toBe("Граф пока пуст");
     expect(emptyCanvasText(false, "vertex", false)).toBe("Граф пока пуст");

@@ -2424,7 +2424,9 @@ onBeforeUnmount(() => {
     position: static;
     max-height: none;
   }
+}
 
+@media (max-width: 1280px) {
   .constructor__header {
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-4);

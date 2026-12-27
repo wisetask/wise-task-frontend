@@ -54,6 +54,7 @@ import { useBoxSelect } from "../lib/useBoxSelect";
 import { useCanvasMenu } from "../lib/useCanvasMenu";
 import { allowEverything, type EditorRules } from "../lib/rules";
 import { useCanvasPan } from "../lib/useCanvasPan";
+import { useCanvasPinch } from "../lib/useCanvasPinch";
 import { useEdgeBend } from "../lib/useEdgeBend";
 import { useEdgeDrag } from "../lib/useEdgeDrag";
 import { useGraphEdits } from "../lib/useGraphEdits";
@@ -554,6 +555,7 @@ const {
   setPercent,
   applyWheel,
   pan: panViewport,
+  pinch: pinchViewport,
   reset: resetViewport,
   fitTo,
 } = useViewport(svgElement);
@@ -575,7 +577,7 @@ function showGuides(next: Guide[]) {
   }
 }
 
-const { draggedVertexId, startDrag, consumeClick } = useVertexDrag({
+const { draggedVertexId, startDrag, cancelDrag, consumeClick } = useVertexDrag({
   toWorld: toWorld,
   limit: limitToView,
   getGraph: () => toRaw(props.graph),
@@ -705,6 +707,7 @@ const canvasClasses = computed(() => {
   return [
     viewOnly.value ? "graph-canvas__svg--readonly" : "graph-canvas__svg--tool-" + props.tool,
     {
+      "graph-canvas__svg--scrolls": viewOnly.value && !props.panMode,
       "graph-canvas__svg--space": props.panMode,
       "graph-canvas__svg--panning": pan.isPanning.value,
       "graph-canvas__svg--linking": edgeDrag.isDragging.value,
@@ -746,6 +749,19 @@ const edgesBendable = computed(
 );
 
 const ignoresClicks = computed(() => viewOnly.value || props.tool === "pan");
+
+const pinch = useCanvasPinch({
+  onStart: () => {
+    closeMenu();
+    cancelDrag();
+    edgeBending.cancel();
+    edgeDrag.cancel();
+    boxSelect.cancel();
+    pan.cancel();
+    cancelEdge();
+  },
+  onPinch: pinchViewport,
+});
 
 function select(selection: GraphSelection | null) {
   emit("update:selection", selection);
@@ -906,6 +922,9 @@ function wantsPan(event: PointerEvent): boolean {
   }
   if (viewOnly.value || props.panMode) {
     return true;
+  }
+  if (props.tool === "vertex") {
+    return event.pointerType === "touch";
   }
   return props.tool === "pan" || props.tool === "edge" || props.tool === "delete";
 }
@@ -1230,6 +1249,8 @@ defineExpose({
       ref="svgElement"
       class="graph-canvas__svg"
       :class="canvasClasses"
+      @pointerdown.capture="pinch.onPointerDown"
+      @click.capture="pinch.onClick"
       @click.self="onCanvasClick"
       @pointerdown.self="onBackgroundPointerDown"
       @mousedown.self="onBackgroundMouseDown"
@@ -1493,6 +1514,10 @@ defineExpose({
     var(--graph-canvas-bg);
   user-select: none;
   touch-action: none;
+}
+
+.graph-canvas__svg--scrolls {
+  touch-action: pan-y;
 }
 
 .graph-canvas__svg--tool-select {

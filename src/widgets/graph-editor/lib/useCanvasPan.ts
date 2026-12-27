@@ -14,6 +14,7 @@ export function useCanvasPan(callbacks: PanCallbacks) {
   return {
     isPanning: drag.isDragging,
     startPan: drag.begin,
+    cancel: drag.cancel,
     consumeClick: drag.consumeClick,
   };
 }

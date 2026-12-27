@@ -124,6 +124,13 @@ export function useViewport(svgElement: Ref<SVGSVGElement | null>) {
     viewport.value = panBy(viewport.value, dx, dy);
   }
 
+  function pinch(middle: Point, factor: number, dx: number, dy: number) {
+    stopMoving();
+    const box = svgElement.value?.getBoundingClientRect();
+    const point = { x: middle.x - (box?.left ?? 0), y: middle.y - (box?.top ?? 0) };
+    viewport.value = zoomAt(panBy(viewport.value, dx, dy), point, factor);
+  }
+
   function reset() {
     moveTo(createViewport(), true);
   }
@@ -149,6 +156,7 @@ export function useViewport(svgElement: Ref<SVGSVGElement | null>) {
     setPercent: setPercent,
     applyWheel: applyWheel,
     pan: pan,
+    pinch: pinch,
     reset: reset,
     fitTo: fitTo,
   };

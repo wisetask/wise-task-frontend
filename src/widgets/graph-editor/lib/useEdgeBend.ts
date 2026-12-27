@@ -38,6 +38,11 @@ export function useEdgeBend(callbacks: EdgeBendCallbacks) {
   const bentEdgeId = ref<string | null>(null);
   let grab: ArcGrab | null = null;
 
+  function letGo() {
+    bentEdgeId.value = null;
+    grab = null;
+  }
+
   const drag = usePointerDrag({
     onStart: () => {
       if (bentEdgeId.value !== null) {
@@ -53,10 +58,8 @@ export function useEdgeBend(callbacks: EdgeBendCallbacks) {
       const pulled = pullArc(ends.source, ends.target, grab, callbacks.toWorld(event));
       callbacks.onMove(bendEdge(graph, ends.edge.id, settleArc(pulled)));
     },
-    onEnd: () => {
-      bentEdgeId.value = null;
-      grab = null;
-    },
+    onEnd: letGo,
+    onCancel: letGo,
   });
 
   function startBend(event: PointerEvent, edgeId: string) {
@@ -71,5 +74,5 @@ export function useEdgeBend(callbacks: EdgeBendCallbacks) {
     drag.begin(event);
   }
 
-  return { bentEdgeId, startBend, consumeClick: drag.consumeClick };
+  return { bentEdgeId, startBend, cancel: drag.cancel, consumeClick: drag.consumeClick };
 }
