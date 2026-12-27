@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addEdge, addVertex, createEmptyGraph } from "@/entities/graph";
+import { addEdge, addVertex, bendEdge, createEmptyGraph } from "@/entities/graph";
 import { isGraph, loadGraph, SANDBOX_KEY, saveGraph, type GraphStorage } from "./savedGraph";
 
 function memoryStorage(): GraphStorage {
@@ -73,5 +73,16 @@ describe("saved sandbox graph", () => {
     };
     expect(saveGraph(full, sampleGraph())).toBe(false);
     expect(saveGraph(null, sampleGraph())).toBe(false);
+  });
+
+  it("accepts bent edges and rejects a broken bend", () => {
+    let graph = createEmptyGraph(false);
+    graph = addVertex(graph, 0, 0);
+    graph = addVertex(graph, 100, 0);
+    graph = addEdge(graph, graph.vertices[0].id, graph.vertices[1].id);
+    const [edge] = graph.edges;
+
+    expect(isGraph(bendEdge(graph, edge.id, { bend: 40, lean: 10 }))).toBe(true);
+    expect(isGraph({ ...graph, edges: [{ ...edge, bend: "40" }] })).toBe(false);
   });
 });

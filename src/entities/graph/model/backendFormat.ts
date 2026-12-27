@@ -13,6 +13,8 @@ export interface BackendVertex {
 export interface BackendEdge {
   source: number;
   target: number;
+  bend?: number | null;
+  lean?: number | null;
   weight?: number | null;
   label?: string | null;
   color?: string | null;
@@ -136,6 +138,10 @@ export function fromBackendGraph(data: BackendGraph): ImportedGraph {
       color: readColor(item.color),
       weight: readNumber(item.weight, 0),
     };
+    if (typeof item.bend === "number" && Number.isFinite(item.bend)) {
+      edge.bend = item.bend;
+      edge.lean = readNumber(item.lean, 0) || undefined;
+    }
     graph = {
       name: graph.name,
       isDirected: graph.isDirected,

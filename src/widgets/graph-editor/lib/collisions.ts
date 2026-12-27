@@ -138,3 +138,16 @@ export function freeSpot(
   }
   return wanted;
 }
+
+export function mergePoint(graph: Graph, vertexIds: string[]): Point {
+  const merged = graph.vertices.filter((vertex) => vertexIds.includes(vertex.id));
+  if (merged.length === 0) {
+    return { x: 0, y: 0 };
+  }
+  const middle = {
+    x: Math.round(merged.reduce((sum, vertex) => sum + vertex.x, 0) / merged.length),
+    y: Math.round(merged.reduce((sum, vertex) => sum + vertex.y, 0) / merged.length),
+  };
+  const others = graph.vertices.filter((vertex) => !vertexIds.includes(vertex.id));
+  return freeSpot({ ...graph, vertices: others }, middle);
+}

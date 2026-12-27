@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { toGraphInput } from "./backendFormat";
 import { graphFileName, graphFromFileText, graphToFileText } from "./graphFile";
-import { addEdge, addVertex, createEmptyGraph, updateVertex } from "./operations";
+import { addEdge, addVertex, bendEdge, createEmptyGraph, updateVertex } from "./operations";
 import type { Graph } from "./types";
 
 function sampleGraph(): Graph {
@@ -87,5 +88,16 @@ describe("graph files", () => {
     expect(
       graphFileName({ name: "a/b:c", isDirected: false, vertices: [], edges: strange.edges }),
     ).toBe("a_b_c.json");
+  });
+
+  it("keeps the bend of an edge in the file but does not send it to the backend", () => {
+    const straight = sampleGraph();
+    const graph = bendEdge(straight, straight.edges[0].id, { bend: -45, lean: 20 });
+
+    const result = graphFromFileText(graphToFileText(graph));
+
+    expect(result.ok && result.graph.edges[0]).toMatchObject({ bend: -45, lean: 20 });
+    expect(toGraphInput(graph, null)).toEqual(toGraphInput(straight, null));
+    expect(graphToFileText(straight)).not.toContain("bend");
   });
 });

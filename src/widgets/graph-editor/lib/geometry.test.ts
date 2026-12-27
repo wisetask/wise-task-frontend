@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { addEdge, addVertex, createEmptyGraph } from "@/entities/graph";
+import { addEdge, addVertex, bendEdge, createEmptyGraph } from "@/entities/graph";
 import {
   buildEdgeShapes,
-  curvedEdgePath,
-  curvedLabelPoint,
+  edgeMiddle,
+  graphPoints,
   loopLabelPoint,
   loopPath,
   straightEdgePath,
-  straightLabelPoint,
   vertexAt,
 } from "./geometry";
 
@@ -19,11 +18,6 @@ describe("graph canvas geometry", () => {
 
   it("hides an edge when the vertices overlap", () => {
     expect(straightEdgePath({ x: 0, y: 0 }, { x: 15, y: 0 }, 10)).toBe("");
-  });
-
-  it("bends a curved edge to the side", () => {
-    const path = curvedEdgePath({ x: 0, y: 0 }, { x: 100, y: 0 }, 10, 20);
-    expect(path).toBe("M 9.3 3.7 Q 50 20 90.7 3.7");
   });
 
   it("draws a loop above the vertex", () => {
@@ -45,8 +39,8 @@ describe("graph canvas geometry", () => {
     graph = addEdge(graph, c, c);
     const shapes = buildEdgeShapes(graph, 10);
     expect(shapes.length).toBe(4);
-    expect(shapes[0].path).toContain("Q");
-    expect(shapes[1].path).toContain("Q");
+    expect(shapes[0].path).toContain("A");
+    expect(shapes[1].path).toContain("A");
     expect(shapes[2].path).toContain("L");
     expect(shapes[3].path).toContain("C");
   });
@@ -61,8 +55,14 @@ describe("graph canvas geometry", () => {
   });
 
   it("puts edge labels in the middle of the line, the curve and above the loop", () => {
-    expect(straightLabelPoint({ x: 0, y: 0 }, { x: 100, y: 40 })).toEqual({ x: 50, y: 20 });
-    expect(curvedLabelPoint({ x: 0, y: 0 }, { x: 100, y: 0 }, 20)).toEqual({ x: 50, y: 10 });
+    expect(edgeMiddle({ x: 0, y: 0 }, { x: 100, y: 40 }, { bend: 0, lean: 0 })).toEqual({
+      x: 50,
+      y: 20,
+    });
+    expect(edgeMiddle({ x: 0, y: 0 }, { x: 100, y: 0 }, { bend: 20, lean: 0 })).toEqual({
+      x: 50,
+      y: 20,
+    });
     expect(loopLabelPoint({ x: 100, y: 100 }, 20)).toEqual({ x: 100, y: 40 });
   });
 
@@ -74,5 +74,30 @@ describe("graph canvas geometry", () => {
     expect(vertexAt(graph, { x: 300, y: 310 }, 18)).toBe(graph.vertices[2]);
     expect(vertexAt(graph, { x: 105, y: 100 }, 18)).toBe(graph.vertices[1]);
     expect(vertexAt(graph, { x: 200, y: 200 }, 18)).toBeNull();
+  });
+
+  it("draws a bent edge as an arc with the label on its top", () => {
+    let graph = createEmptyGraph(false);
+    graph = addVertex(graph, 0, 0);
+    graph = addVertex(graph, 100, 0);
+    graph = addEdge(graph, graph.vertices[0].id, graph.vertices[1].id);
+    graph = bendEdge(graph, graph.edges[0].id, { bend: -40, lean: 0 });
+
+    const [shape] = buildEdgeShapes(graph, 10);
+
+    expect(shape.path).toContain("A");
+    expect(shape).toMatchObject({ labelX: 50, labelY: -40 });
+    expect(Math.min(...graphPoints(graph).map((point) => point.y))).toBeCloseTo(-40);
+  });
+
+  it("counts only vertices when no edge was bent by hand", () => {
+    let graph = createEmptyGraph(true);
+    graph = addVertex(graph, 0, 0);
+    graph = addVertex(graph, 100, 0);
+    const [first, second] = graph.vertices;
+    graph = addEdge(graph, first.id, second.id);
+    graph = addEdge(graph, second.id, first.id);
+
+    expect(graphPoints(graph)).toEqual(graph.vertices);
   });
 });

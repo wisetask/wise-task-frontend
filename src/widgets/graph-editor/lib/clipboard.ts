@@ -91,14 +91,7 @@ export function pasteClipboard(graph: Graph, clipboard: GraphClipboard, shift: P
     if (source === undefined || target === undefined) {
       continue;
     }
-    edges.push({
-      id: createId(),
-      source: source,
-      target: target,
-      label: edge.label,
-      color: edge.color,
-      weight: edge.weight,
-    });
+    edges.push({ ...edge, id: createId(), source: source, target: target });
   }
 
   const newGraph: Graph = {

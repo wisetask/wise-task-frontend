@@ -258,6 +258,8 @@ function runHotkey(action: HotkeyAction, isRepeat: boolean) {
     }
   } else if (action === "rename") {
     canvas.value.renameSelected();
+  } else if (action === "merge") {
+    canvas.value.mergeSelected();
   } else if (action === "delete") {
     canvas.value.deleteSelected();
   } else if (action === "cancel") {

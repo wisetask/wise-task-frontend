@@ -3,6 +3,7 @@ import { addVertex, createEmptyGraph, type Graph } from "@/entities/graph";
 import {
   freeSpot,
   keepApart as keepApartById,
+  mergePoint,
   MIN_VERTEX_DISTANCE,
   wouldOverlap,
 } from "./collisions";
@@ -159,5 +160,29 @@ describe("wouldOverlap", () => {
     expect(wouldOverlap(graph, [a], 0, 0)).toBe(false);
     expect(wouldOverlap(graph, [a], 10, 0)).toBe(true);
     expect(wouldOverlap(graph, [a], -10, 0)).toBe(false);
+  });
+});
+
+describe("mergePoint", () => {
+  it("takes the middle of the merged vertices", () => {
+    const graph = graphWith([
+      ["a", 0, 0],
+      ["b", 100, 40],
+      ["c", 400, 400],
+    ]);
+    const ids = graph.vertices.slice(0, 2).map((vertex) => vertex.id);
+
+    expect(mergePoint(graph, ids)).toEqual({ x: 50, y: 20 });
+  });
+
+  it("steps aside when another vertex stands in the middle", () => {
+    const graph = graphWith([
+      ["a", 0, 0],
+      ["b", 100, 0],
+      ["c", 50, 0],
+    ]);
+    const ids = graph.vertices.slice(0, 2).map((vertex) => vertex.id);
+
+    expect(gap(mergePoint(graph, ids), { x: 50, y: 0 })).toBeCloseTo(MIN_VERTEX_DISTANCE);
   });
 });

@@ -31,7 +31,15 @@ import {
   orbitGraph,
   sharesMostVertices,
 } from "../lib/motionMath";
-import { buildEdgeShapes, vertexAt, VERTEX_RADIUS, type Point } from "../lib/geometry";
+import {
+  buildEdgeShapes,
+  edgeArc,
+  edgeMiddle,
+  graphPoints,
+  vertexAt,
+  VERTEX_RADIUS,
+  type Point,
+} from "../lib/geometry";
 import { toCanvasPoint, wantsToggle } from "../lib/pointer";
 import { canRename, currentLabel, newLabel, renamePoint, type RenameTarget } from "../lib/rename";
 import {
@@ -46,6 +54,7 @@ import { useBoxSelect } from "../lib/useBoxSelect";
 import { useCanvasMenu } from "../lib/useCanvasMenu";
 import { allowEverything, type EditorRules } from "../lib/rules";
 import { useCanvasPan } from "../lib/useCanvasPan";
+import { useEdgeBend } from "../lib/useEdgeBend";
 import { useEdgeDrag } from "../lib/useEdgeDrag";
 import { useGraphEdits } from "../lib/useGraphEdits";
 import { useVertexDrag } from "../lib/useVertexDrag";
@@ -418,13 +427,14 @@ function addCuts(now: Graph, before: Graph) {
     if (stillThere || from === undefined || to === undefined) {
       continue;
     }
+    const middle = edgeMiddle(from, to, edgeArc(before, edge));
     ghostCount = ghostCount + 1;
     added.push({
       key: ghostCount,
       x1: from.x,
       y1: from.y,
-      middleX: (from.x + to.x) / 2,
-      middleY: (from.y + to.y) / 2,
+      middleX: middle.x,
+      middleY: middle.y,
       x2: to.x,
       y2: to.y,
     });
@@ -572,14 +582,28 @@ const { draggedVertexId, startDrag, consumeClick } = useVertexDrag({
     }
     const snapped = snapToGuides(props.graph, group, position, GUIDE_SNAP);
     const apart = keepApart(props.graph, group, draggedId, snapped.point);
-    const moved = apart.x !== snapped.point.x || apart.y !== snapped.point.y;
-    guides.value = moved ? [] : snapped.guides;
+    if (apart.x !== snapped.point.x || apart.y !== snapped.point.y) {
+      guides.value = [];
+      return keepApart(props.graph, group, draggedId, position);
+    }
+    guides.value = snapped.guides;
     return apart;
   },
   onEnd: () => {
     guides.value = [];
   },
 });
+
+const edgeBending = useEdgeBend({
+  toWorld: toWorld,
+  getGraph: () => props.graph,
+  onStart: (edgeId) => {
+    emit("before-change", props.graph);
+    select({ kind: "edge", id: edgeId });
+  },
+  onMove: (graph) => emit("update:graph", graph),
+});
+const { bentEdgeId } = edgeBending;
 
 const pan = useCanvasPan({ onPan: panViewport });
 
@@ -705,6 +729,10 @@ const verticesDraggable = computed(() => {
   }
   return props.tool === "select" || props.tool === "vertex";
 });
+
+const edgesBendable = computed(
+  () => !viewOnly.value && props.rules.canMove && props.tool !== "delete" && props.tool !== "pan",
+);
 
 const ignoresClicks = computed(() => viewOnly.value || props.tool === "pan");
 
@@ -836,7 +864,7 @@ function resetZoom() {
 
 function fitView() {
   closeMenu();
-  fitTo(props.graph.vertices, true);
+  fitTo(graphPoints(props.graph), true);
 }
 
 function fitSelection() {
@@ -894,7 +922,13 @@ function onCanvasClick(event: MouseEvent) {
   if (event.detail === 3 && quiet) {
     emit("triple-click");
   }
-  if (pan.consumeClick() || boxSelect.consumeClick() || edgeDrag.consumeClick() || consumeClick()) {
+  if (
+    pan.consumeClick() ||
+    boxSelect.consumeClick() ||
+    edgeDrag.consumeClick() ||
+    edgeBending.consumeClick() ||
+    consumeClick()
+  ) {
     return;
   }
   if (ignoresClicks.value) {
@@ -970,8 +1004,19 @@ function connectTo(vertexId: string) {
   edits.connect(sourceId, vertexId);
 }
 
+function onEdgePointerDown(event: PointerEvent, edgeId: string) {
+  if (ignoresClicks.value || props.panMode || event.button === 1) {
+    onBackgroundPointerDown(event);
+    return;
+  }
+  if (event.button === 0 && edgesBendable.value) {
+    closeMenu();
+    edgeBending.startBend(event, edgeId);
+  }
+}
+
 function onEdgeClick(event: MouseEvent, edgeId: string) {
-  if (pan.consumeClick() || ignoresClicks.value) {
+  if (pan.consumeClick() || edgeBending.consumeClick() || ignoresClicks.value) {
     return;
   }
   if (props.tool === "delete") {
@@ -1040,6 +1085,21 @@ function arrange(action: MenuAction) {
   });
 }
 
+function mergeWith(change: () => boolean) {
+  const before = props.graph;
+  cancelEdge();
+  if (change()) {
+    nextTick(() => morphFrom(before));
+  }
+}
+
+function mergeSelected() {
+  if (!viewOnly.value) {
+    closeMenu();
+    mergeWith(edits.mergeSelected);
+  }
+}
+
 function onMenuChoose(action: MenuAction) {
   const target = takeMenuTarget();
   if (target === null) {
@@ -1057,6 +1117,14 @@ function onMenuChoose(action: MenuAction) {
     edits.addVertexAt({ x: target.x, y: target.y });
   } else if (action === "add-loop" && target.kind === "vertex") {
     edits.addLoop(target.id);
+  } else if (action === "bend-edge" && target.kind === "edge") {
+    edits.makeArc(target.id);
+  } else if (action === "straighten-edge" && target.kind === "edge") {
+    edits.straighten(target.id);
+  } else if (action === "contract-edge" && target.kind === "edge") {
+    mergeWith(() => edits.contractEdge(target.id));
+  } else if (action === "merge-vertices" && target.kind === "group") {
+    mergeWith(edits.mergeSelected);
   } else if (action === "delete" && target.kind === "vertex") {
     deleteVertex(target.id);
   } else if (action === "delete" && target.kind === "edge") {
@@ -1096,7 +1164,7 @@ watch(
 
 onMounted(() => {
   if (props.readonly) {
-    fitTo(props.graph.vertices, false);
+    fitTo(graphPoints(props.graph), false);
   }
 });
 
@@ -1140,6 +1208,7 @@ defineExpose({
   pointerPosition: pointerPosition,
   moveSelected: moveSelected,
   renameSelected: renameSelected,
+  mergeSelected: mergeSelected,
   cancel: cancel,
 });
 </script>
@@ -1231,7 +1300,9 @@ defineExpose({
           :directed="graph.isDirected"
           :title="edgeTitle(shape.id)"
           :lit="lit.edgeIds.includes(shape.id)"
+          :bending="shape.id === bentEdgeId"
           @pick="onEdgeClick($event, shape.id)"
+          @grab="onEdgePointerDown($event, shape.id)"
           @rename="startRename('edge', shape.id)"
           @menu="onItemMenu($event, 'edge', shape.id)"
         />

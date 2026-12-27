@@ -37,6 +37,9 @@ function isEdge(value: unknown, vertexIds: string[]): value is Edge {
   if (typeof value.source !== "string" || typeof value.target !== "string") {
     return false;
   }
+  if ([value.bend, value.lean].some((part) => part !== undefined && !Number.isFinite(part))) {
+    return false;
+  }
   return vertexIds.includes(value.source) && vertexIds.includes(value.target);
 }
 

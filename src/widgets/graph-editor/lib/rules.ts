@@ -80,6 +80,10 @@ export function canUseTool(tool: EditorTool, rules: EditorRules): boolean {
   return true;
 }
 
+function canMerge(rules: EditorRules): boolean {
+  return rules.canAdd && rules.canDelete;
+}
+
 export function canRunHotkey(action: HotkeyAction, rules: EditorRules): boolean {
   const tool = toolFromAction(action);
   if (tool !== null) {
@@ -93,6 +97,9 @@ export function canRunHotkey(action: HotkeyAction, rules: EditorRules): boolean 
   }
   if (action === "rename") {
     return rules.canEditLabels;
+  }
+  if (action === "merge") {
+    return canMerge(rules);
   }
   if (action.startsWith("move-")) {
     return rules.canMove;
@@ -110,7 +117,10 @@ export function canRunMenuAction(action: MenuAction, rules: EditorRules): boolea
   if (action === "rename") {
     return rules.canEditLabels;
   }
-  if (action.startsWith("layout")) {
+  if (action === "contract-edge" || action === "merge-vertices") {
+    return canMerge(rules);
+  }
+  if (action === "bend-edge" || action === "straighten-edge" || action.startsWith("layout")) {
     return rules.canMove;
   }
   return true;

@@ -1,7 +1,16 @@
-export type { Edge, EdgeChanges, Graph, GraphColor, Vertex, VertexChanges } from "./model/types";
+export type {
+  Edge,
+  EdgeArc,
+  EdgeChanges,
+  Graph,
+  GraphColor,
+  Vertex,
+  VertexChanges,
+} from "./model/types";
 export {
   addEdge,
   addVertex,
+  bendEdge,
   createEmptyGraph,
   findEdge,
   findVertex,
@@ -15,6 +24,7 @@ export {
   updateEdge,
   updateVertex,
 } from "./model/operations";
+export { mergeVertices } from "./model/merge";
 export type {
   BackendEdge,
   BackendGraph,

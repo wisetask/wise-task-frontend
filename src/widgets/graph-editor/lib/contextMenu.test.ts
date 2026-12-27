@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addEdge, addVertex, createEmptyGraph, updateVertex } from "@/entities/graph";
+import { addEdge, addVertex, bendEdge, createEmptyGraph, updateVertex } from "@/entities/graph";
 import { makeSelection } from "./selection";
 import {
   buildMenuItems,
@@ -181,5 +181,57 @@ describe("editor context menu", () => {
     expect(menuHint("rename")).toBe("F2");
     expect(menuHint("add-loop")).toBe("");
     expect(menuHeight(2, false, true)).toBeGreaterThan(menuHeight(2, false));
+  });
+
+  it("offers to contract an edge but not a loop", () => {
+    let graph = createEmptyGraph(false);
+    graph = addVertex(graph, 0, 0);
+    graph = addVertex(graph, 100, 0);
+    const [first, second] = graph.vertices;
+    graph = addEdge(graph, first.id, second.id);
+    graph = addEdge(graph, first.id, first.id);
+    const [edge, loop] = graph.edges;
+
+    expect(actionsOf(buildMenuItems(graph, { kind: "edge", id: edge.id }))).toContain(
+      "contract-edge",
+    );
+    expect(actionsOf(buildMenuItems(graph, { kind: "edge", id: loop.id }))).not.toContain(
+      "contract-edge",
+    );
+  });
+
+  it("offers to merge a group only when it has two vertices", () => {
+    let graph = createEmptyGraph(false);
+    graph = addVertex(graph, 0, 0);
+    graph = addVertex(graph, 100, 0);
+    graph = addEdge(graph, graph.vertices[0].id, graph.vertices[1].id);
+    const ids = graph.vertices.map((vertex) => vertex.id);
+    const itemsFor = (vertexIds: string[], rules = allowEverything()) =>
+      actionsOf(
+        buildMenuItems(
+          graph,
+          { kind: "group" },
+          rules,
+          makeSelection(vertexIds, [graph.edges[0].id]),
+        ),
+      );
+
+    expect(itemsFor(ids)).toEqual(["merge-vertices", "delete"]);
+    expect(itemsFor([ids[0]])).toEqual(["delete"]);
+    expect(itemsFor(ids, { ...allowEverything(), canAdd: false })).toEqual(["delete"]);
+  });
+
+  it("offers an arc for a straight edge and straightening for an arc", () => {
+    let graph = createEmptyGraph(false);
+    graph = addVertex(graph, 0, 0);
+    graph = addVertex(graph, 100, 0);
+    graph = addEdge(graph, graph.vertices[0].id, graph.vertices[1].id);
+    const target = { kind: "edge" as const, id: graph.edges[0].id };
+    const fixed = { ...allowEverything(), canMove: false };
+
+    expect(actionsOf(buildMenuItems(graph, target))).toContain("bend-edge");
+    expect(actionsOf(buildMenuItems(graph, target, fixed))).not.toContain("bend-edge");
+    const bent = bendEdge(graph, target.id, { bend: 30, lean: 0 });
+    expect(actionsOf(buildMenuItems(bent, target))).toContain("straighten-edge");
   });
 });
