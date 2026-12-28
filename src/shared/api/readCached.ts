@@ -11,9 +11,9 @@ export type QueryData<TQuery> =
 export function readCached<TData, TVariables extends OperationVariables>(
   query: TypedDocumentNode<TData, TVariables>,
   variables: TVariables,
-): Unmasked<TData> | null {
+): TData | null {
   try {
-    return apolloClient.readQuery({ query, variables });
+    return apolloClient.readQuery<TData, TVariables>({ query, variables }) as TData | null;
   } catch {
     return null;
   }

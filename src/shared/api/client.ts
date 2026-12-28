@@ -2,7 +2,6 @@ import {
   ApolloClient,
   ApolloLink,
   HttpLink,
-  InMemoryCache,
   Observable,
   type FetchResult,
   type ObservableSubscription,
@@ -10,10 +9,10 @@ import {
 import { onError } from "@apollo/client/link/error";
 import { setContext } from "@apollo/client/link/context";
 import { env } from "@/shared/config/env";
+import { createCache } from "./cache";
 import { refreshTokens } from "./refresh";
 import { shouldEndSession } from "./session";
 import { getToken, removeTokens } from "./token";
-import { possibleTypes } from "./possibleTypes";
 
 let unauthorizedHandler: (() => void) | null = null;
 
@@ -95,5 +94,5 @@ function endUserSession() {
 
 export const apolloClient = new ApolloClient({
   link: ApolloLink.from([errorLink, authLink, httpLink]),
-  cache: new InMemoryCache({ possibleTypes }),
+  cache: createCache(),
 });
