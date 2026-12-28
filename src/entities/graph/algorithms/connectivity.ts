@@ -111,6 +111,7 @@ export function runStrongComponents(graph: Graph): Trace {
         partners,
         why,
         recorder.steps.length,
+        { kind: "vertices", fixed: [root] },
       ),
     });
     for (const { id, edgeId, from } of entered) {

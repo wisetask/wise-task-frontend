@@ -20,7 +20,9 @@ import {
   strongExample,
   weightedExample,
 } from "./examples";
+import { readNumberAnswer } from "./numberAnswer";
 import {
+  NONE_OPTION,
   runBellmanFord,
   runBfs,
   runBipartite,
@@ -63,6 +65,18 @@ describe("every algorithm on its example", () => {
             expect(ids).toContain(answer);
           }
           expect(ids.length).toBeGreaterThanOrEqual(2);
+          const vertexIds = graph.vertices.map((vertex) => vertex.id);
+          const edgeIds = graph.edges.map((edge) => edge.id);
+          const real = ids.filter((id) => id !== NONE_OPTION.id);
+          if (step.choice.kind === "vertices") {
+            expect(real.every((id) => vertexIds.includes(id))).toBe(true);
+          } else if (step.choice.kind === "edges") {
+            expect(real.every((id) => edgeIds.includes(id))).toBe(true);
+          } else if (step.choice.kind === "number") {
+            expect(readNumberAnswer(step.choice.answers[0], step.choice.answers)).toBe(
+              step.choice.answers[0],
+            );
+          }
         }
       }
     }

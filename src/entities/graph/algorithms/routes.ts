@@ -146,6 +146,7 @@ export function runEuler(graph: Graph): Trace {
           ? "Путь начинается там, где выходящих рёбер на одно больше, чем входящих."
           : "Путь начинается и заканчивается в вершинах нечётной степени.",
       recorder.steps.length,
+      { kind: "vertices" },
     ),
   });
 
@@ -265,6 +266,7 @@ export function runHamilton(graph: Graph, startId: string): Trace {
                 arc.to,
                 `Из вершин не в пути с ${name} соединена только ${nameOf(graph, arc.to)}.`,
                 recorder.steps.length,
+                { kind: "vertices" },
               )
             : null,
       });

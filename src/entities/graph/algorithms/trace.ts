@@ -5,12 +5,21 @@ export interface ChoiceOption {
   label: string;
 }
 
+export type AnswerKind = "options" | "vertices" | "edges" | "number";
+
 export interface Choice {
+  kind: AnswerKind;
   question: string;
   options: ChoiceOption[];
   answers: string[];
   multiple: boolean;
   why: string;
+  fixed: string[];
+}
+
+export interface ChoiceExtra {
+  kind?: AnswerKind;
+  fixed?: string[];
 }
 
 export const NONE_OPTION: ChoiceOption = { id: "none", label: "Никакие" };
@@ -212,16 +221,19 @@ export function shuffleOptions(options: ChoiceOption[], seed: number): ChoiceOpt
 export function singleChoice(
   question: string,
   options: ChoiceOption[],
-  answer: string,
+  answer: string | string[],
   why: string,
   seed: number,
+  { kind = "options", fixed = [] }: ChoiceExtra = {},
 ): Choice {
   return {
+    kind: kind,
     question: question,
     options: shuffleOptions(options, seed),
-    answers: [answer],
+    answers: typeof answer === "string" ? [answer] : answer,
     multiple: false,
     why: why,
+    fixed: fixed,
   };
 }
 
@@ -231,6 +243,7 @@ export function manyChoice(
   answers: string[],
   why: string,
   seed: number,
+  { kind = "options", fixed = [] }: ChoiceExtra = {},
 ): Choice {
   const all = options.slice();
   let hasNone = false;
@@ -247,16 +260,19 @@ export function manyChoice(
     right = [NONE_OPTION.id];
   }
   return {
+    kind: kind,
     question: question,
     options: shuffleOptions(all, seed),
     answers: right,
     multiple: true,
     why: why,
+    fixed: fixed,
   };
 }
 
 export function yesNoChoice(question: string, answer: boolean, why: string): Choice {
   return {
+    kind: "options",
     question,
     options: [
       { id: "yes", label: "Да" },
@@ -265,6 +281,7 @@ export function yesNoChoice(question: string, answer: boolean, why: string): Cho
     answers: [answer ? "yes" : "no"],
     multiple: false,
     why,
+    fixed: [],
   };
 }
 
@@ -275,7 +292,9 @@ export function numberChoice(
   why: string,
   seed: number,
 ): Choice {
-  return singleChoice(question, numberOptions(right, wrong), numberText(right), why, seed);
+  return singleChoice(question, numberOptions(right, wrong), numberText(right), why, seed, {
+    kind: "number",
+  });
 }
 
 export function numberOptions(right: number, wrong: number[]): ChoiceOption[] {
@@ -301,6 +320,9 @@ export function numberText(value: number): string {
 }
 
 export function isRightAnswer(choice: Choice, picked: string[]): boolean {
+  if (!choice.multiple) {
+    return picked.length === 1 && choice.answers.includes(picked[0]);
+  }
   if (picked.length !== choice.answers.length) {
     return false;
   }
