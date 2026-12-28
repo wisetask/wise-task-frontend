@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { needsTabs } from "./taskTab";
+import { needsTabs } from "./taskTabs";
 
 describe("task tabs", () => {
   it("are needed only when two columns do not fit", () => {

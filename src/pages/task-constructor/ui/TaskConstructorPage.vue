@@ -4,6 +4,7 @@ import { useRouter } from "vue-router";
 import { CONSTRUCTOR_TOUR, GuidedTour } from "@/features/guided-tour";
 import { backdropsAllowed } from "@/shared/lib/backdrops";
 import { motionAllowed } from "@/shared/lib/motion";
+import { usePageLayout } from "@/shared/lib/usePageLayout";
 import type { LibraryGraph } from "@/widgets/graph-library";
 import { vertexBurst } from "../lib/vertexBurst";
 import type { EditableTask } from "../model/editDraft";
@@ -48,6 +49,7 @@ const router = useRouter();
 const isEditing = props.editTask !== null;
 const texts = submitTexts(isEditing);
 const page = ref<HTMLElement | null>(null);
+const { isNarrow } = usePageLayout(page);
 const header = ref<InstanceType<typeof ConstructorHeader> | null>(null);
 const graphPanel = ref<InstanceType<typeof GraphPanel> | null>(null);
 const activeTab = ref<ConstructorTab>("main");
@@ -187,7 +189,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main ref="page" class="constructor">
+  <main ref="page" class="constructor" :class="{ 'constructor--narrow': isNarrow }">
     <ConstructorBackdrop
       v-if="backdrops"
       :lively="lively"
@@ -212,6 +214,7 @@ onBeforeUnmount(() => {
       :is-ready="isReady"
       :is-submitting="isSubmitting"
       :can-clear="!isEditing"
+      :compact="isNarrow"
       @clear="clearWithUndo"
       @submit="submit"
     />
@@ -254,6 +257,7 @@ onBeforeUnmount(() => {
       v-model:templates-open="templatesOpen"
       v-model:library-open="libraryOpen"
       :can-use-library="library.canUseLibrary.value"
+      :compact="isNarrow"
       @template="insertTemplate"
       @library="insertLibraryGraph"
     />
@@ -263,6 +267,7 @@ onBeforeUnmount(() => {
       v-model:graph="trialGraph"
       :draft="draft"
       :graph-key="trialKey"
+      :has-tabs="isNarrow"
       @restart="restart"
       @direct="setTrialDirected"
     />

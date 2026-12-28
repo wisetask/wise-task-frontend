@@ -64,3 +64,12 @@
 .constructor__toast-action:hover {
   background: color-mix(in srgb, var(--color-surface) 32%, transparent);
 }
+
+@media (max-width: 560px) {
+  .constructor__toast {
+    top: calc(var(--header-height) + 108px);
+    bottom: auto;
+    justify-content: space-between;
+    width: calc(100vw - 24px);
+  }
+}

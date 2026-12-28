@@ -13,8 +13,10 @@ import {
   canPickDirection,
   checkMarks,
   CheckResultNotice,
+  needsTabs,
   startAnswer,
   takeHandedAnswer,
+  TASK_TABS,
   TaskCondition,
   taskHints,
 } from "@/widgets/task-view";
@@ -22,7 +24,6 @@ import { burstSparks, emptyGraphNote, repeatJoke, successTitle } from "../model/
 import { isTaskMissing, loadTaskErrorText, solveErrorText } from "../model/errors";
 import { useSolve } from "../model/useSolve";
 import { useTask } from "../model/useTask";
-import { needsTabs, TASK_TABS } from "../model/taskTab";
 import { useNextTask } from "../model/useTaskExtras";
 import TaskDeleteButton from "./TaskDeleteButton.vue";
 import TaskEditLink from "./TaskEditLink.vue";

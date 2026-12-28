@@ -476,6 +476,12 @@
   --above-tools: calc(var(--tools-bottom) + 62px + var(--space-2));
 }
 
+.graph-editor--row .graph-editor__toast {
+  width: max-content;
+  max-width: calc(100% - 24px);
+  border-radius: var(--radius-xl);
+}
+
 .graph-editor--row .graph-editor__toolbar {
   top: auto;
   right: 0;

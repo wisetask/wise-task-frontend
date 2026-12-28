@@ -565,6 +565,7 @@ const {
   pinch: pinchViewport,
   reset: resetViewport,
   fitTo,
+  showAll,
 } = useViewport(svgElement);
 
 const edits = useGraphEdits({
@@ -1254,6 +1255,7 @@ defineExpose({
   zoomOut: onZoomOut,
   resetZoom: resetZoom,
   fitView: fitView,
+  showGraph: () => showAll(graphPoints(props.graph)),
   selectAll: selectEverything,
   deleteSelected: deleteSelected,
   copy: copy,

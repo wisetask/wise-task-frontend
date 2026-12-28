@@ -8,7 +8,7 @@ import {
   type Matrix,
   type RelationKind,
 } from "@/entities/relation";
-import { UiButton, UiCard, UiSegmented, UiTextField } from "@/shared/ui";
+import { UiButton, UiCard, UiSegmented, UiSelect, UiTextField } from "@/shared/ui";
 import { parsePairs } from "../lib/relationExplain";
 import {
   clampPairs,
@@ -22,6 +22,7 @@ import {
   type GeneratedRelation,
 } from "../lib/relationSetup";
 
+defineProps<{ isPhone: boolean }>();
 const emit = defineEmits<{
   generate: [result: GeneratedRelation];
   custom: [matrix: Matrix];
@@ -85,9 +86,17 @@ function onGenerate() {
 </script>
 
 <template>
-  <UiCard class="setup" aria-label="Новое отношение">
+  <UiCard class="setup" :class="{ 'setup--phone': isPhone }" aria-label="Новое отношение">
     <div class="setup__row">
+      <UiSelect
+        v-if="isPhone"
+        v-model="kindValue"
+        class="setup__kinds"
+        :options="KIND_OPTIONS"
+        label="Тип отношения"
+      />
       <UiSegmented
+        v-else
         v-model="kindValue"
         class="setup__kinds"
         :options="KIND_OPTIONS"
@@ -171,137 +180,4 @@ function onGenerate() {
   </UiCard>
 </template>
 
-<style scoped>
-.setup {
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-}
-
-.setup__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-4);
-}
-
-.setup__kinds {
-  flex: 1 1 420px;
-}
-
-.setup__stepper {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.setup__stepper-label {
-  margin-right: var(--space-1);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.setup__step {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
-
-.setup__step:hover:not(:disabled) {
-  background: var(--color-surface-hover);
-}
-
-.setup__step:active:not(:disabled) {
-  transform: scale(0.92);
-}
-
-.setup__step:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.setup__step:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.setup__value {
-  min-width: 2ch;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.setup__generate {
-  margin-left: auto;
-}
-
-.setup__generate svg {
-  width: 16px;
-  height: 16px;
-  margin-right: 6px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vertical-align: -3px;
-}
-
-.setup__footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-}
-
-.setup__own {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-border);
-  animation: setup-open 220ms var(--ease-out) backwards;
-}
-
-.setup__own-field {
-  flex: 1 1 320px;
-}
-
-.setup__own > :last-child {
-  margin-top: 26px;
-}
-
-@keyframes setup-open {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-
-.setup__description {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.setup__error {
-  margin: 0;
-  color: var(--color-danger);
-  font-size: var(--font-size-sm);
-}
-</style>
+<style scoped src="./RelationsSetup.css"></style>

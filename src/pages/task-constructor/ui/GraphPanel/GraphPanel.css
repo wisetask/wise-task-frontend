@@ -83,3 +83,32 @@
   flex: 1;
   min-height: 0;
 }
+
+.constructor__graph--compact {
+  overflow-y: auto;
+}
+
+.constructor__graph--compact > * {
+  flex: none;
+}
+
+.constructor__graph--compact .constructor__rules {
+  padding: var(--space-2) var(--space-3);
+}
+
+.constructor__graph--compact .constructor__templates-toggle {
+  flex: 1;
+  justify-content: center;
+  margin-left: 0;
+}
+
+.constructor__graph--compact .constructor__editor {
+  height: 86%;
+  min-height: 22rem;
+}
+
+@media (pointer: coarse) {
+  .constructor__templates-toggle {
+    min-height: 38px;
+  }
+}

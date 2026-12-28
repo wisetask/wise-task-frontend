@@ -14,5 +14,5 @@ export function useEditorLayout(root: Ref<HTMLElement | null>) {
     }
   });
 
-  return { place, inRow, panelOpen };
+  return { width, place, inRow, panelOpen };
 }

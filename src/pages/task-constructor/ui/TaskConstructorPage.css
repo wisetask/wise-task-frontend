@@ -20,6 +20,10 @@
   padding: var(--space-6) var(--space-4);
 }
 
+.constructor--narrow .constructor__panel--form {
+  padding: var(--space-3);
+}
+
 .constructor__panel--graph,
 .constructor__panel--student {
   display: flex;
