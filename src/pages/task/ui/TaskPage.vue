@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 import { createEmptyGraph, setDirected, type Graph } from "@/entities/graph";
 import { canChangeTask, useUserStore } from "@/entities/user";
 import { GuidedTour, TASK_TOUR } from "@/features/guided-tour";
+import { setPageTitle } from "@/shared/lib/pageMeta";
 import { rememberRecentTask } from "@/shared/lib/recentTasks";
 import { useElementSize } from "@/shared/lib/useElementSize";
 import { UiButton, UiCheckbox, UiSegmented } from "@/shared/ui";
@@ -107,6 +108,7 @@ watch(
 watch(view, (value) => {
   restartAnswer();
   if (value !== null) {
+    setPageTitle(value.name);
     rememberRecentTask({ id: value.id, name: value.name });
     const handed = takeHandedAnswer(value.id);
     if (handed !== null) {
