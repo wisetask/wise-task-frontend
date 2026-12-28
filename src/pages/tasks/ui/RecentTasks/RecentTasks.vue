@@ -2,7 +2,7 @@
 import { RouterLink } from "vue-router";
 import type { RecentTask } from "@/shared/lib/recentTasks";
 import { sideStaggerDelay } from "@/shared/lib/stagger";
-import { UiSideCard } from "@/shared/ui";
+import { UiButton, UiSideCard } from "@/shared/ui";
 import type { TaskMark } from "../../model/taskMarks";
 
 defineProps<{ tasks: RecentTask[]; marks: Record<string, TaskMark> }>();
@@ -12,7 +12,7 @@ const emit = defineEmits<{ clear: []; open: [task: RecentTask, event: MouseEvent
 <template>
   <UiSideCard title="Недавно открытые">
     <template #actions>
-      <button type="button" class="recent-tasks__clear" @click="emit('clear')">Очистить</button>
+      <UiButton size="xs" @click="emit('clear')">Очистить</UiButton>
     </template>
     <ul class="recent-tasks__list">
       <li

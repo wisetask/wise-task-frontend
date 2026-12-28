@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { motionAllowed } from "@/shared/lib/motion";
+import { UiButton } from "@/shared/ui";
 
 const WALK = "M232 75 Q190 26 120 24 Q88 48 112 75 Q88 102 120 126 Q152 102 112 75 Q152 48 120 24";
 const WALK_STEP = 800;
@@ -64,7 +65,7 @@ function again() {
       <strong>Кёнигсбергские мосты.</strong>
       Пройти по каждому из семи мостов ровно один раз нельзя: из всех четырёх частей города выходит
       нечётное число мостов. Это доказал Эйлер в 1736 году — с этого началась теория графов.
-      <button type="button" class="konigsberg__again" @click="again">Попробовать ещё раз</button>
+      <UiButton class="konigsberg__again" size="xs" @click="again">Попробовать ещё раз</UiButton>
     </figcaption>
   </figure>
 </template>
@@ -140,25 +141,10 @@ function again() {
   color: var(--color-text);
 }
 
-.konigsberg__again {
-  display: block;
+.konigsberg__text .konigsberg__again {
+  display: flex;
+  width: fit-content;
   margin-top: var(--space-2);
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--color-accent);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.konigsberg__again:hover {
-  text-decoration: underline;
-}
-
-.konigsberg__again:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
 }
 
 @keyframes konigsberg-in {

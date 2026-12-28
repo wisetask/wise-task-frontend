@@ -77,7 +77,7 @@ function changeEmail() {
     <UiButton :disabled="secondsLeft > 0" :loading="loading" @click="resend">
       {{ resendLabel }}
     </UiButton>
-    <UiButton variant="ghost" @click="changeEmail">Указать другую почту</UiButton>
+    <UiButton @click="changeEmail">Указать другую почту</UiButton>
   </div>
 
   <form v-else class="auth-form" @submit.prevent="onSubmit">

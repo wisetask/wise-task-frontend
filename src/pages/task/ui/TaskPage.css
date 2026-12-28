@@ -266,16 +266,9 @@
 
 .task-page__to-list {
   align-self: center;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
 }
 
-.task-page__to-list:hover {
-  color: var(--color-text);
-}
-
-.task-page__next:focus-visible,
-.task-page__to-list:focus-visible {
+.task-page__next:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }

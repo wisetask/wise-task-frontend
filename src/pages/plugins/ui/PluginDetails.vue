@@ -153,7 +153,7 @@ function onPick(picked: PickedJar) {
       </UiButton>
       <UiButton
         v-if="canManage && !confirmDelete"
-        variant="ghost"
+        variant="danger-quiet"
         :disabled="busy !== ''"
         @click="confirmDelete = true"
       >

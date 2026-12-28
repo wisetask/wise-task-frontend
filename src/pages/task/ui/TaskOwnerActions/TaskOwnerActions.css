@@ -1,0 +1,46 @@
+.task-owner {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.task-owner__row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.task-owner__button {
+  flex: 1;
+}
+
+.task-owner__icon {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.task-owner__confirm {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--graph-red-stroke);
+  border-radius: var(--radius-md);
+  background: var(--graph-red-fill);
+  font-size: var(--font-size-sm);
+}
+
+.task-owner__error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+@media (pointer: coarse) {
+  .task-owner .task-owner__button {
+    height: 40px;
+  }
+}

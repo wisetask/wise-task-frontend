@@ -56,13 +56,7 @@ defineExpose({ getSaveButton });
         <path d="M5.8 6 A2.3 2.3 0 1 1 8 8.6 V9.8 M8 12.2 V12.3" />
       </svg>
     </UiIconButton>
-    <UiButton
-      v-else-if="!compact"
-      size="sm"
-      variant="ghost"
-      class="constructor__help"
-      @click="requestTour"
-    >
+    <UiButton v-else-if="!compact" size="sm" class="constructor__help" @click="requestTour">
       Как пользоваться
     </UiButton>
     <div v-if="isClearing" class="constructor__actions" role="group" aria-label="Очистка черновика">

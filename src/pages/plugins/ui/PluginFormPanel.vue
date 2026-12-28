@@ -115,7 +115,7 @@ function onSubmit() {
       <UiButton variant="primary" type="submit" :loading="saving">
         {{ isNew ? "Загрузить плагин" : "Заменить" }}
       </UiButton>
-      <UiButton variant="ghost" :disabled="saving" @click="emit('cancel')">Отмена</UiButton>
+      <UiButton :disabled="saving" @click="emit('cancel')">Отмена</UiButton>
       <span v-if="saving" class="plugin-form__wait">Сервер проверяет плагин на графе…</span>
     </div>
   </form>

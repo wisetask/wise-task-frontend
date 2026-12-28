@@ -4,8 +4,8 @@ import { RouterLink, type RouteLocationRaw } from "vue-router";
 
 const props = withDefaults(
   defineProps<{
-    variant?: "primary" | "secondary" | "ghost" | "danger";
-    size?: "sm" | "md";
+    variant?: "primary" | "secondary" | "ghost" | "danger" | "danger-quiet";
+    size?: "xs" | "sm" | "md";
     type?: "button" | "submit";
     disabled?: boolean;
     loading?: boolean;
@@ -134,6 +134,13 @@ function removePing(id: number) {
   font-size: var(--font-size-sm);
 }
 
+.ui-button--xs {
+  height: 26px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+}
+
 .ui-button--primary {
   background: var(--color-accent);
   color: var(--color-on-accent);
@@ -171,6 +178,17 @@ function removePing(id: number) {
 
 .ui-button--danger:hover:not(:disabled) {
   background: var(--color-danger-hover);
+}
+
+.ui-button--danger-quiet {
+  border-color: color-mix(in srgb, var(--color-danger) 40%, var(--color-border));
+  background: var(--color-surface);
+  color: var(--color-danger);
+}
+
+.ui-button--danger-quiet:hover:not(:disabled) {
+  border-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
 }
 
 .ui-button__ping {
@@ -233,6 +251,13 @@ function removePing(id: number) {
 @keyframes ui-button-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (pointer: coarse) {
+  .ui-button--xs {
+    height: 36px;
+    padding: 0 var(--space-3);
   }
 }
 

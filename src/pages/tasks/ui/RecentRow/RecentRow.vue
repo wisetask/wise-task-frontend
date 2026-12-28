@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
 import type { RecentTask } from "@/shared/lib/recentTasks";
-import { UiScrollRow } from "@/shared/ui";
+import { UiButton, UiScrollRow } from "@/shared/ui";
 import type { TaskMark } from "../../model/taskMarks";
 
 defineProps<{ tasks: RecentTask[]; marks: Record<string, TaskMark> }>();
@@ -30,7 +30,7 @@ const emit = defineEmits<{ clear: []; open: [task: RecentTask, event: MouseEvent
         </RouterLink>
       </li>
       <li>
-        <button type="button" class="recent-row__clear" @click="emit('clear')">Очистить</button>
+        <UiButton size="xs" @click="emit('clear')">Очистить</UiButton>
       </li>
     </UiScrollRow>
   </section>

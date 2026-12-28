@@ -148,8 +148,8 @@ function optionClass(id: string): string {
       </template>
     </div>
     <div v-if="!answered" class="prompt__help">
-      <UiButton v-if="direct" size="sm" variant="ghost" @click="emit('hint')">Подсказка</UiButton>
-      <UiButton size="sm" variant="ghost" @click="emit('reveal')">Показать ответ</UiButton>
+      <UiButton v-if="direct" size="sm" @click="emit('hint')">Подсказка</UiButton>
+      <UiButton size="sm" @click="emit('reveal')">Показать ответ</UiButton>
     </div>
     <span
       v-if="continueIn > 0"

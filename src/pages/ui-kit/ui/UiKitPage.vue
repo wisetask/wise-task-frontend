@@ -122,6 +122,8 @@ function fakeSave() {
         <UiButton size="sm">Отмена</UiButton>
         <UiButton variant="ghost" size="sm">Подробнее</UiButton>
         <UiButton variant="danger" size="sm">Удалить</UiButton>
+        <UiButton variant="danger-quiet" size="sm">Удалить</UiButton>
+        <UiButton size="xs">Очистить</UiButton>
       </div>
       <div class="ui-kit__row">
         <UiButton variant="primary" disabled>Недоступна</UiButton>

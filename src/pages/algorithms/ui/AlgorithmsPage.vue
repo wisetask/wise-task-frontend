@@ -222,7 +222,7 @@ function onDrop(event: DragEvent) {
           :role="upload.isError.value ? 'alert' : 'status'"
         >
           {{ upload.message.value }}
-          <UiButton size="sm" variant="ghost" @click="upload.hideMessage">Понятно</UiButton>
+          <UiButton size="sm" @click="upload.hideMessage">Понятно</UiButton>
         </p>
 
         <section v-if="libraryOpen" class="algos__library" aria-label="Библиотека графов">
