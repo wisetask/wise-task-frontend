@@ -1,0 +1,1 @@
+import{u as n,a as r,T as i,P as l}from"./useElementSize-DsDEW3nq.js";import{m as e}from"./index-DF2zxuI8.js";function c(s){const{width:a}=n(s),o=e(()=>a.value===0||a.value>=r),u=e(()=>a.value>0&&a.value<i),t=e(()=>a.value>0&&a.value<l);return{hasSides:o,isNarrow:u,isPhone:t}}export{c as u};
