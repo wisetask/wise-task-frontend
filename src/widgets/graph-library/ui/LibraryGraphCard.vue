@@ -44,36 +44,4 @@ function selectGraph() {
   </component>
 </template>
 
-<style scoped>
-.library-card {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.library-card:hover,
-.library-card:focus-visible {
-  border-color: var(--color-accent);
-}
-
-.library-card__picture {
-  width: 100%;
-  height: 7rem;
-}
-
-.library-card__title {
-  color: var(--color-text);
-  font-size: var(--font-size-md);
-  overflow-wrap: anywhere;
-}
-</style>
+<style scoped src="./LibraryGraphCard.css"></style>

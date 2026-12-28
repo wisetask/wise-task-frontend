@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { RouterLink } from "vue-router";
 import { fullName, roleTitle, userInitials } from "@/entities/user";
-import { UiBadge, UiButton, UiEmptyState } from "@/shared/ui";
+import { UiBackLink, UiBadge, UiButton, UiEmptyState } from "@/shared/ui";
 import { loadErrorText } from "../../lib/loadError";
 import { useUserPage } from "../../model/useUserPage";
 import UserSolutions from "../UserSolutions/UserSolutions.vue";
@@ -33,7 +32,7 @@ load();
 
 <template>
   <main class="user-page">
-    <RouterLink class="user-page__back" :to="{ name: 'users' }">← Все пользователи</RouterLink>
+    <UiBackLink :to="{ name: 'users' }">Все пользователи</UiBackLink>
 
     <UiEmptyState v-if="loading" text="Загружаем пользователя…" />
     <UiEmptyState v-else-if="errorText !== ''" :text="errorText">

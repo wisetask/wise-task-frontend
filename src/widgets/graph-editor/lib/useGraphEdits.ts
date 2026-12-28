@@ -1,6 +1,10 @@
 import {
   addEdge,
   addVertex,
+  bendEdge,
+  findEdge,
+  findVertex,
+  mergeVertices,
   moveVertices,
   removeEdge,
   removeVertex,
@@ -10,6 +14,8 @@ import {
   type GraphColor,
 } from "@/entities/graph";
 import { pasteClipboard, type GraphClipboard } from "./clipboard";
+import { newArc } from "./arc";
+import { freeSpot, mergePoint, wouldOverlap } from "./collisions";
 import type { MenuTarget } from "./contextMenu";
 import type { RenameTarget } from "./rename";
 import { layoutGraph, type LayoutKind } from "./layout";
@@ -45,14 +51,18 @@ export function useGraphEdits(options: GraphEditsOptions) {
   }
 
   function addVertexAt(point: Point) {
-    const newGraph = addVertex(options.getGraph(), point.x, point.y);
+    const graph = options.getGraph();
+    const spot = freeSpot(graph, point);
+    const newGraph = addVertex(graph, spot.x, spot.y);
     const newVertex = newGraph.vertices[newGraph.vertices.length - 1];
     apply(newGraph);
     options.onSelect({ kind: "vertex", id: newVertex.id });
   }
 
   function growFrom(sourceId: string, point: Point) {
-    const withVertex = addVertex(options.getGraph(), point.x, point.y);
+    const graph = options.getGraph();
+    const spot = freeSpot(graph, point);
+    const withVertex = addVertex(graph, spot.x, spot.y);
     const newVertex = withVertex.vertices[withVertex.vertices.length - 1];
     apply(addEdge(withVertex, sourceId, newVertex.id));
     options.onSelect({ kind: "vertex", id: newVertex.id });
@@ -71,6 +81,43 @@ export function useGraphEdits(options: GraphEditsOptions) {
 
   function addLoop(vertexId: string) {
     apply(addEdge(options.getGraph(), vertexId, vertexId));
+  }
+
+  function merge(vertexIds: string[]): boolean {
+    const graph = options.getGraph();
+    const newGraph = mergeVertices(graph, vertexIds, mergePoint(graph, vertexIds));
+    if (newGraph === graph) {
+      return false;
+    }
+    options.onChange(graph, newGraph);
+    options.onSelect({ kind: "vertex", id: vertexIds[0] });
+    return true;
+  }
+
+  function contractEdge(edgeId: string): boolean {
+    const edge = findEdge(options.getGraph(), edgeId);
+    return edge !== undefined && merge([edge.source, edge.target]);
+  }
+
+  function mergeSelected(): boolean {
+    const selection = options.getSelection();
+    return selection?.kind === "edge"
+      ? contractEdge(selection.id)
+      : merge(selectedIds(selection).vertexIds);
+  }
+
+  function makeArc(edgeId: string) {
+    const graph = options.getGraph();
+    const edge = findEdge(graph, edgeId);
+    const source = edge && findVertex(graph, edge.source);
+    const target = edge && findVertex(graph, edge.target);
+    if (source && target) {
+      apply(bendEdge(graph, edgeId, newArc(source, target)));
+    }
+  }
+
+  function straighten(edgeId: string) {
+    apply(bendEdge(options.getGraph(), edgeId, null));
   }
 
   function deleteVertex(vertexId: string) {
@@ -110,7 +157,11 @@ export function useGraphEdits(options: GraphEditsOptions) {
     if (vertexIds.length === 0) {
       return;
     }
-    const newGraph = moveVertices(options.getGraph(), vertexIds, dx, dy);
+    const graph = options.getGraph();
+    if (wouldOverlap(graph, vertexIds, dx, dy) && !wouldOverlap(graph, vertexIds, 0, 0)) {
+      return;
+    }
+    const newGraph = moveVertices(graph, vertexIds, dx, dy);
     if (record) {
       apply(newGraph);
     } else {
@@ -148,6 +199,10 @@ export function useGraphEdits(options: GraphEditsOptions) {
     connect: connect,
     growFrom: growFrom,
     addLoop: addLoop,
+    makeArc: makeArc,
+    straighten: straighten,
+    contractEdge: contractEdge,
+    mergeSelected: mergeSelected,
     deleteVertex: deleteVertex,
     deleteEdge: deleteEdge,
     deleteSelected: deleteSelected,

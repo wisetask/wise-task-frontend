@@ -33,7 +33,7 @@ export function emptyCanvasText(readonly: boolean, tool: EditorTool, canAdd: boo
     return "Граф пока пуст";
   }
   if (tool === "vertex") {
-    return "Кликните в любом месте, и появится первая вершина";
+    return "Нажмите в любом месте, и появится первая вершина";
   }
   return "Нажмите 2 и кликните по холсту, чтобы поставить вершину";
 }

@@ -120,6 +120,15 @@ export function zoomPercent(viewport: Viewport): number {
   return Math.round(viewport.scale * 100);
 }
 
+export function isInArea(point: Point, area: Area, margin: number): boolean {
+  return (
+    point.x >= area.left + margin &&
+    point.x <= area.right - margin &&
+    point.y >= area.top + margin &&
+    point.y <= area.bottom - margin
+  );
+}
+
 export function visibleArea(viewport: Viewport, width: number, height: number): Area {
   const topLeft = screenToWorld(viewport, { x: 0, y: 0 });
   const bottomRight = screenToWorld(viewport, { x: width, y: height });

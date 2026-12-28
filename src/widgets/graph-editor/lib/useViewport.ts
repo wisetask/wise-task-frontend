@@ -12,6 +12,7 @@ import {
   pointsArea,
   screenToWorld,
   viewportTransform,
+  isInArea,
   visibleArea,
   wheelGesture,
   worldToScreen,
@@ -124,6 +125,13 @@ export function useViewport(svgElement: Ref<SVGSVGElement | null>) {
     viewport.value = panBy(viewport.value, dx, dy);
   }
 
+  function pinch(middle: Point, factor: number, dx: number, dy: number) {
+    stopMoving();
+    const box = svgElement.value?.getBoundingClientRect();
+    const point = { x: middle.x - (box?.left ?? 0), y: middle.y - (box?.top ?? 0) };
+    viewport.value = zoomAt(panBy(viewport.value, dx, dy), point, factor);
+  }
+
   function reset() {
     moveTo(createViewport(), true);
   }
@@ -138,6 +146,17 @@ export function useViewport(svgElement: Ref<SVGSVGElement | null>) {
     moveTo(fitArea(area, box.width, box.height, FIT_PADDING), animated);
   }
 
+  function showAll(points: Point[]) {
+    if (svgElement.value === null) {
+      return;
+    }
+    const box = svgElement.value.getBoundingClientRect();
+    const area = visibleArea(viewport.value, box.width, box.height);
+    if (points.some((point) => !isInArea(point, area, VERTEX_RADIUS))) {
+      fitTo(points, false);
+    }
+  }
+
   return {
     transform: transform,
     percent: percent,
@@ -149,7 +168,9 @@ export function useViewport(svgElement: Ref<SVGSVGElement | null>) {
     setPercent: setPercent,
     applyWheel: applyWheel,
     pan: pan,
+    pinch: pinch,
     reset: reset,
     fitTo: fitTo,
+    showAll: showAll,
   };
 }

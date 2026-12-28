@@ -5,12 +5,21 @@ export interface ChoiceOption {
   label: string;
 }
 
+export type AnswerKind = "options" | "vertices" | "edges" | "number";
+
 export interface Choice {
+  kind: AnswerKind;
   question: string;
   options: ChoiceOption[];
   answers: string[];
   multiple: boolean;
   why: string;
+  fixed: string[];
+}
+
+export interface ChoiceExtra {
+  kind?: AnswerKind;
+  fixed?: string[];
 }
 
 export const NONE_OPTION: ChoiceOption = { id: "none", label: "Никакие" };
@@ -20,6 +29,7 @@ export interface TableRow {
   cells: string[];
   changed: boolean;
   done: boolean;
+  focus?: number;
 }
 
 export interface TraceStep {
@@ -29,6 +39,8 @@ export interface TraceStep {
   treeEdges: string[];
   activeEdge: string | null;
   labels: Record<string, string>;
+  edgeLabels: Record<string, string>;
+  groups: Record<string, number>;
   structureTitle: string;
   structure: string[];
   note: string;
@@ -51,6 +63,8 @@ export interface Recorder {
   frontier: string[];
   treeEdges: string[];
   labels: Record<string, string>;
+  edgeLabels: Record<string, string>;
+  groups: Record<string, number>;
   structureTitle: string;
   structure: string[];
   tableHead: string[];
@@ -74,6 +88,8 @@ export function createRecorder(graph: Graph, structureTitle: string): Recorder {
     frontier: [],
     treeEdges: [],
     labels: {},
+    edgeLabels: {},
+    groups: {},
     structureTitle: structureTitle,
     structure: [],
     tableHead: [],
@@ -83,25 +99,19 @@ export function createRecorder(graph: Graph, structureTitle: string): Recorder {
 }
 
 function copyTable(table: TableRow[]): TableRow[] {
-  const rows: TableRow[] = [];
-  for (const row of table) {
-    rows.push({ id: row.id, cells: row.cells.slice(), changed: row.changed, done: row.done });
-  }
-  return rows;
+  return table.map((row) => ({ ...row, cells: row.cells.slice() }));
 }
 
 export function snap(recorder: Recorder, options: SnapOptions) {
-  const labels: Record<string, string> = {};
-  for (const id in recorder.labels) {
-    labels[id] = recorder.labels[id];
-  }
   recorder.steps.push({
     current: options.current ?? null,
     visited: recorder.visited.slice(),
     frontier: recorder.frontier.slice(),
     treeEdges: recorder.treeEdges.slice(),
     activeEdge: options.activeEdge ?? null,
-    labels: labels,
+    labels: { ...recorder.labels },
+    edgeLabels: { ...recorder.edgeLabels },
+    groups: { ...recorder.groups },
     structureTitle: recorder.structureTitle,
     structure: recorder.structure.slice(),
     note: options.note,
@@ -113,6 +123,7 @@ export function snap(recorder: Recorder, options: SnapOptions) {
   });
   for (const row of recorder.table) {
     row.changed = false;
+    row.focus = undefined;
   }
 }
 
@@ -210,16 +221,19 @@ export function shuffleOptions(options: ChoiceOption[], seed: number): ChoiceOpt
 export function singleChoice(
   question: string,
   options: ChoiceOption[],
-  answer: string,
+  answer: string | string[],
   why: string,
   seed: number,
+  { kind = "options", fixed = [] }: ChoiceExtra = {},
 ): Choice {
   return {
+    kind: kind,
     question: question,
     options: shuffleOptions(options, seed),
-    answers: [answer],
+    answers: typeof answer === "string" ? [answer] : answer,
     multiple: false,
     why: why,
+    fixed: fixed,
   };
 }
 
@@ -229,6 +243,7 @@ export function manyChoice(
   answers: string[],
   why: string,
   seed: number,
+  { kind = "options", fixed = [] }: ChoiceExtra = {},
 ): Choice {
   const all = options.slice();
   let hasNone = false;
@@ -245,12 +260,41 @@ export function manyChoice(
     right = [NONE_OPTION.id];
   }
   return {
+    kind: kind,
     question: question,
     options: shuffleOptions(all, seed),
     answers: right,
     multiple: true,
     why: why,
+    fixed: fixed,
   };
+}
+
+export function yesNoChoice(question: string, answer: boolean, why: string): Choice {
+  return {
+    kind: "options",
+    question,
+    options: [
+      { id: "yes", label: "Да" },
+      { id: "no", label: "Нет" },
+    ],
+    answers: [answer ? "yes" : "no"],
+    multiple: false,
+    why,
+    fixed: [],
+  };
+}
+
+export function numberChoice(
+  question: string,
+  right: number,
+  wrong: number[],
+  why: string,
+  seed: number,
+): Choice {
+  return singleChoice(question, numberOptions(right, wrong), numberText(right), why, seed, {
+    kind: "number",
+  });
 }
 
 export function numberOptions(right: number, wrong: number[]): ChoiceOption[] {
@@ -276,6 +320,9 @@ export function numberText(value: number): string {
 }
 
 export function isRightAnswer(choice: Choice, picked: string[]): boolean {
+  if (!choice.multiple) {
+    return picked.length === 1 && choice.answers.includes(picked[0]);
+  }
   if (picked.length !== choice.answers.length) {
     return false;
   }

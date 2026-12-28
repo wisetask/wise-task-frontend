@@ -129,7 +129,7 @@ function onClear() {
           label="Ориентированный граф"
           @update:model-value="onDirectedChange"
         />
-        <UiButton variant="ghost" class="plugin-runner__expand" @click="expanded = !expanded">
+        <UiButton class="plugin-runner__expand" @click="expanded = !expanded">
           {{ expanded ? "Свернуть" : "Развернуть" }}
         </UiButton>
       </div>
@@ -137,9 +137,7 @@ function onClear() {
         <div v-for="(title, index) in titles" :key="title" class="plugin-runner__editor">
           <div class="plugin-runner__head">
             <span class="plugin-runner__label">{{ title }}</span>
-            <button type="button" class="plugin-runner__file" @click="chooseFile(index)">
-              Открыть файл
-            </button>
+            <UiButton size="xs" @click="chooseFile(index)">Открыть файл</UiButton>
           </div>
           <GraphEditor
             :ref="(element) => rememberEditor(index, element)"
@@ -158,7 +156,7 @@ function onClear() {
         <UiButton variant="primary" :loading="running" :disabled="isEmpty" @click="onRun">
           Запустить
         </UiButton>
-        <UiButton variant="ghost" :disabled="running" @click="onClear">Очистить</UiButton>
+        <UiButton :disabled="running" @click="onClear">Очистить</UiButton>
         <span v-if="isEmpty" class="plugin-runner__hint">
           {{ titles.length > 1 ? "Нарисуйте оба графа" : "Нарисуйте граф" }}, чтобы запустить
           плагин.

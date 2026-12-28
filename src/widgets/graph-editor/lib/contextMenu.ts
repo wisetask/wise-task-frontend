@@ -2,7 +2,7 @@ import { findEdge, findVertex, hasEdge, type Graph, type GraphColor } from "@/en
 import { DEFAULT_HOTKEYS, hotkeyText, type HotkeyAction } from "./hotkeys";
 import { canLayout, type LayoutKind } from "./layout";
 import { allowEverything, canRunMenuAction, type EditorRules } from "./rules";
-import { commonColor, type GraphSelection } from "./selection";
+import { commonColor, selectedIds, type GraphSelection } from "./selection";
 
 export type MenuTarget =
   | { kind: "vertex"; id: string }
@@ -16,6 +16,10 @@ export type MenuAction =
   | "add-vertex"
   | "layout"
   | "add-loop"
+  | "bend-edge"
+  | "straighten-edge"
+  | "contract-edge"
+  | "merge-vertices"
   | "delete"
   | "layout-auto"
   | "layout-circle"
@@ -42,6 +46,8 @@ const MAX_NEIGHBORS = 4;
 
 const MENU_HOTKEYS: Partial<Record<MenuAction, HotkeyAction>> = {
   rename: "rename",
+  "contract-edge": "merge",
+  "merge-vertices": "merge",
   delete: "delete",
   "fit-view": "zoom-fit",
   "reset-zoom": "zoom-reset",
@@ -158,9 +164,10 @@ export function buildMenuItems(
   graph: Graph,
   target: MenuTarget,
   rules: EditorRules = allowEverything(),
+  selection: GraphSelection | null = null,
 ): MenuItem[] {
   const items: MenuItem[] = [];
-  for (const item of allMenuItems(graph, target)) {
+  for (const item of allMenuItems(graph, target, selection)) {
     if (canRunMenuAction(item.action, rules)) {
       items.push(item);
     }
@@ -168,7 +175,11 @@ export function buildMenuItems(
   return items;
 }
 
-function allMenuItems(graph: Graph, target: MenuTarget): MenuItem[] {
+function allMenuItems(
+  graph: Graph,
+  target: MenuTarget,
+  selection: GraphSelection | null,
+): MenuItem[] {
   if (target.kind === "vertex") {
     const items: MenuItem[] = [menuItem("rename", "Переименовать", false)];
     if (!hasEdge(graph, target.id, target.id)) {
@@ -178,10 +189,26 @@ function allMenuItems(graph: Graph, target: MenuTarget): MenuItem[] {
     return items;
   }
   if (target.kind === "edge") {
-    return [menuItem("rename", "Подписать", false), menuItem("delete", "Удалить ребро", true)];
+    const edge = findEdge(graph, target.id);
+    const items: MenuItem[] = [menuItem("rename", "Подписать", false)];
+    if (edge !== undefined && edge.source !== edge.target) {
+      items.push(
+        edge.bend === undefined
+          ? menuItem("bend-edge", "Сделать дугой", false)
+          : menuItem("straighten-edge", "Выпрямить", false),
+      );
+      items.push(menuItem("contract-edge", "Стянуть ребро", false));
+    }
+    items.push(menuItem("delete", "Удалить ребро", true));
+    return items;
   }
   if (target.kind === "group") {
-    return [menuItem("delete", "Удалить выбранное", true)];
+    const items: MenuItem[] = [];
+    if (selectedIds(selection).vertexIds.length > 1) {
+      items.push(menuItem("merge-vertices", "Склеить вершины", false));
+    }
+    items.push(menuItem("delete", "Удалить выбранное", true));
+    return items;
   }
   const items: MenuItem[] = [];
   if (target.kind === "canvas") {

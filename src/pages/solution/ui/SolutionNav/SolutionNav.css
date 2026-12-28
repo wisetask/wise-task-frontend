@@ -1,0 +1,130 @@
+.solution-page__arrow svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--duration) var(--ease-spring);
+}
+
+.solution-page__nav {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-4);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  animation: solution-rise 420ms var(--ease-out) 100ms backwards;
+}
+
+.solution-page__arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.solution-page__arrow:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.solution-page__arrow:hover:not(:disabled) svg {
+  transform: scale(1.2);
+}
+
+.solution-page__arrow:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.solution-page__nav-middle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0 var(--space-1);
+}
+
+.solution-page__nav-text {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.solution-page__nav-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.solution-page__nav-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-danger);
+  opacity: 0.55;
+  transition:
+    width var(--duration) var(--ease-spring),
+    opacity var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-spring);
+}
+
+.solution-page__nav-dot--ok {
+  background: var(--color-success);
+}
+
+.solution-page__nav-dot--current {
+  width: 20px;
+  border-radius: 4px;
+  opacity: 1;
+}
+
+.solution-page__nav-dot:hover {
+  opacity: 1;
+  transform: scale(1.3);
+}
+
+.solution-page__arrow:focus-visible,
+.solution-page__nav-dot:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@keyframes solution-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.solution-page__nav--compact {
+  position: static;
+  order: -1;
+  flex: none;
+  justify-content: space-between;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (pointer: coarse) {
+  .solution-page__arrow {
+    width: 44px;
+    height: 40px;
+  }
+}

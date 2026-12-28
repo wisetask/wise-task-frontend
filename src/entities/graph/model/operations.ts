@@ -1,5 +1,5 @@
 import { createId } from "@/shared/lib/createId";
-import type { Edge, EdgeChanges, Graph, Vertex, VertexChanges } from "./types";
+import type { Edge, EdgeArc, EdgeChanges, Graph, Vertex, VertexChanges } from "./types";
 
 export function createEmptyGraph(isDirected: boolean): Graph {
   return {
@@ -186,9 +186,7 @@ export function updateEdge(graph: Graph, edgeId: string, changes: EdgeChanges): 
   for (const edge of graph.edges) {
     if (edge.id === edgeId) {
       edges.push({
-        id: edge.id,
-        source: edge.source,
-        target: edge.target,
+        ...edge,
         label: changes.label !== undefined ? changes.label : edge.label,
         color: changes.color !== undefined ? changes.color : edge.color,
         weight: changes.weight !== undefined ? changes.weight : edge.weight,
@@ -197,5 +195,12 @@ export function updateEdge(graph: Graph, edgeId: string, changes: EdgeChanges): 
       edges.push(edge);
     }
   }
+  return withParts(graph, graph.vertices, edges);
+}
+
+export function bendEdge(graph: Graph, edgeId: string, arc: EdgeArc | null): Graph {
+  const edges = graph.edges.map((edge) =>
+    edge.id === edgeId ? { ...edge, bend: arc?.bend, lean: arc?.lean || undefined } : edge,
+  );
   return withParts(graph, graph.vertices, edges);
 }

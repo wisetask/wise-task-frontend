@@ -29,6 +29,8 @@ const props = withDefaults(
   { autoStart: true, delay: 700, progress: () => ({}) },
 );
 
+const emit = defineEmits<{ step: [index: number] }>();
+
 const open = ref(false);
 const index = ref(0);
 const spot = ref<Box | null>(null);
@@ -156,11 +158,12 @@ async function showStep() {
   if (wait !== undefined) {
     baseline.value = progressValue(props.progress, wait.key);
   }
+  emit("step", index.value);
+  await nextTick();
   const target = findTarget();
   if (target !== null) {
     target.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
-  await nextTick();
   measure();
   window.clearTimeout(settleTimer);
   settleTimer = window.setTimeout(measure, 360);
@@ -583,6 +586,10 @@ defineExpose({ start });
     background-color 300ms var(--ease-out);
 }
 
+.tour__dot:hover {
+  background: var(--color-accent-hover);
+}
+
 .tour__dot--done {
   background: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
 }
@@ -614,6 +621,10 @@ defineExpose({ start });
   font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
 }
 
 .tour__skip {
@@ -633,16 +644,32 @@ defineExpose({ start });
   color: var(--color-text);
 }
 
+.tour__back:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-hover);
+}
+
 .tour__next {
   border: 1px solid var(--color-accent);
   background: var(--color-accent);
   color: var(--color-on-accent, #fff);
 }
 
+.tour__next:hover {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+}
+
 .tour__next--quiet {
   border-color: var(--color-border);
   background: var(--color-surface);
   color: var(--color-text-muted);
+}
+
+.tour__next--quiet:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-hover);
+  color: var(--color-text);
 }
 
 .tour__skip:focus-visible,

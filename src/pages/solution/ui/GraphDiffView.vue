@@ -190,7 +190,7 @@ function itemDelay(index: number): Record<string, string> {
 
 .diff__legend {
   position: absolute;
-  top: 68px;
+  top: var(--diff-legend-top, 68px);
   left: var(--space-4);
   display: flex;
   flex-wrap: wrap;

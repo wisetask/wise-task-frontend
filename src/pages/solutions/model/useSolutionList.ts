@@ -1,11 +1,42 @@
 import { ref, shallowRef } from "vue";
-import { apolloClient } from "@/shared/api";
+import { apolloClient, readCached, type QueryData } from "@/shared/api";
 import { rememberThumbGraph } from "@/widgets/task-view";
 import { GetMySolutionsQuery } from "../api/getSolutions";
 import { toSolutionItem, type SolutionListItem } from "./solutionList";
 
 export const PAGE_SIZE = 100;
 export const MAX_PAGES = 10;
+
+type SolutionsPage = QueryData<typeof GetMySolutionsQuery>["getAllTaskSolutions"];
+
+function solutionVariables(authorId: string, page: number) {
+  return { authorId, isCorrect: null, page, pageSize: PAGE_SIZE };
+}
+
+function pageItems(response: SolutionsPage): SolutionListItem[] {
+  return (response.items ?? []).map((item) => {
+    const task = item.task;
+    if (task) {
+      rememberThumbGraph(task.id, task.__typename === "TaskGraph" ? task.graph : null);
+    }
+    return toSolutionItem(item);
+  });
+}
+
+function cachedSolutions(authorId: string): SolutionListItem[] {
+  const items: SolutionListItem[] = [];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const cached = readCached(GetMySolutionsQuery, solutionVariables(authorId, page));
+    if (cached === null) {
+      break;
+    }
+    items.push(...pageItems(cached.getAllTaskSolutions));
+    if (cached.getAllTaskSolutions.pagination?.hasNext !== true) {
+      break;
+    }
+  }
+  return items;
+}
 
 export function useSolutionList() {
   const solutions = shallowRef<SolutionListItem[]>([]);
@@ -20,28 +51,26 @@ export function useSolutionList() {
     loading.value = true;
     error.value = null;
     cut.value = false;
+    const cached = cachedSolutions(authorId);
+    if (cached.length > 0) {
+      solutions.value = cached;
+    }
     const items: SolutionListItem[] = [];
     try {
       for (let page = 0; page < MAX_PAGES; page++) {
         const { data } = await apolloClient.query({
           query: GetMySolutionsQuery,
-          variables: { authorId: authorId, isCorrect: null, page: page, pageSize: PAGE_SIZE },
+          variables: solutionVariables(authorId, page),
           fetchPolicy: "network-only",
         });
         if (request !== lastRequest) {
           return;
         }
         const response = data.getAllTaskSolutions;
-        for (const item of response.items ?? []) {
-          items.push(toSolutionItem(item));
-          const task = item.task;
-          if (task && task.__typename === "TaskGraph") {
-            rememberThumbGraph(task.id, task.graph);
-          } else if (task) {
-            rememberThumbGraph(task.id, null);
-          }
+        items.push(...pageItems(response));
+        if (cached.length <= items.length || response.pagination?.hasNext !== true) {
+          solutions.value = items.slice();
         }
-        solutions.value = items.slice();
         if (response.pagination?.hasNext !== true) {
           break;
         }

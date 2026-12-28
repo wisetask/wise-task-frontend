@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw, useId, watch } from "vue";
 import {
   findEdge,
   findVertex,
@@ -21,6 +21,7 @@ import {
 import { copySelection, type GraphClipboard } from "../lib/clipboard";
 import { layoutOfAction, menuTitle, type MenuAction, type MenuTarget } from "../lib/contextMenu";
 import { degreeMap } from "../lib/degrees";
+import { keepApart } from "../lib/collisions";
 import { GUIDE_SNAP, snapToGuides, type Guide } from "../lib/guides";
 import {
   blendGraph,
@@ -30,7 +31,15 @@ import {
   orbitGraph,
   sharesMostVertices,
 } from "../lib/motionMath";
-import { buildEdgeShapes, vertexAt, VERTEX_RADIUS, type Point } from "../lib/geometry";
+import {
+  buildEdgeShapes,
+  edgeArc,
+  edgeMiddle,
+  graphPoints,
+  vertexAt,
+  VERTEX_RADIUS,
+  type Point,
+} from "../lib/geometry";
 import { toCanvasPoint, wantsToggle } from "../lib/pointer";
 import { canRename, currentLabel, newLabel, renamePoint, type RenameTarget } from "../lib/rename";
 import {
@@ -41,14 +50,18 @@ import {
   type EditorTool,
   type GraphSelection,
 } from "../lib/selection";
+import type { CanvasAnswer } from "../lib/canvasAnswer";
 import { useBoxSelect } from "../lib/useBoxSelect";
 import { useCanvasMenu } from "../lib/useCanvasMenu";
 import { allowEverything, type EditorRules } from "../lib/rules";
 import { useCanvasPan } from "../lib/useCanvasPan";
+import { useCanvasPinch } from "../lib/useCanvasPinch";
+import { useEdgeBend } from "../lib/useEdgeBend";
 import { useEdgeDrag } from "../lib/useEdgeDrag";
 import { useGraphEdits } from "../lib/useGraphEdits";
 import { useVertexDrag } from "../lib/useVertexDrag";
 import { useViewport } from "../lib/useViewport";
+import GraphAnswerMarks from "./GraphAnswerMarks/GraphAnswerMarks.vue";
 import GraphArrowMarkers from "./GraphArrowMarkers.vue";
 import GraphContextMenu from "./GraphContextMenu.vue";
 import GraphEdgeItem from "./GraphEdgeItem.vue";
@@ -71,6 +84,7 @@ const props = withDefaults(
     glowIds?: string[];
     algorithmStep?: TraceStep | null;
     showComponents?: boolean;
+    answer?: CanvasAnswer | null;
   }>(),
   {
     tool: "select",
@@ -85,6 +99,7 @@ const props = withDefaults(
     glowIds: () => [],
     algorithmStep: null,
     showComponents: false,
+    answer: null,
   },
 );
 
@@ -93,21 +108,24 @@ const emit = defineEmits<{
   "update:selection": [selection: GraphSelection | null];
   "before-change": [graph: Graph];
   "triple-click": [];
+  answer: [id: string];
 }>();
 
 const svgElement = ref<SVGSVGElement | null>(null);
 const viewOnly = computed(() => props.readonly);
 const edgeSourceId = ref<string | null>(null);
 const hoveredVertexId = ref<string | null>(null);
+const hoveredEdgeId = ref<string | null>(null);
 const snapTargetId = ref<string | null>(null);
 const guides = ref<Guide[]>([]);
 const GROW_DISTANCE = VERTEX_RADIUS * 2.5;
 
 const components = computed(() => {
-  if (!props.showComponents) {
-    return null;
+  const groups = props.algorithmStep?.groups;
+  if (groups !== undefined && Object.keys(groups).length > 0) {
+    return groups;
   }
-  return componentOf(props.graph);
+  return props.showComponents ? componentOf(props.graph) : null;
 });
 
 function componentOfVertex(id: string): number | null {
@@ -126,7 +144,8 @@ function componentOfEdge(edgeId: string): number | null {
   if (edge === undefined) {
     return null;
   }
-  return componentOfVertex(edge.source);
+  const part = componentOfVertex(edge.source);
+  return part === componentOfVertex(edge.target) ? part : null;
 }
 
 function componentDelay(id: string): number {
@@ -417,13 +436,14 @@ function addCuts(now: Graph, before: Graph) {
     if (stillThere || from === undefined || to === undefined) {
       continue;
     }
+    const middle = edgeMiddle(from, to, edgeArc(before, edge));
     ghostCount = ghostCount + 1;
     added.push({
       key: ghostCount,
       x1: from.x,
       y1: from.y,
-      middleX: (from.x + to.x) / 2,
-      middleY: (from.y + to.y) / 2,
+      middleX: middle.x,
+      middleY: middle.y,
       x2: to.x,
       y2: to.y,
     });
@@ -542,12 +562,14 @@ const {
   setPercent,
   applyWheel,
   pan: panViewport,
+  pinch: pinchViewport,
   reset: resetViewport,
   fitTo,
+  showAll,
 } = useViewport(svgElement);
 
 const edits = useGraphEdits({
-  getGraph: () => props.graph,
+  getGraph: () => toRaw(props.graph),
   getSelection: () => props.selection,
   onChange: (before, after) => {
     emit("before-change", before);
@@ -557,26 +579,49 @@ const edits = useGraphEdits({
   onSelect: select,
 });
 
-const { draggedVertexId, startDrag, consumeClick } = useVertexDrag({
+function showGuides(next: Guide[]) {
+  if (guides.value.length > 0 || next.length > 0) {
+    guides.value = next;
+  }
+}
+
+const { draggedVertexId, startDrag, cancelDrag, consumeClick } = useVertexDrag({
   toWorld: toWorld,
   limit: limitToView,
-  getGraph: () => props.graph,
+  getGraph: () => toRaw(props.graph),
   getGroup: (vertexId) => verticesToMove(props.selection, vertexId),
   onStart: () => emit("before-change", props.graph),
   onMove: (graph) => emit("update:graph", graph),
-  adjust: (position, group, free) => {
+  adjust: (position, group, free, draggedId) => {
+    const graph = toRaw(props.graph);
     if (free) {
-      guides.value = [];
+      showGuides([]);
       return position;
     }
-    const snapped = snapToGuides(props.graph, group, position, GUIDE_SNAP);
-    guides.value = snapped.guides;
-    return snapped.point;
+    const snapped = snapToGuides(graph, group, position, GUIDE_SNAP);
+    const apart = keepApart(graph, group, draggedId, snapped.point);
+    if (apart.x !== snapped.point.x || apart.y !== snapped.point.y) {
+      showGuides([]);
+      return keepApart(graph, group, draggedId, position);
+    }
+    showGuides(snapped.guides);
+    return apart;
   },
   onEnd: () => {
-    guides.value = [];
+    showGuides([]);
   },
 });
+
+const edgeBending = useEdgeBend({
+  toWorld: toWorld,
+  getGraph: () => toRaw(props.graph),
+  onStart: (edgeId) => {
+    emit("before-change", props.graph);
+    select({ kind: "edge", id: edgeId });
+  },
+  onMove: (graph) => emit("update:graph", graph),
+});
+const { bentEdgeId } = edgeBending;
 
 const pan = useCanvasPan({ onPan: panViewport });
 
@@ -618,7 +663,7 @@ const {
   () => props.rules,
 );
 
-const edgeShapes = computed(() => buildEdgeShapes(shownGraph.value, VERTEX_RADIUS));
+const edgeShapes = computed(() => buildEdgeShapes(toRaw(shownGraph.value), VERTEX_RADIUS));
 
 const degrees = computed(() => {
   if (!props.showDegrees) {
@@ -642,7 +687,10 @@ function degreeOfVertex(id: string): number | null {
   return degrees.value[id] ?? 0;
 }
 
-function edgeTitle(id: string): string {
+function edgeTitle(id: string): string | undefined {
+  if (hoveredEdgeId.value !== id) {
+    return undefined;
+  }
   return menuTitle(props.graph, { kind: "edge", id: id });
 }
 
@@ -667,7 +715,10 @@ const canvasClasses = computed(() => {
   return [
     viewOnly.value ? "graph-canvas__svg--readonly" : "graph-canvas__svg--tool-" + props.tool,
     {
+      "graph-canvas__svg--scrolls": viewOnly.value && !props.panMode,
       "graph-canvas__svg--space": props.panMode,
+      "graph-canvas__svg--answer-vertex": props.answer?.open && props.answer.kind === "vertex",
+      "graph-canvas__svg--answer-edge": props.answer?.open && props.answer.kind === "edge",
       "graph-canvas__svg--panning": pan.isPanning.value,
       "graph-canvas__svg--linking": edgeDrag.isDragging.value,
       "graph-canvas__svg--stars": props.mood === "stars",
@@ -703,7 +754,24 @@ const verticesDraggable = computed(() => {
   return props.tool === "select" || props.tool === "vertex";
 });
 
+const edgesBendable = computed(
+  () => !viewOnly.value && props.rules.canMove && props.tool !== "delete" && props.tool !== "pan",
+);
+
 const ignoresClicks = computed(() => viewOnly.value || props.tool === "pan");
+
+const pinch = useCanvasPinch({
+  onStart: () => {
+    closeMenu();
+    cancelDrag();
+    edgeBending.cancel();
+    edgeDrag.cancel();
+    boxSelect.cancel();
+    pan.cancel();
+    cancelEdge();
+  },
+  onPinch: pinchViewport,
+});
 
 function select(selection: GraphSelection | null) {
   emit("update:selection", selection);
@@ -833,7 +901,7 @@ function resetZoom() {
 
 function fitView() {
   closeMenu();
-  fitTo(props.graph.vertices, true);
+  fitTo(graphPoints(props.graph), true);
 }
 
 function fitSelection() {
@@ -865,6 +933,9 @@ function wantsPan(event: PointerEvent): boolean {
   if (viewOnly.value || props.panMode) {
     return true;
   }
+  if (props.tool === "vertex") {
+    return event.pointerType === "touch";
+  }
   return props.tool === "pan" || props.tool === "edge" || props.tool === "delete";
 }
 
@@ -891,7 +962,13 @@ function onCanvasClick(event: MouseEvent) {
   if (event.detail === 3 && quiet) {
     emit("triple-click");
   }
-  if (pan.consumeClick() || boxSelect.consumeClick() || edgeDrag.consumeClick() || consumeClick()) {
+  if (
+    pan.consumeClick() ||
+    boxSelect.consumeClick() ||
+    edgeDrag.consumeClick() ||
+    edgeBending.consumeClick() ||
+    consumeClick()
+  ) {
     return;
   }
   if (ignoresClicks.value) {
@@ -938,8 +1015,19 @@ function onVertexPointerDown(event: PointerEvent, vertex: Vertex) {
   }
 }
 
+function giveAnswer(kind: CanvasAnswer["kind"], id: string): boolean {
+  if (props.answer === null || !props.answer.open || props.answer.kind !== kind) {
+    return false;
+  }
+  emit("answer", id);
+  return true;
+}
+
 function onVertexClick(event: MouseEvent, vertexId: string) {
-  if (consumeClick() || edgeDrag.consumeClick() || pan.consumeClick() || ignoresClicks.value) {
+  if (consumeClick() || edgeDrag.consumeClick() || pan.consumeClick()) {
+    return;
+  }
+  if (giveAnswer("vertex", vertexId) || ignoresClicks.value) {
     return;
   }
   if (props.tool === "delete") {
@@ -967,8 +1055,22 @@ function connectTo(vertexId: string) {
   edits.connect(sourceId, vertexId);
 }
 
+function onEdgePointerDown(event: PointerEvent, edgeId: string) {
+  if (ignoresClicks.value || props.panMode || event.button === 1) {
+    onBackgroundPointerDown(event);
+    return;
+  }
+  if (event.button === 0 && edgesBendable.value) {
+    closeMenu();
+    edgeBending.startBend(event, edgeId);
+  }
+}
+
 function onEdgeClick(event: MouseEvent, edgeId: string) {
-  if (pan.consumeClick() || ignoresClicks.value) {
+  if (pan.consumeClick() || edgeBending.consumeClick()) {
+    return;
+  }
+  if (giveAnswer("edge", edgeId) || ignoresClicks.value) {
     return;
   }
   if (props.tool === "delete") {
@@ -1037,6 +1139,21 @@ function arrange(action: MenuAction) {
   });
 }
 
+function mergeWith(change: () => boolean) {
+  const before = props.graph;
+  cancelEdge();
+  if (change()) {
+    nextTick(() => morphFrom(before));
+  }
+}
+
+function mergeSelected() {
+  if (!viewOnly.value) {
+    closeMenu();
+    mergeWith(edits.mergeSelected);
+  }
+}
+
 function onMenuChoose(action: MenuAction) {
   const target = takeMenuTarget();
   if (target === null) {
@@ -1054,6 +1171,14 @@ function onMenuChoose(action: MenuAction) {
     edits.addVertexAt({ x: target.x, y: target.y });
   } else if (action === "add-loop" && target.kind === "vertex") {
     edits.addLoop(target.id);
+  } else if (action === "bend-edge" && target.kind === "edge") {
+    edits.makeArc(target.id);
+  } else if (action === "straighten-edge" && target.kind === "edge") {
+    edits.straighten(target.id);
+  } else if (action === "contract-edge" && target.kind === "edge") {
+    mergeWith(() => edits.contractEdge(target.id));
+  } else if (action === "merge-vertices" && target.kind === "group") {
+    mergeWith(edits.mergeSelected);
   } else if (action === "delete" && target.kind === "vertex") {
     deleteVertex(target.id);
   } else if (action === "delete" && target.kind === "edge") {
@@ -1093,7 +1218,7 @@ watch(
 
 onMounted(() => {
   if (props.readonly) {
-    fitTo(props.graph.vertices, false);
+    fitTo(graphPoints(props.graph), false);
   }
 });
 
@@ -1130,6 +1255,7 @@ defineExpose({
   zoomOut: onZoomOut,
   resetZoom: resetZoom,
   fitView: fitView,
+  showGraph: () => showAll(graphPoints(props.graph)),
   selectAll: selectEverything,
   deleteSelected: deleteSelected,
   copy: copy,
@@ -1137,6 +1263,7 @@ defineExpose({
   pointerPosition: pointerPosition,
   moveSelected: moveSelected,
   renameSelected: renameSelected,
+  mergeSelected: mergeSelected,
   cancel: cancel,
 });
 </script>
@@ -1147,6 +1274,8 @@ defineExpose({
       ref="svgElement"
       class="graph-canvas__svg"
       :class="canvasClasses"
+      @pointerdown.capture="pinch.onPointerDown"
+      @click.capture="pinch.onClick"
       @click.self="onCanvasClick"
       @pointerdown.self="onBackgroundPointerDown"
       @mousedown.self="onBackgroundMouseDown"
@@ -1228,7 +1357,11 @@ defineExpose({
           :directed="graph.isDirected"
           :title="edgeTitle(shape.id)"
           :lit="lit.edgeIds.includes(shape.id)"
+          :bending="shape.id === bentEdgeId"
+          @pointerenter="hoveredEdgeId = shape.id"
+          @pointerleave="hoveredEdgeId = null"
           @pick="onEdgeClick($event, shape.id)"
+          @grab="onEdgePointerDown($event, shape.id)"
           @rename="startRename('edge', shape.id)"
           @menu="onItemMenu($event, 'edge', shape.id)"
         />
@@ -1266,6 +1399,13 @@ defineExpose({
             :y2="cut.y2"
           />
         </g>
+
+        <GraphAnswerMarks
+          v-if="answer !== null"
+          :answer="answer"
+          :vertices="shownGraph.vertices"
+          :edges="edgeShapes"
+        />
 
         <GraphVertexItem
           v-for="(vertex, index) in shownGraph.vertices"
@@ -1408,6 +1548,10 @@ defineExpose({
   touch-action: none;
 }
 
+.graph-canvas__svg--scrolls {
+  touch-action: pan-y;
+}
+
 .graph-canvas__svg--tool-select {
   cursor: default;
 }
@@ -1427,6 +1571,11 @@ defineExpose({
 .graph-canvas__svg--space :deep(.graph-vertex),
 .graph-canvas__svg--space :deep(.graph-edge) {
   cursor: inherit;
+}
+
+.graph-canvas__svg--answer-vertex :deep(.graph-vertex),
+.graph-canvas__svg--answer-edge :deep(.graph-edge) {
+  cursor: pointer;
 }
 
 .graph-canvas__svg--tool-vertex {

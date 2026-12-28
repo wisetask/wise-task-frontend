@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { RouterLink, useRoute, useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { checkAccess, useUserStore } from "@/entities/user";
+import { UiButton } from "@/shared/ui";
 import { filtersFromQuery, filtersToQuery, GraphLibraryCatalog } from "@/widgets/graph-library";
 import type { LibraryFilters } from "@/widgets/graph-library";
 
@@ -23,7 +24,9 @@ const filters = computed({
   <main class="graphs-page">
     <header class="graphs-page__header">
       <h1>Библиотека графов</h1>
-      <RouterLink v-if="canCreate" :to="{ name: 'graph-new' }">Создать граф</RouterLink>
+      <UiButton v-if="canCreate" variant="primary" :to="{ name: 'graph-new' }"
+        >Создать граф</UiButton
+      >
     </header>
     <GraphLibraryCatalog v-model="filters" :user-id="user.user?.id" :can-create="canCreate" />
   </main>
@@ -33,7 +36,7 @@ const filters = computed({
 .graphs-page {
   width: min(100%, 76rem);
   margin-inline: auto;
-  padding: var(--space-6);
+  padding: clamp(var(--space-4), 4vw, var(--space-6));
 }
 
 .graphs-page__header {
@@ -47,5 +50,6 @@ const filters = computed({
 
 .graphs-page__header h1 {
   margin: 0;
+  font-size: clamp(22px, 6vw, 28px);
 }
 </style>

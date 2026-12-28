@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import { RouterLink, type RouteLocationRaw } from "vue-router";
 
 const props = withDefaults(
   defineProps<{
-    variant?: "primary" | "secondary" | "ghost" | "danger";
-    size?: "sm" | "md";
+    variant?: "primary" | "secondary" | "ghost" | "danger" | "danger-quiet";
+    size?: "xs" | "sm" | "md";
     type?: "button" | "submit";
     disabled?: boolean;
     loading?: boolean;
+    to?: RouteLocationRaw;
   }>(),
   {
     variant: "secondary",
@@ -15,7 +17,18 @@ const props = withDefaults(
     type: "button",
     disabled: false,
     loading: false,
+    to: undefined,
   },
+);
+
+const rootAttrs = computed(() =>
+  props.to === undefined
+    ? {
+        type: props.type,
+        disabled: props.disabled || props.loading,
+        "aria-busy": props.loading,
+      }
+    : { to: props.to },
 );
 
 interface Ping {
@@ -46,12 +59,11 @@ function removePing(id: number) {
 </script>
 
 <template>
-  <button
-    :type="type"
+  <component
+    :is="to === undefined ? 'button' : RouterLink"
+    v-bind="rootAttrs"
     class="ui-button"
     :class="['ui-button--' + variant, 'ui-button--' + size]"
-    :disabled="disabled || loading"
-    :aria-busy="loading"
     @pointerdown="onPointerDown"
   >
     <span
@@ -64,7 +76,7 @@ function removePing(id: number) {
     />
     <span v-if="loading" class="ui-button__spinner" aria-hidden="true" />
     <slot />
-  </button>
+  </component>
 </template>
 
 <style scoped>
@@ -80,6 +92,7 @@ function removePing(id: number) {
   border-radius: var(--radius-md);
   font: inherit;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
   transition:
@@ -121,6 +134,13 @@ function removePing(id: number) {
   font-size: var(--font-size-sm);
 }
 
+.ui-button--xs {
+  height: 26px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+}
+
 .ui-button--primary {
   background: var(--color-accent);
   color: var(--color-on-accent);
@@ -158,6 +178,17 @@ function removePing(id: number) {
 
 .ui-button--danger:hover:not(:disabled) {
   background: var(--color-danger-hover);
+}
+
+.ui-button--danger-quiet {
+  border-color: color-mix(in srgb, var(--color-danger) 40%, var(--color-border));
+  background: var(--color-surface);
+  color: var(--color-danger);
+}
+
+.ui-button--danger-quiet:hover:not(:disabled) {
+  border-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
 }
 
 .ui-button__ping {
@@ -220,6 +251,13 @@ function removePing(id: number) {
 @keyframes ui-button-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (pointer: coarse) {
+  .ui-button--xs {
+    height: 36px;
+    padding: 0 var(--space-3);
   }
 }
 

@@ -31,4 +31,5 @@ export {
   type CheckResult,
   type Mistake,
 } from "./lib/checkResult";
+export { needsTabs, TASK_TABS } from "./lib/taskTabs";
 export { PREVIEW_RADIUS, previewBox, type PreviewBox } from "./lib/graphPreview";

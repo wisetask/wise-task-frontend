@@ -1,0 +1,41 @@
+.task-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px var(--space-2) 2px 4px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  animation: tasks-chip-in 360ms var(--ease-spring) 200ms backwards;
+}
+
+.task-mark svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.task-mark--solved {
+  background: color-mix(in srgb, var(--color-success) 18%, transparent);
+  color: var(--color-success);
+}
+
+.task-mark--tried {
+  background: color-mix(in srgb, var(--graph-active) 18%, transparent);
+  color: var(--graph-active);
+}
+
+.task-mark--tried svg {
+  fill: currentColor;
+}
+
+@keyframes tasks-chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}

@@ -1,0 +1,67 @@
+.card-links {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.card-links__line {
+  stroke: var(--graph-active);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation:
+    tasks-draw 520ms var(--ease-out) backwards,
+    tasks-fade-out 400ms ease-in 1.9s forwards;
+}
+
+.card-links__point {
+  fill: var(--graph-vertex-fill);
+  stroke: var(--graph-active);
+  stroke-width: 2.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    tasks-node-pop 420ms var(--ease-spring) backwards,
+    tasks-fade-out 400ms ease-in 1.9s forwards;
+}
+
+.card-links__secret {
+  position: fixed;
+  right: 0;
+  bottom: var(--space-5);
+  left: 0;
+  z-index: 5;
+  width: max-content;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--graph-active);
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+  font-weight: 700;
+}
+
+@keyframes tasks-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes tasks-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tasks-node-pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}

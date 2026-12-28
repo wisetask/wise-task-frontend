@@ -98,7 +98,7 @@ onBeforeUnmount(() => {
           r="4"
         />
       </svg>
-      <span>WiseTask</span>
+      <span class="app-header__logo-text">WiseTask</span>
     </RouterLink>
 
     <nav class="app-header__nav" aria-label="Разделы сайта">
@@ -355,7 +355,7 @@ onBeforeUnmount(() => {
    сверху логотип, переключатели и аватар, снизу разделы на всю ширину с прокруткой вбок.
    Высоту шапки меняем и в общей переменной — по ней отступают фоны страниц и полоска загрузки. */
 @media (max-width: 720px) {
-  :global(:root) {
+  :global(html:root) {
     --header-height: 108px;
   }
 
@@ -363,6 +363,8 @@ onBeforeUnmount(() => {
     flex-wrap: wrap;
     align-content: center;
     gap: var(--space-2) var(--space-3);
+    height: auto;
+    min-height: var(--header-height);
     padding: var(--space-2) var(--space-4);
   }
 
@@ -379,6 +381,28 @@ onBeforeUnmount(() => {
 
   .app-header__nav::-webkit-scrollbar {
     display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .app-header {
+    column-gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .app-header__toggles {
+    gap: var(--space-1);
+  }
+}
+
+@media (max-width: 380px) {
+  .app-header__logo-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 </style>

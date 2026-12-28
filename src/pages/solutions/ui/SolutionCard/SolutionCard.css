@@ -1,0 +1,262 @@
+.solution-card {
+  --cat: var(--color-accent);
+
+  position: relative;
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration) var(--ease-spring),
+    box-shadow var(--duration) var(--ease-out);
+}
+
+.solution-card::before {
+  content: "";
+  position: absolute;
+  top: var(--space-3);
+  bottom: var(--space-3);
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--cat);
+  transform: scaleY(0.35);
+  opacity: 0.6;
+  transition:
+    transform var(--duration) var(--ease-spring),
+    opacity var(--duration) var(--ease-out);
+}
+
+.solution-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    280px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in srgb, var(--cat) 10%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration) var(--ease-out);
+}
+
+.solution-card:hover {
+  border-color: var(--cat);
+  box-shadow: var(--shadow-popover);
+  transform: translateY(-3px);
+}
+
+.solution-card:hover::before {
+  transform: scaleY(1);
+  opacity: 1;
+}
+
+.solution-card:hover::after {
+  opacity: 1;
+}
+
+.solution-card__main {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.solution-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.solution-card__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px var(--space-2) 2px 4px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.solution-card__state svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.solution-card__state--ok {
+  background: color-mix(in srgb, var(--color-success) 18%, transparent);
+  color: var(--color-success);
+}
+
+.solution-card__state--open {
+  background: color-mix(in srgb, var(--graph-active) 18%, transparent);
+  color: var(--graph-active);
+}
+
+.solution-card__state--open svg {
+  fill: currentColor;
+  animation: solutions-breathe 2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.solution-card__category {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--cat) 16%, transparent);
+  color: var(--cat);
+  font-size: 12px;
+  font-weight: 600;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.solution-card__name {
+  color: var(--color-text);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.solution-card__name:hover {
+  color: var(--cat);
+}
+
+.solution-card__summary {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.solution-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.solution-card__action {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration) var(--ease-spring);
+}
+
+.solution-card__action:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  transform: translateY(-1px);
+}
+
+.solution-card__action:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.solution-card__action--main {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.solution-card__action--busy {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--color-accent) 25%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 250% 100%;
+  animation: solutions-sheen 1.1s linear infinite;
+}
+
+.solution-card__name:focus-visible,
+.solution-card__action:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.solution-card__thumb {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.solution-card:hover :deep(.graph-mini__line) {
+  stroke: var(--cat);
+  animation: solutions-draw 700ms var(--ease-out) calc(var(--mini-index) * 40ms) backwards;
+}
+
+@keyframes solutions-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes solutions-breathe {
+  50% {
+    transform: scale(1.25);
+  }
+}
+
+@keyframes solutions-sheen {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .solution-card__state--open svg {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .solution-card__thumb {
+    display: none;
+  }
+
+  .solution-card {
+    padding: var(--space-3) var(--space-4);
+  }
+}
+
+@media (pointer: coarse) {
+  .solution-card__action {
+    height: 40px;
+  }
+}

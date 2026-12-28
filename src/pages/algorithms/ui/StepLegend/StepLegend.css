@@ -1,0 +1,59 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend__swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+}
+
+.legend__swatch--current {
+  background: var(--graph-active);
+}
+
+.legend__swatch--frontier {
+  border: 2px dashed var(--graph-active);
+}
+
+.legend__swatch--visited {
+  border: 2px solid var(--color-accent);
+  background: var(--color-accent-muted);
+}
+
+.legend__swatch--tree {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-accent);
+}
+
+.legend__swatch--labels {
+  width: auto;
+  height: auto;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--color-surface-muted);
+}
+
+.legend__swatch--labels::after {
+  content: "3";
+  color: var(--color-text);
+  font-size: 11px;
+  font-weight: 700;
+}

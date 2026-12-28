@@ -1,0 +1,55 @@
+.loading-dots {
+  position: relative;
+  display: flex;
+  align-self: center;
+  gap: 22px;
+  padding: var(--space-2) 0;
+}
+
+.loading-dots::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  left: 5px;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--graph-edge);
+}
+
+.loading-dots__dot {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--graph-vertex-stroke);
+  border-radius: 50%;
+  background: var(--graph-vertex-fill);
+  animation: tasks-hop 900ms ease-in-out infinite;
+}
+
+.loading-dots__dot:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.loading-dots__dot:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+@keyframes tasks-hop {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    border-color: var(--graph-vertex-stroke);
+  }
+  30% {
+    transform: translateY(-8px);
+    border-color: var(--graph-active);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-dots__dot {
+    animation: none !important;
+  }
+}

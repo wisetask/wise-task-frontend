@@ -1,0 +1,128 @@
+.stuck-tasks__item {
+  position: relative;
+  animation: solutions-side-in-right 380ms var(--ease-out) backwards;
+}
+
+.stuck-tasks__list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stuck-tasks__link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.stuck-tasks__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stuck-tasks {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    conic-gradient(
+        from var(--stuck-angle),
+        var(--graph-active),
+        var(--color-danger),
+        var(--color-accent),
+        var(--graph-active)
+      )
+      border-box;
+  animation:
+    solutions-side-in-right 420ms var(--ease-out) backwards,
+    solutions-turn 7s linear infinite;
+}
+
+.stuck-tasks:hover {
+  border-color: transparent;
+}
+
+.stuck-tasks__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.stuck-tasks__list {
+  gap: var(--space-1);
+}
+
+.stuck-tasks__row {
+  padding: 0;
+}
+
+.stuck-tasks__row .stuck-tasks__item {
+  width: 210px;
+}
+
+.stuck-tasks__row .stuck-tasks__link {
+  padding: 0 var(--space-1);
+}
+
+.stuck-tasks__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration) var(--ease-spring);
+}
+
+.stuck-tasks__link:hover {
+  background: var(--color-surface-hover);
+  transform: translateX(3px);
+}
+
+.stuck-tasks__words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stuck-tasks__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+@property --stuck-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes solutions-turn {
+  to {
+    --stuck-angle: 360deg;
+  }
+}
+
+@keyframes solutions-side-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stuck-tasks {
+    animation: none !important;
+  }
+}

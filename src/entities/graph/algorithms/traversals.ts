@@ -13,6 +13,7 @@ import {
   snap,
   sortedVertexIds,
   vertexOptions,
+  yesNoChoice,
   type Choice,
   type Trace,
   type TraceStep,
@@ -102,6 +103,7 @@ export function runBfs(graph: Graph, startId: string): Trace {
         fresh,
         why,
         recorder.steps.length,
+        { kind: "vertices" },
       );
     }
     queue.shift();
@@ -234,11 +236,12 @@ export function runDfs(graph: Graph, startId: string): Trace {
             ".";
         }
         choice = singleChoice(
-          "Какая вершина будет посещена следующей?",
+          "Какая вершина будет посещена следующей? Соседей берём по порядку номеров.",
           vertexOptions(graph, unseen),
           arc.to,
           why,
           recorder.steps.length,
+          { kind: "vertices" },
         );
       }
       wentBack = false;
@@ -368,6 +371,7 @@ export function runComponents(graph: Graph): Trace {
         partners,
         why,
         recorder.steps.length,
+        { kind: "vertices", fixed: [startId] },
       );
     }
     const group: string[] = [startId];
@@ -444,16 +448,7 @@ function askBipartite(steps: TraceStep[], answer: boolean) {
     why =
       "Нет: в графе есть цикл нечётной длины — его вершины не раскрасить в два цвета так, чтобы соседи были разными. Посмотрите, где алгоритм споткнётся.";
   }
-  steps[1].choice = {
-    question: "Как думаете, этот граф двудольный?",
-    options: [
-      { id: "yes", label: "Да" },
-      { id: "no", label: "Нет" },
-    ],
-    answers: [answer ? "yes" : "no"],
-    multiple: false,
-    why: why,
-  };
+  steps[1].choice = yesNoChoice("Как думаете, этот граф двудольный?", answer, why);
 }
 
 export function runBipartite(graph: Graph): Trace {
@@ -528,6 +523,8 @@ export function runBipartite(graph: Graph): Trace {
         }
         const conflict = part[arc.to] === part[head];
         const conflictChoice: Choice = {
+          kind: "options",
+          fixed: [],
           question:
             nameOf(graph, arc.to) +
             " уже в доле " +

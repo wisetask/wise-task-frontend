@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, watch } from "vue";
-import { RouterLink } from "vue-router";
 import { canChangeTask, useUserStore } from "@/entities/user";
 import { UiButton, UiEmptyState } from "@/shared/ui";
 import { editPageMessage } from "../model/editPageMessage";
@@ -37,9 +36,7 @@ watch(
     <UiEmptyState :text="message">
       <template #actions>
         <UiButton v-if="canRetry" size="sm" @click="load(id)">Повторить</UiButton>
-        <RouterLink class="task-edit__back" :to="{ name: 'task', params: { id: id } }">
-          Вернуться к задаче
-        </RouterLink>
+        <UiButton size="sm" :to="{ name: 'task', params: { id: id } }">Вернуться к задаче</UiButton>
       </template>
     </UiEmptyState>
   </main>

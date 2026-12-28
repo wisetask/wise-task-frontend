@@ -1,0 +1,125 @@
+.constructor__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.constructor__side-title {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.constructor__conditions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  align-items: stretch;
+  gap: var(--space-6);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.constructor__catalog {
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - var(--header-height) - 140px);
+  padding: var(--space-4);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  animation: constructor-rise 420ms var(--ease-out) backwards;
+}
+
+.constructor__checklist {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 120px;
+  min-width: 0;
+  width: 100%;
+  animation: constructor-rise 420ms var(--ease-out) 100ms backwards;
+}
+
+.constructor__checklist--drag-over {
+  outline: 2px dashed var(--color-focus);
+  outline-offset: 4px;
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-muted);
+}
+
+.constructor__checklist .constructor__side-title {
+  margin: 0;
+}
+
+.constructor__skeletons {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.constructor__skeleton {
+  height: 60px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-hover) 25%,
+    var(--color-border) 50%,
+    var(--color-surface-hover) 75%
+  );
+  background-size: 200% 100%;
+  animation: constructor-shimmer 1.2s linear infinite;
+}
+
+.constructor__catalog-error {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.constructor__catalog-error p {
+  margin: 0;
+}
+
+.constructor__condition-warnings {
+  margin: 0;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--graph-red-fill);
+  animation: constructor-drop 320ms var(--ease-out) backwards;
+}
+
+@keyframes constructor-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes constructor-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes constructor-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 960px) {
+  .constructor__conditions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .constructor__catalog {
+    position: static;
+    max-height: none;
+  }
+}

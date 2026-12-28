@@ -1,0 +1,30 @@
+.constructor__notice {
+  position: relative;
+  z-index: 1;
+}
+
+.constructor__notice {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--font-size-md);
+  animation: constructor-drop 320ms var(--ease-out) backwards;
+}
+
+.constructor__notice--error {
+  background: var(--graph-red-fill);
+}
+
+.constructor__library-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+@keyframes constructor-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}

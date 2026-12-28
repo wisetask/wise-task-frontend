@@ -90,6 +90,12 @@ function onScrub(event: Event) {
       <span class="controls__count" aria-live="polite">
         Шаг <strong>{{ index + 1 }}</strong> из {{ count }}
       </span>
+      <UiSegmented
+        v-model="speed"
+        class="controls__speed"
+        :options="SPEED_OPTIONS"
+        label="Скорость"
+      />
     </div>
 
     <div class="controls__track">
@@ -104,8 +110,6 @@ function onScrub(event: Event) {
         @input="onScrub"
       />
     </div>
-
-    <UiSegmented v-model="speed" :options="SPEED_OPTIONS" label="Скорость" />
   </div>
 </template>
 
@@ -115,8 +119,13 @@ function onScrub(event: Event) {
   gap: var(--space-3);
 }
 
+.controls__speed {
+  margin-left: auto;
+}
+
 .controls__buttons {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -199,7 +208,6 @@ function onScrub(event: Event) {
 }
 
 .controls__count {
-  margin-left: auto;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;

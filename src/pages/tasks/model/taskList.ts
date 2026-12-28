@@ -34,6 +34,12 @@ export function isFilterEmpty(filter: TaskFilter): boolean {
   return filter.name.trim() === "" && filter.category.trim() === "";
 }
 
+export function isSameFilter(first: TaskFilter, second: TaskFilter): boolean {
+  return (
+    first.name.trim() === second.name.trim() && first.category.trim() === second.category.trim()
+  );
+}
+
 export function filterValue(text: string): string | null {
   const trimmed = text.trim();
   if (trimmed === "") {
@@ -168,4 +174,17 @@ export function queryFromFilter(filter: TaskFilter): Record<string, string> {
     query.category = filter.category.trim();
   }
   return query;
+}
+
+export function randomTask(tasks: TaskListItem[]): TaskListItem | null {
+  return tasks[Math.floor(Math.random() * tasks.length)] ?? null;
+}
+
+export function authorInitials(author: string): string {
+  return author
+    .split(" ")
+    .filter((word) => word !== "")
+    .slice(0, 2)
+    .map((word) => word[0].toUpperCase())
+    .join("");
 }
