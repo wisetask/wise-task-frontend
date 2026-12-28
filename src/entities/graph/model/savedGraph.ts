@@ -1,4 +1,4 @@
-import type { Edge, Graph, Vertex } from "@/entities/graph";
+import type { Edge, Graph, Vertex } from "./types";
 
 export const SANDBOX_KEY = "wisetask.sandbox.graph";
 

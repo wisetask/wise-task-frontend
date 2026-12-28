@@ -1,0 +1,213 @@
+.algos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 96rem;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.algos__head {
+  display: grid;
+  gap: 2px;
+}
+
+.algos__title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+}
+
+.algos__lead {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.algos__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.algos--wide .algos__layout {
+  grid-template-columns: 15rem minmax(0, 1fr) 22rem;
+}
+
+.algos__picker {
+  grid-column: 1 / -1;
+}
+
+.algos--wide .algos__picker {
+  grid-column: auto;
+}
+
+.algos--no-side .algos__layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.algos--no-side.algos--wide:not(.algos--editing) .algos__layout {
+  grid-template-columns: 15rem minmax(0, 1fr);
+}
+
+.algos--narrow .algos__layout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.algos__stage,
+.algos__side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.algos--narrow .algos__stage,
+.algos--narrow .algos__side {
+  padding: var(--space-3);
+}
+
+.algos__settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.algos__vertex {
+  width: 6rem;
+}
+
+.algos__actions {
+  margin-left: auto;
+}
+
+.algos--narrow .algos__actions {
+  margin-left: 0;
+}
+
+.algos__message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-muted);
+  font-size: var(--font-size-md);
+}
+
+.algos__message--error {
+  background: var(--graph-red-fill);
+}
+
+.algos__library {
+  display: grid;
+  gap: var(--space-3);
+  max-height: 34rem;
+  padding: var(--space-3);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.algos__library-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.algos__library-title {
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+
+.algos__canvas {
+  position: relative;
+  height: clamp(20rem, calc(100vh - 30rem), 40rem);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--graph-canvas-bg);
+}
+
+.algos--editing .algos__canvas {
+  height: clamp(30rem, calc(100vh - 18rem), 44rem);
+}
+
+.algos--narrow .algos__canvas {
+  height: clamp(17rem, 42vh, 26rem);
+}
+
+.algos--narrow.algos--editing .algos__canvas {
+  height: clamp(24rem, 68vh, 40rem);
+}
+
+.algos:not(.algos--wide, .algos--editing) :deep(.graph-zoom > :not(:first-child)) {
+  display: none;
+}
+
+.algos__canvas--dropping {
+  outline: 2px dashed var(--color-accent);
+  outline-offset: -6px;
+}
+
+.algos__editor {
+  height: 100%;
+}
+
+.algos__error {
+  position: absolute;
+  inset: var(--space-3) var(--space-3) auto;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--graph-red-stroke);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+}
+
+.algos__error p {
+  margin: 0;
+}
+
+.algos__error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.algos__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.algos__note {
+  min-height: 4.2em;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  font-size: var(--font-size-md);
+  line-height: 1.4;
+}
+
+.algos__side {
+  gap: var(--space-4);
+}
+
+.algos-fade-enter-active,
+.algos-fade-leave-active {
+  transition: opacity 220ms var(--ease-out);
+}
+
+.algos-fade-enter-from,
+.algos-fade-leave-to {
+  opacity: 0;
+}

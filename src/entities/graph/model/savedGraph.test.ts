@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addEdge, addVertex, bendEdge, createEmptyGraph } from "@/entities/graph";
+import { addEdge, addVertex, bendEdge, createEmptyGraph } from "./operations";
 import { isGraph, loadGraph, SANDBOX_KEY, saveGraph, type GraphStorage } from "./savedGraph";
 
 function memoryStorage(): GraphStorage {
