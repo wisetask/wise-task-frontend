@@ -98,7 +98,7 @@ const countText = computed(() => {
 watch(() => userStore.user?.id ?? "", loadMarks, { immediate: true });
 
 function onLoadMore() {
-  if (hasNext.value && !loading.value && error.value === null) {
+  if (list.value !== null && hasNext.value && !loading.value && error.value === null) {
     loadMore(appliedFilter.value);
   }
 }
