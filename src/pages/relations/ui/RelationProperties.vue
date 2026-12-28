@@ -209,8 +209,14 @@ function toggleExplain(id: PropertyId) {
   font-size: var(--font-size-sm);
   cursor: pointer;
   transition:
+    border-color var(--duration-fast) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out);
+}
+
+.properties__button:hover {
+  border-color: var(--color-accent);
+  color: var(--color-text);
 }
 
 .properties__button[aria-pressed="true"] {
@@ -253,6 +259,11 @@ function toggleExplain(id: PropertyId) {
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+.properties__explain:hover {
+  color: var(--color-accent-hover);
+  text-decoration-thickness: 2px;
 }
 
 .properties__explain:focus-visible {

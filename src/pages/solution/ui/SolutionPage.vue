@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useUserStore } from "@/entities/user";
-import { UiButton } from "@/shared/ui";
+import { UiBackLink, UiButton } from "@/shared/ui";
 import { GraphCanvas } from "@/widgets/graph-editor";
 import {
   checkMarks,
@@ -167,9 +167,9 @@ onBeforeUnmount(() => {
       role="alert"
     >
       <span>{{ loadSolutionErrorText(error) }}</span>
-      <RouterLink v-if="isSolutionMissing(error)" :to="{ name: 'solutions' }">
+      <UiButton v-if="isSolutionMissing(error)" size="sm" :to="{ name: 'solutions' }">
         К моим решениям
-      </RouterLink>
+      </UiButton>
       <UiButton v-else size="sm" @click="load(solutionId)">Повторить</UiButton>
     </div>
     <p v-else-if="isUnsupported" class="solution-page__message">
@@ -180,12 +180,7 @@ onBeforeUnmount(() => {
     <div v-else-if="view !== null" class="solution-page__body">
       <TaskCondition :view="view" :hints="[]" :marks="marks">
         <template #top>
-          <RouterLink class="solution-page__back" :to="{ name: 'solutions' }">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15 6 L9 12 L15 18" />
-            </svg>
-            Мои решения
-          </RouterLink>
+          <UiBackLink :to="{ name: 'solutions' }">Мои решения</UiBackLink>
         </template>
       </TaskCondition>
 
@@ -356,27 +351,6 @@ onBeforeUnmount(() => {
   min-height: 0;
 }
 
-.solution-page__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px var(--space-2) 4px 4px;
-  border-radius: var(--radius-md);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  text-decoration: none;
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out);
-}
-
-.solution-page__back:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-}
-
-.solution-page__back svg,
 .solution-page__arrow svg {
   width: 16px;
   height: 16px;
@@ -386,10 +360,6 @@ onBeforeUnmount(() => {
   stroke-linecap: round;
   stroke-linejoin: round;
   transition: transform var(--duration) var(--ease-spring);
-}
-
-.solution-page__back:hover svg {
-  transform: translateX(-3px);
 }
 
 .solution-page__answer {
@@ -590,7 +560,6 @@ onBeforeUnmount(() => {
   color: var(--color-on-accent);
 }
 
-.solution-page__back:focus-visible,
 .solution-page__arrow:focus-visible,
 .solution-page__nav-dot:focus-visible,
 .solution-page__tool:focus-visible {

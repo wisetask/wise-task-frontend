@@ -363,9 +363,9 @@ function confirmMultiply() {
     <header class="relations__head">
       <h1 class="relations__title">Бинарные отношения</h1>
       <p class="relations__lead">Исследуйте свойства бинарных отношений.</p>
-      <button type="button" class="relations__tour" @click="requestTour">
+      <UiButton class="relations__tour" size="sm" @click="requestTour">
         Как пользоваться страницей
-      </button>
+      </UiButton>
     </header>
 
     <RelationsSetup @generate="onGenerate" @custom="onCustom" />
@@ -541,20 +541,7 @@ function confirmMultiply() {
 
 .relations__tour {
   justify-self: start;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-accent);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.relations__tour:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  margin-top: var(--space-1);
 }
 
 .relations__title {

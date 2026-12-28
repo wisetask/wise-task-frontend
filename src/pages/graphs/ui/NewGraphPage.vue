@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
-import { RouterLink, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
 import { createEmptyGraph, graphFromFileText, toGraphInput } from "@/entities/graph";
 import type { Graph } from "@/entities/graph";
 import { apolloClient } from "@/shared/api";
 import { createId } from "@/shared/lib/createId";
 import {
+  UiBackLink,
   UiButton,
   UiCheckbox,
   UiSegmented,
@@ -162,7 +163,7 @@ async function save() {
 
 <template>
   <main class="new-graph">
-    <RouterLink :to="{ name: 'graphs' }">Библиотека графов</RouterLink>
+    <UiBackLink :to="{ name: 'graphs' }">Библиотека графов</UiBackLink>
     <h1>Новый граф</h1>
     <UiSegmented
       :model-value="mode"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { requestTour } from "@/features/guided-tour";
-import { UiTooltip } from "@/shared/ui";
+import { UiButton, UiTooltip } from "@/shared/ui";
 import { filterHelp, hotkeyHelp } from "../lib/hotkeyHelp";
 import { DEFAULT_HOTKEYS } from "../lib/hotkeys";
 
@@ -81,9 +81,7 @@ onMounted(() => {
       </div>
       <footer class="graph-help__footer">
         <span>Забыли, где что находится?</span>
-        <button type="button" class="graph-help__tour" @click="onTour">
-          Пройти обучение заново
-        </button>
+        <UiButton size="sm" @click="onTour">Пройти обучение заново</UiButton>
       </footer>
     </section>
   </div>
@@ -205,22 +203,6 @@ onMounted(() => {
   border-top: 1px solid var(--color-border);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
-}
-
-.graph-help__tour {
-  padding: 6px var(--space-3);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-md);
-  background: var(--color-accent-muted);
-  color: var(--color-accent);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.graph-help__tour:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
 }
 
 .graph-help__body {

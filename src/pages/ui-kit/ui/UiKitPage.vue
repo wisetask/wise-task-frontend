@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { pathsOfLength, power } from "@/entities/relation";
 import {
+  UiBackLink,
   UiBadge,
   UiButton,
   UiCard,
@@ -127,6 +128,10 @@ function fakeSave() {
         <UiButton variant="primary" :loading="isSaving" @click="fakeSave">
           {{ isSaving ? "Сохраняем" : "Нажми — загрузка" }}
         </UiButton>
+      </div>
+      <div class="ui-kit__row">
+        <UiButton :to="{ name: 'tasks' }">Кнопка-ссылка</UiButton>
+        <UiBackLink :to="{ name: 'tasks' }">Все задачи</UiBackLink>
       </div>
     </section>
 

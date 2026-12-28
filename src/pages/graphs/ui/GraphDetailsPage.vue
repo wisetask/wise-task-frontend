@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from "vue";
-import { RouterLink, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
 import { graphFileName, graphToFileText } from "@/entities/graph";
 import { checkAccess, useUserStore } from "@/entities/user";
 import { apolloClient } from "@/shared/api";
 import { downloadText } from "@/shared/lib/downloadText";
-import { UiButton } from "@/shared/ui";
+import { UiBackLink, UiButton } from "@/shared/ui";
 import { GraphCanvas } from "@/widgets/graph-editor";
 import { DeleteLibraryGraph, loadLibraryGraph, type LibraryGraph } from "@/widgets/graph-library";
 import { PluginOnGraph } from "@/widgets/plugin-runner";
@@ -70,7 +70,7 @@ async function remove() {
 
 <template>
   <main class="graph-details">
-    <RouterLink :to="{ name: 'graphs' }">Библиотека графов</RouterLink>
+    <UiBackLink :to="{ name: 'graphs' }">Библиотека графов</UiBackLink>
     <p v-if="loading" role="status">Загружаем граф…</p>
     <div v-else-if="loadFailed">
       <p role="alert">Не получилось загрузить граф.</p>
@@ -92,9 +92,13 @@ async function remove() {
           <dd v-else>Неориентированный</dd>
         </dl>
         <div class="graph-details__actions">
-          <RouterLink v-if="canUse" :to="{ name: 'constructor', query: { graph: item.id } }">
+          <UiButton
+            v-if="canUse"
+            variant="primary"
+            :to="{ name: 'constructor', query: { graph: item.id } }"
+          >
             Использовать в задаче
-          </RouterLink>
+          </UiButton>
           <UiButton @click="download">Скачать</UiButton>
           <UiButton v-if="canDelete && !confirmDelete" @click="confirmDelete = true">
             Удалить
@@ -103,7 +107,7 @@ async function remove() {
         <div v-if="canDelete && confirmDelete" role="group" aria-label="Подтверждение удаления">
           <p>Удалить этот граф из библиотеки?</p>
           <div class="graph-details__actions">
-            <UiButton :disabled="deleting" variant="primary" @click="remove">Удалить граф</UiButton>
+            <UiButton :disabled="deleting" variant="danger" @click="remove">Удалить граф</UiButton>
             <UiButton
               :disabled="deleting"
               @click="

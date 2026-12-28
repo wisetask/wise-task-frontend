@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RouterLink } from "vue-router";
+import { UiButton } from "@/shared/ui";
 
 defineProps<{ taskId: string; taskName: string }>();
 </script>
@@ -15,9 +15,9 @@ defineProps<{ taskId: string; taskName: string }>();
         Студенты увидят новую версию сразу после сохранения. Старые решения не пересчитываются.
       </span>
     </div>
-    <RouterLink class="edit-banner__back" :to="{ name: 'task', params: { id: taskId } }">
+    <UiButton class="edit-banner__back" size="sm" :to="{ name: 'task', params: { id: taskId } }">
       Отменить
-    </RouterLink>
+    </UiButton>
   </div>
 </template>
 

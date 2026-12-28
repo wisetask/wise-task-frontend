@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, watch } from "vue";
-import { RouterLink } from "vue-router";
 import { UiButton, UiCheckbox, UiTextField } from "@/shared/ui";
 import { GraphMiniature } from "@/widgets/task-view";
 import type { LibraryGraph } from "../api/graphs";
@@ -184,9 +183,9 @@ function loadMore() {
       </template>
       <template v-else>
         <p>В библиотеке пока нет графов.</p>
-        <RouterLink v-if="canCreate && !picker" :to="{ name: 'graph-new' }"
-          >Создать граф</RouterLink
-        >
+        <UiButton v-if="canCreate && !picker" variant="primary" :to="{ name: 'graph-new' }">
+          Создать граф
+        </UiButton>
       </template>
     </div>
     <UiButton

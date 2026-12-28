@@ -147,15 +147,14 @@ function onGenerate() {
     </div>
     <div class="setup__footer">
       <p class="setup__description">{{ kindDescription(kind) }}</p>
-      <button
-        type="button"
-        class="setup__own-toggle"
+      <UiButton
+        size="sm"
         :aria-expanded="ownOpen"
         aria-controls="relations-own"
         @click="ownOpen = !ownOpen"
       >
         {{ ownOpen ? "Скрыть свои пары" : "Ввести свои пары" }}
-      </button>
+      </UiButton>
     </div>
     <p v-if="errorText !== ''" class="setup__error" role="alert">{{ errorText }}</p>
     <form v-if="ownOpen" id="relations-own" class="setup__own" @submit.prevent="onOwn">
@@ -264,24 +263,9 @@ function onGenerate() {
 .setup__footer {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-1) var(--space-3);
-}
-
-.setup__own-toggle {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-accent);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-}
-
-.setup__own-toggle:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
 }
 
 .setup__own {
