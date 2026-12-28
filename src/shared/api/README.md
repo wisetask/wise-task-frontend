@@ -28,6 +28,8 @@ const PluginsCountQuery = graphql(`
 const { result, error } = useQuery(PluginsCountQuery);
 ```
 
+При сборке `graphql()` заменяется готовым запросом, чтобы страница грузила только свои запросы (`build/inlineGraphqlDocuments.ts`). Поэтому запрос пишется прямо в вызове, строкой в обратных кавычках, и всегда с именем.
+
 ### Токены
 
 Бэк при входе, регистрации и сбросе пароля отдаёт пару токенов: короткий `accessToken` и долгий `refreshToken`. Оба лежат в `localStorage`, работа с ними — в `token.ts`:
