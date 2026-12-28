@@ -122,3 +122,26 @@
     transform: translateY(10px);
   }
 }
+
+@media (max-width: 640px) {
+  .solutions-toolbar {
+    position: static;
+    padding: 4px;
+  }
+
+  .solutions-toolbar__search {
+    flex-basis: 100%;
+    padding-left: var(--space-2);
+  }
+
+  .solutions-toolbar__filter {
+    flex: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .solutions-toolbar__clear {
+    width: 36px;
+    height: 36px;
+  }
+}

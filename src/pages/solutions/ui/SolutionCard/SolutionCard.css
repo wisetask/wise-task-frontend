@@ -249,4 +249,14 @@
   .solution-card__thumb {
     display: none;
   }
+
+  .solution-card {
+    padding: var(--space-3) var(--space-4);
+  }
+}
+
+@media (pointer: coarse) {
+  .solution-card__action {
+    height: 40px;
+  }
 }

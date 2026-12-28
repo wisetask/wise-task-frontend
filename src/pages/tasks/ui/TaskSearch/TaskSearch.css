@@ -224,18 +224,18 @@
 }
 
 @media (max-width: 640px) {
-  .task-search {
-    flex-direction: column;
-  }
-
   .task-search--stuck {
     transform: none;
   }
+}
 
-  .task-search__field--category {
-    width: auto;
-    border-top: 1px solid var(--color-border);
-    border-left: none;
-    border-radius: var(--radius-md);
+@media (pointer: coarse) {
+  .task-search__kbd {
+    display: none;
+  }
+
+  .task-search__clear {
+    width: 36px;
+    height: 36px;
   }
 }

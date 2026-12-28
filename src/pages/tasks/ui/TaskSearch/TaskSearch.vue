@@ -3,7 +3,12 @@ import { onBeforeUnmount, onMounted, ref } from "vue";
 import { isTyping } from "../../model/isTyping";
 import { useTypedPlaceholder } from "../../model/useTypedPlaceholder";
 
-const props = defineProps<{ loading: boolean; stuck: boolean; examples: string[] }>();
+const props = defineProps<{
+  loading: boolean;
+  stuck: boolean;
+  examples: string[];
+  nameOnly: boolean;
+}>();
 const emit = defineEmits<{ search: []; clearName: []; clearCategory: [] }>();
 const name = defineModel<string>("name", { required: true });
 const category = defineModel<string>("category", { required: true });
@@ -85,7 +90,7 @@ onBeforeUnmount(() => {
         </button>
       </Transition>
     </label>
-    <label class="task-search__field task-search__field--category">
+    <label v-if="!nameOnly" class="task-search__field task-search__field--category">
       <svg class="task-search__icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4 4 H11 L20 13 L13 20 L4 11 Z" />
         <circle cx="8" cy="8" r="1.5" />

@@ -5,8 +5,9 @@ import { useUserStore } from "@/entities/user";
 import { backdropsAllowed } from "@/shared/lib/backdrops";
 import { staggerDelay } from "@/shared/lib/stagger";
 import { useHoverPreview } from "@/shared/lib/useHoverPreview";
+import { usePageLayout } from "@/shared/lib/usePageLayout";
 import { useReachEnd } from "@/shared/lib/useReachEnd";
-import { UiButton, UiSideCard } from "@/shared/ui";
+import { UiButton, UiChips, UiSideCard } from "@/shared/ui";
 import { recentFeed } from "../model/sideViews";
 import {
   emptySolutionsText,
@@ -53,6 +54,8 @@ const {
 const { continuing, continueFrom } = useContinueTask();
 const { preview, schedule, hide } = useHoverPreview<TaskGroup>(PREVIEW_WIDTH, PREVIEW_HEIGHT);
 
+const root = ref<HTMLElement | null>(null);
+const { hasSides, isPhone } = usePageLayout(root);
 const sentinel = ref<HTMLElement | null>(null);
 const hoveredCategory = ref("");
 useReachEnd(sentinel, showMore);
@@ -84,9 +87,10 @@ watch([filter, query, category], hide);
 </script>
 
 <template>
-  <div class="solutions-page">
+  <div ref="root" class="solutions-page" :class="{ 'solutions-page--sides': hasSides }">
     <SolutionsBackdrop v-if="backdrops" />
     <SolutionCategories
+      v-if="hasSides"
       class="solutions-page__side"
       :categories="categories"
       :active="category"
@@ -104,6 +108,17 @@ watch([filter, query, category], hide);
 
       <template v-else>
         <SolutionsToolbar v-model:query="query" v-model:filter="filter" />
+        <template v-if="!hasSides">
+          <UiChips
+            v-if="categories.length > 0"
+            :options="categories"
+            :active="category"
+            :row="isPhone"
+            label="Категории"
+            @pick="pickCategory"
+          />
+          <StuckTasks v-if="stuck.length > 0" row :groups="stuck" has-solutions />
+        </template>
 
         <p v-if="groups.length > 0 && error === null" class="solutions__count">
           {{ foundText }}
@@ -142,6 +157,7 @@ watch([filter, query, category], hide);
               <SolutionCard
                 :group="group"
                 :continuing="continuing"
+                :compact="isPhone"
                 @pointerenter="onCardEnter(group, $event)"
                 @pointerleave="onCardLeave"
                 @continue="continueFrom(group)"
@@ -170,7 +186,7 @@ watch([filter, query, category], hide);
       </Teleport>
     </main>
 
-    <aside class="solutions-page__side" aria-label="Ещё">
+    <aside v-if="hasSides" class="solutions-page__side" aria-label="Ещё">
       <StuckTasks :groups="stuck" :has-solutions="groups.length > 0" />
       <UiSideCard v-if="feed.length > 0" class="solutions-page__feed" title="Лента попыток">
         <AttemptFeed :items="feed" />

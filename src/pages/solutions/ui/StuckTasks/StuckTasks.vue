@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
 import { sideStaggerDelay } from "@/shared/lib/stagger";
-import { UiSideCard } from "@/shared/ui";
+import { UiScrollRow, UiSideCard } from "@/shared/ui";
 import { attemptsText, type TaskGroup } from "../../model/solutionList";
 import AttemptStar from "../AttemptStar.vue";
 
 const STAR_ATTEMPTS = 10;
 
-defineProps<{ groups: TaskGroup[]; hasSolutions: boolean }>();
+defineProps<{ groups: TaskGroup[]; hasSolutions: boolean; row?: boolean }>();
 </script>
 
 <template>
@@ -19,7 +19,12 @@ defineProps<{ groups: TaskGroup[]; hasSolutions: boolean }>();
           : "Здесь появятся задачи, которые пока не получились."
       }}
     </p>
-    <ul v-else class="stuck-tasks__list">
+    <component
+      :is="row ? UiScrollRow : 'ul'"
+      v-else
+      :tag="row ? 'ul' : undefined"
+      :class="row ? 'stuck-tasks__row' : 'stuck-tasks__list'"
+    >
       <li
         v-for="(group, index) in groups"
         :key="group.key"
@@ -36,12 +41,13 @@ defineProps<{ groups: TaskGroup[]; hasSolutions: boolean }>();
           <span class="stuck-tasks__words">
             <span class="stuck-tasks__name">{{ group.taskName }}</span>
             <span class="stuck-tasks__meta">
-              {{ attemptsText(group.attempts.length) }}, пока без верной
+              {{ attemptsText(group.attempts.length)
+              }}<template v-if="!row">, пока без верной</template>
             </span>
           </span>
         </RouterLink>
       </li>
-    </ul>
+    </component>
   </UiSideCard>
 </template>
 

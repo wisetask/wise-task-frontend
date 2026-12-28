@@ -6,6 +6,7 @@ import {
   UiButton,
   UiCard,
   UiCheckbox,
+  UiChips,
   UiEmptyState,
   UiIconButton,
   UiSegmented,
@@ -32,8 +33,10 @@ const email = ref("");
 const password = ref("");
 const remember = ref(true);
 const mode = ref("edit");
+const chip = ref("Деревья");
 const gridShown = ref(false);
 
+const CHIPS = ["Деревья", "Пути", "Раскраска"];
 const MODE_OPTIONS: UiSegmentedOption[] = [
   { value: "edit", label: "Правка" },
   { value: "view", label: "Просмотр" },
@@ -213,6 +216,12 @@ function fakeSave() {
         <UiBadge tone="neutral">12</UiBadge>
         <UiBadge size="md">Автор</UiBadge>
       </div>
+      <UiChips
+        :options="CHIPS"
+        :active="chip"
+        label="Категории"
+        @pick="chip = chip === $event ? '' : $event"
+      />
       <div class="ui-kit__stack">
         <UiCard title="Карточка" lead="Серая строка под заголовком.">
           <template #actions>

@@ -56,6 +56,18 @@
   gap: var(--space-1);
 }
 
+.stuck-tasks__row {
+  padding: 0;
+}
+
+.stuck-tasks__row .stuck-tasks__item {
+  width: 210px;
+}
+
+.stuck-tasks__row .stuck-tasks__link {
+  padding: 0 var(--space-1);
+}
+
 .stuck-tasks__link {
   display: flex;
   align-items: center;

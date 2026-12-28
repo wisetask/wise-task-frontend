@@ -35,7 +35,10 @@ function edgePath([from, to]: number[]): string {
     <div class="tasks-header__heading">
       <h1 class="tasks-header__title">Задачи</h1>
     </div>
-    <svg v-if="backdrops" class="tasks-header__art" viewBox="0 0 162 54" aria-hidden="true">
+    <div v-if="$slots.default" class="tasks-header__aside">
+      <slot />
+    </div>
+    <svg v-else-if="backdrops" class="tasks-header__art" viewBox="0 0 162 54" aria-hidden="true">
       <path
         v-for="(edge, index) in EDGES"
         :key="'edge-' + index"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { categoryStyle } from "@/shared/lib/categoryColor";
 import { sideStaggerDelay } from "@/shared/lib/stagger";
 import { UiSideCard } from "@/shared/ui";
 import { useActiveIndicator } from "../../model/useActiveIndicator";
@@ -54,6 +55,7 @@ const indicator = useActiveIndicator(list, ".solution-categories__button--active
             'solution-categories__button--active': active === category,
             'solution-categories__button--glow': hovered === category && active !== category,
           }"
+          :style="categoryStyle(category)"
           :aria-pressed="active === category"
           :title="category"
           @click="emit('pick', category)"

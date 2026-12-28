@@ -51,7 +51,12 @@ const selected = computed({
         </button>
       </Transition>
     </label>
-    <UiSegmented v-model="selected" :options="OPTIONS" label="Какие задачи показать" />
+    <UiSegmented
+      v-model="selected"
+      class="solutions-toolbar__filter"
+      :options="OPTIONS"
+      label="Какие задачи показать"
+    />
   </div>
 </template>
 

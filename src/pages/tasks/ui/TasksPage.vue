@@ -7,8 +7,9 @@ import { canExpand, expandGhost } from "@/shared/lib/expandGhost";
 import { forgetRecentTasks, readRecentTasks, type RecentTask } from "@/shared/lib/recentTasks";
 import { staggerDelay } from "@/shared/lib/stagger";
 import { useHoverPreview } from "@/shared/lib/useHoverPreview";
+import { usePageLayout } from "@/shared/lib/usePageLayout";
 import { useReachEnd } from "@/shared/lib/useReachEnd";
-import { UiButton } from "@/shared/ui";
+import { UiButton, UiChips } from "@/shared/ui";
 import { wantsKonigsberg } from "../model/searchMotion";
 import { foundText, loadErrorText, randomTask, type TaskListItem } from "../model/taskList";
 import { useCardLinks } from "../model/useCardLinks";
@@ -19,10 +20,10 @@ import { useTaskList } from "../model/useTaskList";
 import { useTaskMarks } from "../model/useTaskMarks";
 import { useTaskSearch } from "../model/useTaskSearch";
 import CardLinks from "./CardLinks/CardLinks.vue";
-import CategoryChips from "./CategoryChips/CategoryChips.vue";
 import KonigsbergScene from "./KonigsbergScene.vue";
 import LoadingDots from "./LoadingDots/LoadingDots.vue";
 import LuckyTask from "./LuckyTask/LuckyTask.vue";
+import RecentRow from "./RecentRow/RecentRow.vue";
 import RecentTasks from "./RecentTasks/RecentTasks.vue";
 import ScrollTopButton from "./ScrollTopButton/ScrollTopButton.vue";
 import TaskCard from "./TaskCard/TaskCard.vue";
@@ -58,11 +59,13 @@ const { examples, chipCategories, sideCategories } = useSeenTasks(tasks);
 const { marks, load: loadMarks } = useTaskMarks();
 const { preview, schedule, hide } = useHoverPreview<TaskListItem>(PREVIEW_WIDTH, PREVIEW_HEIGHT);
 
+const root = ref<HTMLElement | null>(null);
 const page = ref<HTMLElement | null>(null);
 const list = ref<HTMLElement | null>(null);
 const sentinel = ref<HTMLElement | null>(null);
 const recent = ref<RecentTask[]>(readRecentTasks());
 
+const { hasSides, isPhone } = usePageLayout(root);
 const shownCount = useCountUp(totalCount);
 const linkScene = useCardLinks(page, list);
 const { scroller, stuck, showTop, scrollToTop } = usePageScroll(page, hide);
@@ -72,6 +75,14 @@ const backdrops = computed(() => backdropsAllowed());
 const showKonigsberg = computed(() =>
   wantsKonigsberg(appliedFilter.value.name, searching.value ? null : totalCount.value),
 );
+
+const chips = computed(() => {
+  const active = activeCategory.value;
+  if (!isPhone.value || active === "" || chipCategories.value.includes(active)) {
+    return chipCategories.value;
+  }
+  return [active, ...chipCategories.value];
+});
 
 const countText = computed(() => {
   if (shownCount.value === null) {
@@ -119,9 +130,10 @@ onMounted(runSearch);
 </script>
 
 <template>
-  <div class="tasks-page">
+  <div ref="root" class="tasks-page" :class="{ 'tasks-page--sides': hasSides }">
     <TasksBackdrop v-if="backdrops" :category="activeCategory" />
     <TaskCategories
+      v-if="hasSides"
       class="tasks-page__side"
       :categories="sideCategories"
       :active="activeCategory"
@@ -129,22 +141,36 @@ onMounted(runSearch);
     />
 
     <main ref="page" class="tasks">
-      <TasksHeader :backdrops="backdrops" />
+      <TasksHeader :backdrops="backdrops">
+        <template v-if="!hasSides" #default>
+          <LuckyTask compact :total="totalCount" :pick="pickLucky" @open="openLucky" />
+        </template>
+      </TasksHeader>
       <TaskSearch
         v-model:name="filter.name"
         v-model:category="filter.category"
         :loading="loading"
         :stuck="stuck"
         :examples="examples"
+        :name-only="isPhone"
         @search="runSearch"
         @clear-name="clearName"
         @clear-category="clearCategory"
       />
-      <CategoryChips
-        v-if="chipCategories.length > 0"
-        :categories="chipCategories"
+      <UiChips
+        v-if="!hasSides && chips.length > 0"
+        :options="chips"
         :active="activeCategory"
+        :row="isPhone"
+        label="Частые категории"
         @pick="pickCategory"
+      />
+      <RecentRow
+        v-if="!hasSides && recent.length > 0"
+        :tasks="recent"
+        :marks="marks"
+        @clear="clearRecent"
+        @open="openTask"
       />
 
       <p v-if="countText !== '' && error === null" class="tasks__count" aria-live="polite">
@@ -227,7 +253,7 @@ onMounted(runSearch);
       <ScrollTopButton :shown="showTop" @click="scrollToTop" />
     </main>
 
-    <aside class="tasks-page__side" aria-label="Ещё">
+    <aside v-if="hasSides" class="tasks-page__side" aria-label="Ещё">
       <LuckyTask :total="totalCount" :pick="pickLucky" @open="openLucky" />
       <RecentTasks
         v-if="recent.length > 0"
