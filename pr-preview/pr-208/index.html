@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WiseTask — задачи и алгоритмы на графах</title>
+    <meta
+      name="description"
+      content="Графы в браузере: рисуйте их в песочнице, решайте задачи с автоматической проверкой и смотрите алгоритмы по шагам."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#1257e6" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="WiseTask" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:title" content="WiseTask — задачи и алгоритмы на графах" />
+    <meta
+      property="og:description"
+      content="Графы в браузере: рисуйте их в песочнице, решайте задачи с автоматической проверкой и смотрите алгоритмы по шагам."
+    />
+    <meta property="og:url" content="https://wisetask.ru/" />
+    <meta property="og:image" content="https://wisetask.ru/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://wisetask.ru/" />
+    <link rel="icon" href="/wise-task-frontend/pr-preview/pr-208/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/wise-task-frontend/pr-preview/pr-208/favicon-96.png" type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href="/wise-task-frontend/pr-preview/pr-208/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        var match = window.location.pathname.match(/^(.*\/pr-preview\/pr-\d+\/)(.+)$/);
+        if (match !== null) {
+          var rest = match[2] + window.location.search + window.location.hash;
+          window.location.replace(match[1] + "?preview-path=" + encodeURIComponent(rest));
+        }
+      })();
+    </script>
+    <script>
+      (function () {
+        var theme = null;
+        try {
+          theme = localStorage.getItem("wisetask.theme");
+        } catch (error) {
+          theme = null;
+        }
+        if (theme !== "night") {
+          theme = "day";
+        }
+        document.documentElement.dataset.theme = theme;
+        var motion = null;
+        try {
+          motion = localStorage.getItem("wisetask.motion");
+        } catch (error) {
+          motion = null;
+        }
+        document.documentElement.dataset.motion = motion === "off" ? "off" : "on";
+        var backdrops = null;
+        try {
+          backdrops = localStorage.getItem("wisetask.backdrops");
+        } catch (error) {
+          backdrops = null;
+        }
+        document.documentElement.dataset.backdrops = backdrops === "on" ? "on" : "off";
+      })();
+    </script>
+    <script type="module" crossorigin src="/wise-task-frontend/pr-preview/pr-208/assets/index-DwUGoQUH.js"></script>
+    <link rel="modulepreload" crossorigin href="/wise-task-frontend/pr-preview/pr-208/assets/vendor-CNbvYI5M.js">
+    <link rel="stylesheet" crossorigin href="/wise-task-frontend/pr-preview/pr-208/assets/index-O8YhWrLh.css">
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>
