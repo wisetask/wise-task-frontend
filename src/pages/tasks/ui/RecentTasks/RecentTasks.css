@@ -11,8 +11,7 @@
   list-style: none;
 }
 
-.recent-tasks__link:focus-visible,
-.recent-tasks__clear:focus-visible {
+.recent-tasks__link:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -26,20 +25,6 @@
 .recent-tasks__solved {
   stroke: var(--color-success) !important;
   stroke-width: 2.6 !important;
-}
-
-.recent-tasks__clear {
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.recent-tasks__clear:hover {
-  color: var(--color-danger);
 }
 
 .recent-tasks__link {

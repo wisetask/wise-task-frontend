@@ -25,8 +25,7 @@ import { isTaskMissing, loadTaskErrorText, solveErrorText } from "../model/error
 import { useSolve } from "../model/useSolve";
 import { useTask } from "../model/useTask";
 import { useNextTask } from "../model/useTaskExtras";
-import TaskDeleteButton from "./TaskDeleteButton.vue";
-import TaskEditLink from "./TaskEditLink.vue";
+import TaskOwnerActions from "./TaskOwnerActions/TaskOwnerActions.vue";
 
 const SPARKS = burstSparks(18);
 const FLASH_TIME = 1400;
@@ -281,8 +280,7 @@ onBeforeUnmount(() => {
             </svg>
             {{ checkLabel }}
           </button>
-          <TaskEditLink v-if="canChange" :task-id="view.id" />
-          <TaskDeleteButton
+          <TaskOwnerActions
             v-if="canChange"
             :task-id="view.id"
             :task-name="view.name"
@@ -359,9 +357,9 @@ onBeforeUnmount(() => {
                         <path d="M5 12 H19 M13 6 L19 12 L13 18" />
                       </svg>
                     </RouterLink>
-                    <RouterLink class="task-page__to-list" :to="{ name: 'tasks' }">
-                      К списку задач
-                    </RouterLink>
+                    <UiButton class="task-page__to-list" :to="{ name: 'tasks' }"
+                      >К списку задач</UiButton
+                    >
                   </template>
                 </CheckResultNotice>
                 <div

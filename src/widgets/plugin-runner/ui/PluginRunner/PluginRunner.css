@@ -58,26 +58,6 @@
   gap: var(--space-2);
 }
 
-.plugin-runner__file {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-accent);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-}
-
-.plugin-runner__file:hover {
-  text-decoration: underline;
-}
-
-.plugin-runner__file:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
-}
-
 .plugin-runner__note {
   margin: 0;
   color: var(--color-text-muted);

@@ -67,7 +67,7 @@ async function onSubmit() {
         <UiButton type="submit" variant="danger" :disabled="!confirmed" :loading="loading">
           Удалить навсегда
         </UiButton>
-        <UiButton variant="ghost" @click="cancel">Отмена</UiButton>
+        <UiButton @click="cancel">Отмена</UiButton>
       </div>
     </form>
   </div>
