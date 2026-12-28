@@ -1,0 +1,116 @@
+.solutions-header {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.solutions-header__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  animation: solutions-rise 420ms var(--ease-out) backwards;
+}
+
+.solutions-header__title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.solutions-header__lead {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.solutions-header__art {
+  flex-shrink: 0;
+  width: 178px;
+  height: 54px;
+  margin-left: auto;
+  overflow: visible;
+}
+
+.solutions-header__route {
+  fill: none;
+  stroke: var(--graph-edge);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: solutions-draw 900ms var(--ease-out) 100ms backwards;
+}
+
+.solutions-header__dot {
+  fill: var(--graph-red-fill);
+  stroke: var(--color-danger);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: solutions-node 460ms var(--ease-spring) backwards;
+}
+
+.solutions-header__dot--ok {
+  fill: var(--graph-green-fill);
+  stroke: var(--color-success);
+  animation:
+    solutions-node 460ms var(--ease-spring) backwards,
+    solutions-goal 3s ease-out 1.4s infinite;
+}
+
+.solutions-header__token {
+  fill: var(--graph-active);
+  filter: drop-shadow(0 0 4px var(--graph-active));
+}
+
+@keyframes solutions-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes solutions-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes solutions-node {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+@keyframes solutions-goal {
+  0%,
+  60%,
+  100% {
+    transform: scale(1);
+    filter: none;
+  }
+  70% {
+    transform: scale(1.35);
+    filter: drop-shadow(0 0 6px var(--color-success));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .solutions-header__dot--ok {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .solutions-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .solutions-header__art {
+    display: none;
+  }
+}

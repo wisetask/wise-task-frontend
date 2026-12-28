@@ -10,6 +10,7 @@ import {
   UiIconButton,
   UiSegmented,
   UiSelect,
+  UiSideCard,
   UiTextField,
   UiTooltip,
   type UiSegmentedOption,
@@ -222,6 +223,12 @@ function fakeSave() {
         <UiCard title="Опасное действие" size="lg" tone="danger">
           <UiButton variant="danger">Удалить</UiButton>
         </UiCard>
+        <UiSideCard title="Карточка боковой колонки">
+          <template #actions>
+            <UiButton size="sm">Очистить</UiButton>
+          </template>
+          <p>Мельче обычной, приподнимается при наведении.</p>
+        </UiSideCard>
         <UiEmptyState text="Ничего не нашли.">
           <template #actions>
             <UiButton size="sm">Сбросить фильтры</UiButton>

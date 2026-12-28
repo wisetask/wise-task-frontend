@@ -1,0 +1,113 @@
+.tasks-header {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.tasks-header__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  animation: tasks-rise 420ms var(--ease-out) both;
+}
+
+.tasks-header__title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.tasks-header__art {
+  flex-shrink: 0;
+  width: 162px;
+  height: 54px;
+  margin-left: auto;
+  overflow: visible;
+}
+
+.tasks-header__edge {
+  fill: none;
+  stroke: var(--graph-edge);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: tasks-draw 520ms var(--ease-out) both;
+}
+
+.tasks-header__node {
+  fill: var(--graph-vertex-fill);
+  stroke: var(--graph-vertex-stroke);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    tasks-node-pop 460ms var(--ease-spring) both,
+    tasks-breathe 3.2s ease-in-out 1.4s infinite;
+}
+
+.tasks-header__token {
+  fill: var(--graph-active);
+  filter: drop-shadow(0 0 4px var(--graph-active));
+}
+
+.tasks-header__sky {
+  position: absolute;
+  top: -40px;
+  left: -60px;
+  z-index: 0;
+  width: calc(100% + 120px);
+  height: calc(100% + 56px);
+  pointer-events: none;
+}
+
+.tasks-header > :not(.tasks-header__sky) {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes tasks-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes tasks-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tasks-node-pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+@keyframes tasks-breathe {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tasks-header__node {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .tasks-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tasks-header__art {
+    display: none;
+  }
+}
