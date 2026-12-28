@@ -1,0 +1,43 @@
+.intro {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.intro__name {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.intro__cost {
+  padding: 1px var(--space-2);
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.intro__about {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  z-index: 5;
+  width: min(520px, 100%);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+  line-height: 1.55;
+  animation: intro-in 200ms var(--ease-out);
+}
+
+@keyframes intro-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}

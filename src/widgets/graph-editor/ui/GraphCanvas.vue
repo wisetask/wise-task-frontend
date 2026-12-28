@@ -116,10 +116,11 @@ const guides = ref<Guide[]>([]);
 const GROW_DISTANCE = VERTEX_RADIUS * 2.5;
 
 const components = computed(() => {
-  if (!props.showComponents) {
-    return null;
+  const groups = props.algorithmStep?.groups;
+  if (groups !== undefined && Object.keys(groups).length > 0) {
+    return groups;
   }
-  return componentOf(props.graph);
+  return props.showComponents ? componentOf(props.graph) : null;
 });
 
 function componentOfVertex(id: string): number | null {
@@ -138,7 +139,8 @@ function componentOfEdge(edgeId: string): number | null {
   if (edge === undefined) {
     return null;
   }
-  return componentOfVertex(edge.source);
+  const part = componentOfVertex(edge.source);
+  return part === componentOfVertex(edge.target) ? part : null;
 }
 
 function componentDelay(id: string): number {

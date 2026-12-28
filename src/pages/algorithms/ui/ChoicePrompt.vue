@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { isRightAnswer, type Choice } from "@/entities/graph";
+import { UiButton } from "@/shared/ui";
 
 const props = defineProps<{
   choice: Choice;
@@ -84,19 +85,21 @@ function verdict(): string {
       </div>
     </Transition>
     <div class="prompt__actions">
-      <button v-if="!answered" type="button" class="prompt__reveal" @click="emit('reveal')">
+      <UiButton v-if="!answered" size="sm" variant="ghost" @click="emit('reveal')">
         Показать ответ
-      </button>
-      <button
+      </UiButton>
+      <UiButton
         v-if="!answered && choice.multiple"
-        type="button"
-        class="prompt__next"
+        size="sm"
+        variant="primary"
         :disabled="picked.length === 0"
         @click="emit('submit')"
       >
         Проверить
-      </button>
-      <button v-else type="button" class="prompt__next" @click="emit('next')">Дальше</button>
+      </UiButton>
+      <UiButton v-else-if="answered" size="sm" variant="primary" @click="emit('next')">
+        Дальше
+      </UiButton>
     </div>
     <span
       v-if="continueIn > 0"
@@ -169,9 +172,7 @@ function verdict(): string {
   transform: translateY(-2px);
 }
 
-.prompt__option:focus-visible,
-.prompt__reveal:focus-visible,
-.prompt__next:focus-visible {
+.prompt__option:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -233,35 +234,6 @@ function verdict(): string {
 .prompt__option--missed {
   border-style: dashed;
   border-color: var(--graph-green-stroke);
-}
-
-.prompt__next:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.prompt__reveal {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-text-muted);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.prompt__next {
-  height: var(--control-height-sm);
-  padding: 0 var(--space-4);
-  border: none;
-  border-radius: var(--radius-md);
-  background: var(--color-accent);
-  color: var(--color-on-accent, #fff);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .prompt__timer {
