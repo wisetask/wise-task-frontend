@@ -115,13 +115,16 @@ export function runPrim(graph: Graph, startId: string): Trace {
     const choice = singleChoice(
       "Какое ребро добавим в дерево?",
       nearTreeOptions(graph, recorder.visited, recorder.treeEdges),
-      best.edge.id,
+      candidates
+        .filter((candidate) => candidate.weight === best.weight)
+        .map((candidate) => candidate.edge.id),
       "Подходят только рёбра, у которых один конец в дереве, а другой снаружи; из них берём самое лёгкое — " +
         best.title +
         " с весом " +
         best.weight +
-        ". Ребро между двумя вершинами дерева замкнуло бы цикл.",
+        ". Если таких несколько, подойдёт любое. Ребро между двумя вершинами дерева замкнуло бы цикл.",
       recorder.steps.length,
+      { kind: "edges" },
     );
     recorder.structure = [];
     recorder.frontier = [];
@@ -263,6 +266,8 @@ export function runKruskal(graph: Graph): Trace {
     const second = findRoot(parent, candidate.to);
     const takes = first !== second;
     const choice: Choice = {
+      kind: "options",
+      fixed: [],
       question: "Возьмём ребро " + candidate.title + "?",
       options: [
         { id: "take", label: "Взять" },
@@ -418,6 +423,7 @@ export function runTopologicalSort(graph: Graph): Trace {
         ready,
         why,
         recorder.steps.length,
+        { kind: "vertices" },
       );
     }
     queue.shift();

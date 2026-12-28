@@ -1,116 +1,3 @@
-<script setup lang="ts">
-import { computed } from "vue";
-import { isRightAnswer, type Choice } from "@/entities/graph";
-import { UiButton } from "@/shared/ui";
-
-const props = defineProps<{
-  choice: Choice;
-  picked: string[];
-  answered: boolean;
-  continueIn: number;
-}>();
-
-const emit = defineEmits<{ pick: [id: string]; submit: []; reveal: []; next: [] }>();
-
-const tried = computed(() => props.answered && props.picked.length > 0);
-const correct = computed(() => isRightAnswer(props.choice, props.picked));
-
-function optionClass(id: string): string {
-  const chosen = props.picked.includes(id);
-  const right = props.choice.answers.includes(id);
-  if (!props.answered) {
-    return chosen ? "prompt__option--chosen" : "";
-  }
-  if (right && chosen) {
-    return "prompt__option--answer";
-  }
-  if (right) {
-    return "prompt__option--missed";
-  }
-  if (chosen) {
-    return "prompt__option--wrong";
-  }
-  return "prompt__option--muted";
-}
-
-function verdict(): string {
-  if (!tried.value) {
-    return "Ответ";
-  }
-  if (correct.value) {
-    return "Верно";
-  }
-  return "Не совсем";
-}
-</script>
-
-<template>
-  <section
-    class="prompt"
-    :class="{ 'prompt--answered': answered }"
-    aria-labelledby="prompt-question"
-  >
-    <p class="prompt__badge">Ваш ход</p>
-    <h3 id="prompt-question" class="prompt__question">{{ choice.question }}</h3>
-    <p v-if="choice.multiple && !answered" class="prompt__hint">
-      Отметьте все подходящие варианты и нажмите «Проверить».
-    </p>
-    <div class="prompt__options" role="group" :aria-label="choice.question">
-      <button
-        v-for="(option, position) in choice.options"
-        :key="option.id"
-        type="button"
-        class="prompt__option"
-        :class="optionClass(option.id)"
-        :style="{ '--option-order': position }"
-        :disabled="answered"
-        :aria-pressed="choice.multiple ? picked.includes(option.id) : undefined"
-        @click="emit('pick', option.id)"
-      >
-        {{ option.label }}
-      </button>
-    </div>
-    <Transition name="prompt-feedback">
-      <div
-        v-if="answered"
-        class="prompt__feedback"
-        :class="{
-          'prompt__feedback--right': tried && correct,
-          'prompt__feedback--wrong': tried && !correct,
-        }"
-        role="status"
-      >
-        <strong>{{ verdict() }}.</strong>
-        {{ choice.why }}
-      </div>
-    </Transition>
-    <div class="prompt__actions">
-      <UiButton v-if="!answered" size="sm" variant="ghost" @click="emit('reveal')">
-        Показать ответ
-      </UiButton>
-      <UiButton
-        v-if="!answered && choice.multiple"
-        size="sm"
-        variant="primary"
-        :disabled="picked.length === 0"
-        @click="emit('submit')"
-      >
-        Проверить
-      </UiButton>
-      <UiButton v-else-if="answered" size="sm" variant="primary" @click="emit('next')">
-        Дальше
-      </UiButton>
-    </div>
-    <span
-      v-if="continueIn > 0"
-      class="prompt__timer"
-      :style="{ animationDuration: continueIn + 'ms' }"
-      aria-hidden="true"
-    />
-  </section>
-</template>
-
-<style scoped>
 .prompt {
   position: relative;
   overflow: hidden;
@@ -214,15 +101,37 @@ function verdict(): string {
 
 .prompt__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-3);
+  gap: var(--space-2);
+}
+
+.prompt__help {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1);
+  margin: 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-1));
 }
 
 .prompt__hint {
   margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+}
+
+.prompt__picked {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.prompt__retry {
+  margin: 0;
+  color: var(--graph-red-stroke);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  animation: prompt-shake 320ms var(--ease-out);
 }
 
 .prompt__option--chosen {
@@ -267,6 +176,18 @@ function verdict(): string {
   transform: translateY(-4px);
 }
 
+@keyframes prompt-shake {
+  25% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
 @keyframes prompt-in {
   from {
     opacity: 0;
@@ -286,4 +207,11 @@ function verdict(): string {
     transform: scale(1.08);
   }
 }
-</style>
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt,
+  .prompt__option,
+  .prompt__retry {
+    animation: none;
+  }
+}

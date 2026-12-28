@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { useUserStore } from "@/entities/user";
+import { motionAllowed } from "@/shared/lib/motion";
 import { usePageLayout } from "@/shared/lib/usePageLayout";
 import { UiButton, UiSegmented, UiSelect, type UiSegmentedOption } from "@/shared/ui";
 import { GraphCanvas, GraphEditor } from "@/widgets/graph-editor";
 import { GraphLibraryPicker, type LibraryGraph } from "@/widgets/graph-library";
+import { canvasAnswer } from "../lib/answerMarks";
 import { useAlgorithm } from "../model/useAlgorithm";
 import { useGraphUpload } from "../model/useGraphUpload";
 import { usePlayer } from "../model/usePlayer";
 import { useStepKeys } from "../model/useStepKeys";
 import AlgorithmIntro from "./AlgorithmIntro/AlgorithmIntro.vue";
 import AlgorithmPicker from "./AlgorithmPicker/AlgorithmPicker.vue";
-import ChoicePrompt from "./ChoicePrompt.vue";
+import ChoicePrompt from "./ChoicePrompt/ChoicePrompt.vue";
 import GraphActions from "./GraphActions/GraphActions.vue";
 import PseudoCode from "./PseudoCode.vue";
 import StepControls from "./StepControls.vue";
@@ -50,7 +52,38 @@ const isDropping = ref(false);
 
 const steps = computed(() => trace.value.steps);
 const player = usePlayer(steps);
-const { step, index, playing, pending, answered, picked, continueIn, mode, speed } = player;
+const { step, index, playing, pending, answered, picked, direct, missed, continueIn, mode, speed } =
+  player;
+
+const answerOnGraph = computed(() =>
+  canvasAnswer(pending.value, {
+    picked: picked.value,
+    answered: answered.value,
+    missed: missed.value,
+  }),
+);
+
+const promptProps = computed(() =>
+  pending.value === null
+    ? null
+    : {
+        graph: graph.value,
+        choice: pending.value,
+        picked: picked.value,
+        answered: answered.value,
+        direct: direct.value,
+        missed: missed.value,
+        continueIn: continueIn.value,
+      },
+);
+const promptEvents = {
+  pick: player.pick,
+  submit: player.submit,
+  hint: player.hint,
+  reveal: player.reveal,
+  next: player.continueNow,
+};
+const prompt = ref<InstanceType<typeof ChoicePrompt> | null>(null);
 
 const sideStep = computed(() => (editing.value ? null : step.value));
 
@@ -77,6 +110,13 @@ const shownGraph = computed(() => {
 watch(editing, async () => {
   await nextTick();
   editor.value?.fitView();
+});
+
+watch(prompt, (shown) => {
+  const element: unknown = shown?.$el;
+  if (element instanceof HTMLElement) {
+    element.scrollIntoView({ block: "nearest", behavior: motionAllowed() ? "smooth" : "auto" });
+  }
 });
 
 useStepKeys({
@@ -214,6 +254,8 @@ function onDrop(event: DragEvent) {
             :graph="shownGraph"
             readonly
             :algorithm-step="step"
+            :answer="answerOnGraph"
+            @answer="player.pick"
           />
           <Transition name="algos-fade">
             <div v-if="!editing && trace.error !== ''" class="algos__error" role="alert">
@@ -238,16 +280,11 @@ function onDrop(event: DragEvent) {
           </p>
           <Transition name="algos-fade" mode="out-in">
             <ChoicePrompt
-              v-if="pending !== null"
+              v-if="isNarrow && promptProps !== null"
               :key="index"
-              :choice="pending"
-              :picked="picked"
-              :answered="answered"
-              :continue-in="continueIn"
-              @pick="player.pick"
-              @submit="player.submit"
-              @reveal="player.reveal"
-              @next="player.continueNow"
+              ref="prompt"
+              v-bind="promptProps"
+              v-on="promptEvents"
             />
           </Transition>
           <StepControls
@@ -268,6 +305,14 @@ function onDrop(event: DragEvent) {
       </section>
 
       <aside v-if="sideStep !== null" class="algos__side">
+        <Transition name="algos-fade" mode="out-in">
+          <ChoicePrompt
+            v-if="!isNarrow && promptProps !== null"
+            :key="index"
+            v-bind="promptProps"
+            v-on="promptEvents"
+          />
+        </Transition>
         <StepState
           :step="sideStep"
           :index="index"

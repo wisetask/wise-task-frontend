@@ -73,6 +73,7 @@ export function runColoring(graph: Graph): Trace {
         best,
         `${reason}. Берём наибольшую насыщенность, при равной — наибольшую степень, затем меньший номер.`,
         recorder.steps.length,
+        { kind: "vertices" },
       ),
     });
     let free = 1;

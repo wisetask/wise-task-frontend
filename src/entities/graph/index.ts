@@ -49,7 +49,14 @@ export {
   vertexDegree,
 } from "./model/statistics";
 export { graphNeighbors, splitIntoComponents } from "./model/connectivity";
-export type { Choice, ChoiceOption, TableRow, Trace, TraceStep } from "./algorithms/trace";
+export type {
+  AnswerKind,
+  Choice,
+  ChoiceOption,
+  TableRow,
+  Trace,
+  TraceStep,
+} from "./algorithms/trace";
 export { compareNames, isRightAnswer, nameOf, NONE_OPTION } from "./algorithms/trace";
 export { runBfs, runBipartite, runComponents, runDfs } from "./algorithms/traversals";
 export {

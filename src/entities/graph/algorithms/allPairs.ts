@@ -239,6 +239,7 @@ export function runCenter(graph: Graph): Trace {
       center,
       `Центр — вершины с наименьшим эксцентриситетом, здесь он равен ${radius}.`,
       recorder.steps.length,
+      { kind: "vertices" },
     ),
   });
   return finished(recorder);

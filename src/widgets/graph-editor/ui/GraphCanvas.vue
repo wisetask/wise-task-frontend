@@ -50,6 +50,7 @@ import {
   type EditorTool,
   type GraphSelection,
 } from "../lib/selection";
+import type { CanvasAnswer } from "../lib/canvasAnswer";
 import { useBoxSelect } from "../lib/useBoxSelect";
 import { useCanvasMenu } from "../lib/useCanvasMenu";
 import { allowEverything, type EditorRules } from "../lib/rules";
@@ -60,6 +61,7 @@ import { useEdgeDrag } from "../lib/useEdgeDrag";
 import { useGraphEdits } from "../lib/useGraphEdits";
 import { useVertexDrag } from "../lib/useVertexDrag";
 import { useViewport } from "../lib/useViewport";
+import GraphAnswerMarks from "./GraphAnswerMarks/GraphAnswerMarks.vue";
 import GraphArrowMarkers from "./GraphArrowMarkers.vue";
 import GraphContextMenu from "./GraphContextMenu.vue";
 import GraphEdgeItem from "./GraphEdgeItem.vue";
@@ -82,6 +84,7 @@ const props = withDefaults(
     glowIds?: string[];
     algorithmStep?: TraceStep | null;
     showComponents?: boolean;
+    answer?: CanvasAnswer | null;
   }>(),
   {
     tool: "select",
@@ -96,6 +99,7 @@ const props = withDefaults(
     glowIds: () => [],
     algorithmStep: null,
     showComponents: false,
+    answer: null,
   },
 );
 
@@ -104,6 +108,7 @@ const emit = defineEmits<{
   "update:selection": [selection: GraphSelection | null];
   "before-change": [graph: Graph];
   "triple-click": [];
+  answer: [id: string];
 }>();
 
 const svgElement = ref<SVGSVGElement | null>(null);
@@ -711,6 +716,8 @@ const canvasClasses = computed(() => {
     {
       "graph-canvas__svg--scrolls": viewOnly.value && !props.panMode,
       "graph-canvas__svg--space": props.panMode,
+      "graph-canvas__svg--answer-vertex": props.answer?.open && props.answer.kind === "vertex",
+      "graph-canvas__svg--answer-edge": props.answer?.open && props.answer.kind === "edge",
       "graph-canvas__svg--panning": pan.isPanning.value,
       "graph-canvas__svg--linking": edgeDrag.isDragging.value,
       "graph-canvas__svg--stars": props.mood === "stars",
@@ -1007,8 +1014,19 @@ function onVertexPointerDown(event: PointerEvent, vertex: Vertex) {
   }
 }
 
+function giveAnswer(kind: CanvasAnswer["kind"], id: string): boolean {
+  if (props.answer === null || !props.answer.open || props.answer.kind !== kind) {
+    return false;
+  }
+  emit("answer", id);
+  return true;
+}
+
 function onVertexClick(event: MouseEvent, vertexId: string) {
-  if (consumeClick() || edgeDrag.consumeClick() || pan.consumeClick() || ignoresClicks.value) {
+  if (consumeClick() || edgeDrag.consumeClick() || pan.consumeClick()) {
+    return;
+  }
+  if (giveAnswer("vertex", vertexId) || ignoresClicks.value) {
     return;
   }
   if (props.tool === "delete") {
@@ -1048,7 +1066,10 @@ function onEdgePointerDown(event: PointerEvent, edgeId: string) {
 }
 
 function onEdgeClick(event: MouseEvent, edgeId: string) {
-  if (pan.consumeClick() || edgeBending.consumeClick() || ignoresClicks.value) {
+  if (pan.consumeClick() || edgeBending.consumeClick()) {
+    return;
+  }
+  if (giveAnswer("edge", edgeId) || ignoresClicks.value) {
     return;
   }
   if (props.tool === "delete") {
@@ -1377,6 +1398,13 @@ defineExpose({
           />
         </g>
 
+        <GraphAnswerMarks
+          v-if="answer !== null"
+          :answer="answer"
+          :vertices="shownGraph.vertices"
+          :edges="edgeShapes"
+        />
+
         <GraphVertexItem
           v-for="(vertex, index) in shownGraph.vertices"
           :key="vertex.id"
@@ -1541,6 +1569,11 @@ defineExpose({
 .graph-canvas__svg--space :deep(.graph-vertex),
 .graph-canvas__svg--space :deep(.graph-edge) {
   cursor: inherit;
+}
+
+.graph-canvas__svg--answer-vertex :deep(.graph-vertex),
+.graph-canvas__svg--answer-edge :deep(.graph-edge) {
+  cursor: pointer;
 }
 
 .graph-canvas__svg--tool-vertex {

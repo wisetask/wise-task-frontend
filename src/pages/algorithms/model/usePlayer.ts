@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue";
-import { isRightAnswer, NONE_OPTION, type Choice, type TraceStep } from "@/entities/graph";
+import type { Choice, TraceStep } from "@/entities/graph";
+import { useAnswer } from "./useAnswer";
 
 export const RIGHT_PAUSE = 1400;
 export const WRONG_PAUSE = 2600;
@@ -15,9 +16,6 @@ export function usePlayer(steps: Ref<TraceStep[]>) {
   const playing = ref(false);
   const speed = ref("normal");
   const mode = ref("watch");
-  const picked = ref<string[]>([]);
-  const submitted = ref(false);
-  const revealed = ref(false);
   const continueIn = ref(0);
   let timer = 0;
   let continueTimer = 0;
@@ -39,10 +37,8 @@ export function usePlayer(steps: Ref<TraceStep[]>) {
     return steps.value[index.value + 1].choice;
   });
 
-  const answered = computed(() => submitted.value || revealed.value);
-  const correct = computed(
-    () => pending.value !== null && isRightAnswer(pending.value, picked.value),
-  );
+  const answer = useAnswer(pending);
+  const { answered } = answer;
 
   function stop() {
     playing.value = false;
@@ -56,12 +52,6 @@ export function usePlayer(steps: Ref<TraceStep[]>) {
     const wasPlaying = playing.value;
     stop();
     resumeAfter = wasPlaying;
-  }
-
-  function resetAnswer() {
-    picked.value = [];
-    submitted.value = false;
-    revealed.value = false;
   }
 
   function next() {
@@ -78,21 +68,21 @@ export function usePlayer(steps: Ref<TraceStep[]>) {
       return;
     }
     index.value = index.value + 1;
-    resetAnswer();
+    answer.reset();
   }
 
   function back() {
     stop();
     if (index.value > 0) {
       index.value = index.value - 1;
-      resetAnswer();
+      answer.reset();
     }
   }
 
   function jump(position: number) {
     stop();
     index.value = Math.max(0, Math.min(position, steps.value.length - 1));
-    resetAnswer();
+    answer.reset();
   }
 
   function restart() {
@@ -115,11 +105,11 @@ export function usePlayer(steps: Ref<TraceStep[]>) {
     continueIn.value = 0;
     if (pending.value !== null && answered.value) {
       index.value = index.value + 1;
-      resetAnswer();
+      answer.reset();
     }
     if (isLast.value) {
       index.value = 0;
-      resetAnswer();
+      answer.reset();
     }
     playing.value = true;
     window.clearInterval(timer);
@@ -140,7 +130,7 @@ export function usePlayer(steps: Ref<TraceStep[]>) {
     const resume = resumeAfter;
     resumeAfter = false;
     index.value = Math.min(index.value + 1, steps.value.length - 1);
-    resetAnswer();
+    answer.reset();
     if (resume && !isLast.value) {
       play();
     }
@@ -153,39 +143,19 @@ export function usePlayer(steps: Ref<TraceStep[]>) {
   }
 
   function submit() {
-    if (answered.value || picked.value.length === 0) {
-      return;
+    if (answer.submit()) {
+      scheduleContinue(answer.correct.value ? RIGHT_PAUSE : WRONG_PAUSE);
     }
-    submitted.value = true;
-    scheduleContinue(correct.value ? RIGHT_PAUSE : WRONG_PAUSE);
   }
 
-  function pick(optionId: string) {
-    if (answered.value || pending.value === null) {
-      return;
+  function pick(id: string) {
+    if (answer.pick(id)) {
+      scheduleContinue(answer.correct.value ? RIGHT_PAUSE : WRONG_PAUSE);
     }
-    if (!pending.value.multiple) {
-      picked.value = [optionId];
-      submit();
-      return;
-    }
-    const next: string[] = [];
-    let removed = false;
-    for (const id of picked.value) {
-      if (id === optionId) {
-        removed = true;
-      } else if (id !== NONE_OPTION.id && optionId !== NONE_OPTION.id) {
-        next.push(id);
-      }
-    }
-    if (!removed) {
-      next.push(optionId);
-    }
-    picked.value = next;
   }
 
   function reveal() {
-    revealed.value = true;
+    answer.reveal();
     scheduleContinue(WRONG_PAUSE);
   }
 
@@ -198,12 +168,12 @@ export function usePlayer(steps: Ref<TraceStep[]>) {
   watch(steps, () => {
     stop();
     index.value = 0;
-    resetAnswer();
+    answer.reset();
   });
 
   watch(mode, () => {
     stop();
-    resetAnswer();
+    answer.reset();
   });
 
   onBeforeUnmount(stop);
@@ -216,10 +186,11 @@ export function usePlayer(steps: Ref<TraceStep[]>) {
     speed,
     mode,
     pending,
-    picked,
-    revealed,
+    picked: answer.picked,
     answered,
-    correct,
+    correct: answer.correct,
+    direct: answer.direct,
+    missed: answer.missed,
     continueIn,
     continueNow,
     next,
@@ -229,6 +200,7 @@ export function usePlayer(steps: Ref<TraceStep[]>) {
     toggle,
     pick,
     submit,
+    hint: answer.hint,
     reveal,
     stop,
   };

@@ -164,6 +164,7 @@ export function runMaxFlow(graph: Graph, startId: string, finishId: string): Tra
       side.filter((id) => id !== startId),
       "Эти вершины остаются на стороне истока, а заполненные рёбра наружу образуют минимальный разрез.",
       recorder.steps.length,
+      { kind: "vertices", fixed: [startId] },
     ),
   });
   return finished(recorder);
