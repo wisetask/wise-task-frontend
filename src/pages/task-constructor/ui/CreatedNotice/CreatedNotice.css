@@ -1,0 +1,115 @@
+.constructor__created {
+  position: relative;
+  z-index: 1;
+}
+
+.constructor__created {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--graph-green-fill);
+  animation: constructor-drop 420ms var(--ease-spring) backwards;
+}
+
+.constructor__created-mark {
+  flex: none;
+  width: 56px;
+  height: 42px;
+}
+
+.constructor__created-path {
+  fill: none;
+  stroke: var(--color-success);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: constructor-draw 700ms var(--ease-out) 200ms backwards;
+}
+
+.constructor__created-vertex {
+  fill: var(--color-surface);
+  stroke: var(--color-success);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: constructor-pop 420ms var(--ease-spring) backwards;
+}
+
+.constructor__created-vertex:nth-of-type(2) {
+  animation-delay: 360ms;
+}
+
+.constructor__created-vertex:nth-of-type(3) {
+  animation-delay: 720ms;
+}
+
+.constructor__created-text {
+  display: grid;
+  gap: 2px;
+  font-size: var(--font-size-md);
+}
+
+.constructor__created-link {
+  margin-left: auto;
+  padding: var(--space-2) var(--space-4);
+  border-radius: 999px;
+  background: var(--color-success);
+  color: var(--color-on-accent);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform var(--duration) var(--ease-spring);
+}
+
+.constructor__created-link:hover {
+  transform: translateY(-1px);
+}
+
+.constructor__created-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.constructor__created-close:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.constructor__created-close svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+@keyframes constructor-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes constructor-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes constructor-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

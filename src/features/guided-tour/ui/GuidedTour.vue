@@ -29,6 +29,8 @@ const props = withDefaults(
   { autoStart: true, delay: 700, progress: () => ({}) },
 );
 
+const emit = defineEmits<{ step: [index: number] }>();
+
 const open = ref(false);
 const index = ref(0);
 const spot = ref<Box | null>(null);
@@ -156,11 +158,12 @@ async function showStep() {
   if (wait !== undefined) {
     baseline.value = progressValue(props.progress, wait.key);
   }
+  emit("step", index.value);
+  await nextTick();
   const target = findTarget();
   if (target !== null) {
     target.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
-  await nextTick();
   measure();
   window.clearTimeout(settleTimer);
   settleTimer = window.setTimeout(measure, 360);

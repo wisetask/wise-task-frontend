@@ -1,0 +1,33 @@
+.constructor__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 680px) minmax(260px, 320px);
+  justify-content: center;
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.constructor__side {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: var(--space-4);
+  animation: constructor-rise 480ms var(--ease-out) 120ms backwards;
+}
+
+@keyframes constructor-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 960px) {
+  .constructor__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .constructor__side {
+    position: static;
+    max-height: none;
+  }
+}

@@ -1,0 +1,46 @@
+.constructor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.constructor__panel {
+  position: relative;
+  z-index: 1;
+}
+
+.constructor__panel {
+  flex: 1;
+  min-height: 0;
+}
+
+.constructor__panel--form {
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+.constructor__panel--graph,
+.constructor__panel--student {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-page);
+}
+
+.constructor-toast-enter-active {
+  transition:
+    opacity var(--duration) var(--ease-out),
+    transform 360ms var(--ease-spring);
+}
+
+.constructor-toast-leave-active {
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.constructor-toast-enter-from,
+.constructor-toast-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 16px);
+}
