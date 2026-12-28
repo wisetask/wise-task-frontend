@@ -206,6 +206,12 @@ a.path__dot:hover {
   }
 }
 
+@media (max-width: 400px) {
+  .path {
+    --gap: 10px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .path__dot--last::after {
     animation: none;

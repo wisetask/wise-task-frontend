@@ -4,7 +4,11 @@ import { UiSideCard } from "@/shared/ui";
 import { plural, type TaskListItem } from "../../model/taskList";
 import { useLuckyTask } from "../../model/useLuckyTask";
 
-const props = defineProps<{ total: number | null; pick: () => Promise<TaskListItem | null> }>();
+const props = defineProps<{
+  total: number | null;
+  pick: () => Promise<TaskListItem | null>;
+  compact?: boolean;
+}>();
 const emit = defineEmits<{ open: [task: TaskListItem, button: HTMLElement | null] }>();
 
 const { rolling, failed, impatience, roll } = useLuckyTask(() => props.pick());
@@ -32,7 +36,7 @@ async function onClick(event: MouseEvent) {
 </script>
 
 <template>
-  <UiSideCard class="lucky-task">
+  <UiSideCard class="lucky-task" :class="{ 'lucky-task--compact': compact }">
     <button
       type="button"
       class="lucky-task__button"

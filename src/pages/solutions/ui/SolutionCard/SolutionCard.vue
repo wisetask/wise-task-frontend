@@ -7,8 +7,11 @@ import { TaskGraphThumb } from "@/widgets/task-view";
 import { attemptsText, groupSummary, type TaskGroup } from "../../model/solutionList";
 import AttemptPath from "../AttemptPath.vue";
 
-defineProps<{ group: TaskGroup; continuing: string }>();
+defineProps<{ group: TaskGroup; continuing: string; compact: boolean }>();
 const emit = defineEmits<{ continue: [] }>();
+
+const ALL_ATTEMPTS = 12;
+const COMPACT_ATTEMPTS = 7;
 
 function onMove(event: PointerEvent) {
   if (motionAllowed() && event.currentTarget instanceof HTMLElement) {
@@ -51,7 +54,7 @@ function onMove(event: PointerEvent) {
       <p class="solution-card__summary">
         {{ groupSummary(group) }} · {{ attemptsText(group.attempts.length) }}
       </p>
-      <AttemptPath :attempts="group.attempts" />
+      <AttemptPath :attempts="group.attempts" :limit="compact ? COMPACT_ATTEMPTS : ALL_ATTEMPTS" />
       <div class="solution-card__actions">
         <RouterLink
           class="solution-card__action solution-card__action--main"

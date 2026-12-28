@@ -247,7 +247,11 @@
     display: none;
   }
 
+  .task-card__go {
+    display: none;
+  }
+
   .task-card {
-    padding-right: 56px;
+    padding: var(--space-3) var(--space-4);
   }
 }

@@ -1,7 +1,7 @@
 .tasks-header {
   position: relative;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: var(--space-4);
 }
 
@@ -16,6 +16,10 @@
   margin: 0;
   font-size: 30px;
   font-weight: 800;
+}
+
+.tasks-header__aside {
+  margin-left: auto;
 }
 
 .tasks-header__art {
@@ -98,16 +102,5 @@
 @media (prefers-reduced-motion: reduce) {
   .tasks-header__node {
     animation: none !important;
-  }
-}
-
-@media (max-width: 640px) {
-  .tasks-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .tasks-header__art {
-    display: none;
   }
 }
