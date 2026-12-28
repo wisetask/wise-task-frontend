@@ -649,7 +649,7 @@ function onBeforeUnload(event: BeforeUnloadEvent) {
 
 if (isEditing) {
   onBeforeRouteLeave((to) => {
-    if (!mustAskBeforeLeaving()) {
+    if (userStore.user === null || !mustAskBeforeLeaving()) {
       return true;
     }
     askBeforeLeaving(to);

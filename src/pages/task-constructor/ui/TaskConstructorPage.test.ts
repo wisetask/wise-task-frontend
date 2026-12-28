@@ -855,11 +855,17 @@ async function mountEditPage(client?: ApolloClient) {
         name: "task",
         component: { render: () => h("p", "Страница задачи") },
       },
+      {
+        path: "/sign-in",
+        name: "sign-in",
+        component: { render: () => h("p", "Вход") },
+      },
     ],
   });
   await router.push("/tasks/t1/edit");
   const pinia = createPinia();
-  useUserStore(pinia).user = {
+  const userStore = useUserStore(pinia);
+  userStore.user = {
     id: "author-1",
     email: "author@example.test",
     role: "AUTHOR",
@@ -875,7 +881,7 @@ async function mountEditPage(client?: ApolloClient) {
     },
   });
   await flushPromises();
-  return { wrapper: wrapper, router: router };
+  return { wrapper: wrapper, router: router, userStore: userStore };
 }
 
 function buttonWithText(wrapper: ReturnType<typeof mount>, text: string) {
@@ -932,6 +938,16 @@ describe("leaving an edited task", () => {
     await buttonWithText(wrapper, "Уйти").trigger("click");
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("task");
+  });
+
+  it("lets the expired session go to sign in without asking", async () => {
+    const { wrapper, router, userStore } = await mountEditPage();
+    await wrapper.get('[data-field="name"] input').setValue("Лес");
+    userStore.clearUser();
+    await router.push({ name: "sign-in", query: { redirect: "/tasks/t1/edit" } });
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("sign-in");
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false);
   });
 
   it("asks the browser to confirm closing the tab only with changes", async () => {
