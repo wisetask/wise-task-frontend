@@ -1,0 +1,1 @@
+import{u as n,T as r,d as i,P as l}from"./GraphRulesForm.vue_vue_type_style_index_0_scoped_e6436179_lang-C0eZP6iD.js";import{m as a}from"./index-Ca34ntet.js";function c(s){const{width:e}=n(s),o=a(()=>e.value===0||e.value>=r),u=a(()=>e.value>0&&e.value<i),t=a(()=>e.value>0&&e.value<l);return{hasSides:o,isNarrow:u,isPhone:t}}export{c as u};
