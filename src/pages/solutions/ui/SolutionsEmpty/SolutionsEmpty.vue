@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { RouterLink } from "vue-router";
-import { UiEmptyState } from "@/shared/ui";
+import { UiButton, UiEmptyState } from "@/shared/ui";
 
 defineProps<{ text: string }>();
 </script>
@@ -18,7 +17,7 @@ defineProps<{ text: string }>();
       </svg>
     </template>
     <template #actions>
-      <RouterLink class="solutions-empty__link" :to="{ name: 'tasks' }">К задачам</RouterLink>
+      <UiButton variant="primary" :to="{ name: 'tasks' }">К задачам</UiButton>
     </template>
   </UiEmptyState>
 </template>

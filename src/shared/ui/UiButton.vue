@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import { RouterLink, type RouteLocationRaw } from "vue-router";
 
 const props = withDefaults(
   defineProps<{
@@ -8,6 +9,7 @@ const props = withDefaults(
     type?: "button" | "submit";
     disabled?: boolean;
     loading?: boolean;
+    to?: RouteLocationRaw;
   }>(),
   {
     variant: "secondary",
@@ -15,7 +17,18 @@ const props = withDefaults(
     type: "button",
     disabled: false,
     loading: false,
+    to: undefined,
   },
+);
+
+const rootAttrs = computed(() =>
+  props.to === undefined
+    ? {
+        type: props.type,
+        disabled: props.disabled || props.loading,
+        "aria-busy": props.loading,
+      }
+    : { to: props.to },
 );
 
 interface Ping {
@@ -46,12 +59,11 @@ function removePing(id: number) {
 </script>
 
 <template>
-  <button
-    :type="type"
+  <component
+    :is="to === undefined ? 'button' : RouterLink"
+    v-bind="rootAttrs"
     class="ui-button"
     :class="['ui-button--' + variant, 'ui-button--' + size]"
-    :disabled="disabled || loading"
-    :aria-busy="loading"
     @pointerdown="onPointerDown"
   >
     <span
@@ -64,7 +76,7 @@ function removePing(id: number) {
     />
     <span v-if="loading" class="ui-button__spinner" aria-hidden="true" />
     <slot />
-  </button>
+  </component>
 </template>
 
 <style scoped>
@@ -80,6 +92,7 @@ function removePing(id: number) {
   border-radius: var(--radius-md);
   font: inherit;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
   transition:

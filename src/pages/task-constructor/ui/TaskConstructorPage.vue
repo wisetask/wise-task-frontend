@@ -838,7 +838,9 @@ onBeforeUnmount(() => {
     </div>
     <p v-else-if="needsSignIn" class="constructor__notice constructor__notice--error" role="alert">
       Создавать задачи можно только после входа. Черновик сохранится.
-      <RouterLink :to="{ name: 'sign-in', query: { redirect: '/constructor' } }">Войти</RouterLink>
+      <UiButton size="sm" :to="{ name: 'sign-in', query: { redirect: '/constructor' } }"
+        >Войти</UiButton
+      >
     </p>
     <p
       v-else-if="errorMessage !== ''"
@@ -2149,6 +2151,11 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-md);
 }
 
+.constructor__templates-toggle:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-hover);
+}
+
 .constructor__templates-toggle[aria-expanded="true"] {
   border-color: var(--color-accent);
   background: var(--color-accent-muted);
@@ -2400,6 +2407,11 @@ onBeforeUnmount(() => {
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.constructor__toast-action:hover {
+  background: color-mix(in srgb, var(--color-surface) 32%, transparent);
 }
 
 .constructor-toast-enter-active {

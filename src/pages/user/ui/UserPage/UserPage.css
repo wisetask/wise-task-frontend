@@ -7,18 +7,6 @@
   box-sizing: border-box;
 }
 
-.user-page__back {
-  justify-self: start;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  text-decoration: none;
-}
-
-.user-page__back:hover {
-  color: var(--color-accent);
-}
-
-.user-page__back:focus-visible,
 .user-page__email:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;

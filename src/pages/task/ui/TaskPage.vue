@@ -7,7 +7,7 @@ import { GuidedTour, TASK_TOUR } from "@/features/guided-tour";
 import { setPageTitle } from "@/shared/lib/pageMeta";
 import { rememberRecentTask } from "@/shared/lib/recentTasks";
 import { useElementSize } from "@/shared/lib/useElementSize";
-import { UiButton, UiCheckbox, UiSegmented } from "@/shared/ui";
+import { UiBackLink, UiButton, UiCheckbox, UiSegmented } from "@/shared/ui";
 import { GraphEditor } from "@/widgets/graph-editor";
 import {
   canPickDirection,
@@ -226,7 +226,9 @@ onBeforeUnmount(() => {
       role="alert"
     >
       <span>{{ loadTaskErrorText(error) }}</span>
-      <RouterLink v-if="isTaskMissing(error)" :to="{ name: 'tasks' }">К списку задач</RouterLink>
+      <UiButton v-if="isTaskMissing(error)" size="sm" :to="{ name: 'tasks' }"
+        >К списку задач</UiButton
+      >
       <UiButton v-else size="sm" @click="load(taskId)">Повторить</UiButton>
     </div>
     <p v-else-if="isUnsupported" class="task-page__message">
@@ -255,12 +257,7 @@ onBeforeUnmount(() => {
         :pinned="hasTabs"
       >
         <template #top>
-          <RouterLink class="task-page__back" :to="{ name: 'tasks' }">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15 6 L9 12 L15 18" />
-            </svg>
-            Все задачи
-          </RouterLink>
+          <UiBackLink :to="{ name: 'tasks' }">Все задачи</UiBackLink>
         </template>
         <template #bottom>
           <button
