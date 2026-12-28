@@ -36,7 +36,7 @@ const filters = computed({
 .graphs-page {
   width: min(100%, 76rem);
   margin-inline: auto;
-  padding: var(--space-6);
+  padding: clamp(var(--space-4), 4vw, var(--space-6));
 }
 
 .graphs-page__header {
@@ -50,5 +50,6 @@ const filters = computed({
 
 .graphs-page__header h1 {
   margin: 0;
+  font-size: clamp(22px, 6vw, 28px);
 }
 </style>

@@ -32,7 +32,7 @@
 - `model/errors.ts` — тексты ошибок загрузки и проверки: нет связи, нужно войти и ответ сервера на `BAD_REQUEST` объясняются словами, остальные ошибки показывают код (`extensions.code` или `classification`); `logSolveError` пишет подробности неудачной проверки в консоль;
 - `model/useTask.ts`, `model/useSolve.ts` — загрузка задачи и отправка решения;
 - `model/solutionGraphs.ts` — какие графы отправить на проверку;
-- `model/taskTab.ts` — вкладки узкой страницы и когда они нужны;
+- вкладки узкой страницы (`needsTabs`, `TASK_TABS`) лежат в `widgets/task-view/lib/taskTabs.ts`: они общие со страницей решения и предпросмотром в конструкторе;
 - `ui/TaskPage.vue` (стили в `TaskPage.css`) — сама страница.
 
 ## Что дальше

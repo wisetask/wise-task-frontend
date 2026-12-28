@@ -99,3 +99,15 @@
     box-shadow: 0 0 0 10px transparent;
   }
 }
+
+@media (max-width: 560px) {
+  .constructor__sheet {
+    padding: var(--space-5) var(--space-4);
+  }
+}
+
+@media (pointer: coarse) {
+  .constructor__idea {
+    min-height: 36px;
+  }
+}

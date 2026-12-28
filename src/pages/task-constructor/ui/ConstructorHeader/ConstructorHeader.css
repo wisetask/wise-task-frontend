@@ -42,6 +42,7 @@
 }
 
 .constructor__save-dot {
+  flex: none;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -112,4 +113,35 @@
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-4);
   }
+}
+
+.constructor__icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.constructor__header--compact {
+  gap: 0 var(--space-1);
+  padding: 0 var(--space-3);
+}
+
+.constructor__header--compact .constructor__heading {
+  flex: 1 1 0;
+}
+
+.constructor__header--compact .constructor__status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.constructor__header--compact .constructor__actions[role="group"] {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  padding-bottom: var(--space-2);
 }

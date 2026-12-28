@@ -7,7 +7,7 @@ import type { TemplateId } from "../../model/graphTemplates";
 import type { TaskDraft } from "../../model/taskDraft";
 import TemplateDrawer from "../TemplateDrawer/TemplateDrawer.vue";
 
-defineProps<{ canUseLibrary: boolean }>();
+defineProps<{ canUseLibrary: boolean; compact: boolean }>();
 const emit = defineEmits<{ template: [id: TemplateId]; library: [item: LibraryGraph] }>();
 const draft = defineModel<TaskDraft>("draft", { required: true });
 const templatesOpen = defineModel<boolean>("templatesOpen", { required: true });
@@ -21,7 +21,7 @@ defineExpose({
 </script>
 
 <template>
-  <section>
+  <section :class="{ 'constructor__graph--compact': compact }">
     <div class="constructor__rules">
       <GraphRulesForm
         v-model="draft.rules"

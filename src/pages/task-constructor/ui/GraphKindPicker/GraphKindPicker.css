@@ -84,3 +84,12 @@
     transform: scale(0.4);
   }
 }
+
+@media (max-width: 560px) {
+  .constructor__kind {
+    flex: 1 1 100%;
+    flex-direction: row;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+}

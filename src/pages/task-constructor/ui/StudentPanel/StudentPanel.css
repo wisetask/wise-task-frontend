@@ -70,3 +70,16 @@
   flex: 1;
   min-height: 0;
 }
+
+.constructor__trial-tabs {
+  flex: none;
+  margin: var(--space-2);
+}
+
+.constructor__trial--tabs {
+  flex-direction: column;
+}
+
+.constructor__trial--tabs .constructor__answer {
+  min-height: 0;
+}

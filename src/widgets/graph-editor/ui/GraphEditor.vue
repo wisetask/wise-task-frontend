@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { Graph } from "@/entities/graph";
 import { useGraphHistory } from "@/features/graph-history";
 import { motionAllowed } from "@/shared/lib/motion";
@@ -73,7 +73,7 @@ watch(selection, (value) => {
   }
 });
 const root = ref<HTMLElement | null>(null);
-const { place, inRow, panelOpen } = useEditorLayout(root);
+const { width, place, inRow, panelOpen } = useEditorLayout(root);
 const panelText = computed(() => panelButtonText(graph.value, selection.value));
 
 const collapseText = computed(() =>
@@ -399,6 +399,12 @@ function onSecretKey(event: KeyboardEvent) {
 function sparkStyle(angle: number) {
   return { "--spark-angle": angle + "deg" };
 }
+
+const stopFirstShow = watch(width, async () => {
+  stopFirstShow();
+  await nextTick();
+  canvas.value?.showGraph();
+});
 
 onMounted(() => {
   window.addEventListener("keydown", onSecretKey);

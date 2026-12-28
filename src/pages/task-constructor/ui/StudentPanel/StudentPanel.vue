@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import type { Graph } from "@/entities/graph";
-import { UiButton, UiCheckbox } from "@/shared/ui";
+import { UiButton, UiCheckbox, UiSegmented } from "@/shared/ui";
 import { GraphEditor } from "@/widgets/graph-editor";
-import { TaskCondition } from "@/widgets/task-view";
+import { TASK_TABS, TaskCondition } from "@/widgets/task-view";
 import {
   canPickAnswerDirection,
   studentHints,
@@ -12,10 +12,11 @@ import {
   type TaskDraft,
 } from "../../model/taskDraft";
 
-const props = defineProps<{ draft: TaskDraft; graphKey: number }>();
+const props = defineProps<{ draft: TaskDraft; graphKey: number; hasTabs: boolean }>();
 const emit = defineEmits<{ restart: []; direct: [isDirected: boolean] }>();
 const graph = defineModel<Graph>("graph", { required: true });
 
+const tab = ref("condition");
 const view = computed(() => studentView(props.draft));
 const hints = computed(() => studentHints(props.draft));
 const rules = computed(() => studentRules(props.draft));
@@ -26,13 +27,28 @@ const canPickDirection = computed(() => canPickAnswerDirection(props.draft));
   <section>
     <div class="constructor__trial-bar">
       <span class="constructor__trial-title">Так задачу увидит студент.</span>
-      <span>Решайте как студент: правила работают по-настоящему, а черновик не меняется.</span>
+      <span v-if="!hasTabs">
+        Решайте как студент: правила работают по-настоящему, а черновик не меняется.
+      </span>
       <UiButton size="sm" class="constructor__trial-restart" @click="emit('restart')">
         Начать заново
       </UiButton>
     </div>
-    <div class="constructor__trial">
-      <TaskCondition class="constructor__task" :view="view" :hints="hints">
+    <UiSegmented
+      v-if="hasTabs"
+      v-model="tab"
+      class="constructor__trial-tabs"
+      :options="TASK_TABS"
+      label="Часть задачи"
+    />
+    <div class="constructor__trial" :class="{ 'constructor__trial--tabs': hasTabs }">
+      <TaskCondition
+        v-show="!hasTabs || tab === 'condition'"
+        class="constructor__task"
+        :view="view"
+        :hints="hints"
+        :pinned="hasTabs"
+      >
         <template #top>
           <span class="constructor__draft-badge">Черновик</span>
         </template>
@@ -40,7 +56,11 @@ const canPickDirection = computed(() => canPickAnswerDirection(props.draft));
           <p class="constructor__hint">Граф пока пустой: нарисуйте его на вкладке «Граф».</p>
         </template>
       </TaskCondition>
-      <section class="constructor__answer" aria-labelledby="constructor-answer-title">
+      <section
+        v-show="!hasTabs || tab === 'answer'"
+        class="constructor__answer"
+        aria-labelledby="constructor-answer-title"
+      >
         <div class="constructor__answer-bar">
           <h2 id="constructor-answer-title" class="constructor__answer-title">Ваше решение</h2>
           <UiCheckbox

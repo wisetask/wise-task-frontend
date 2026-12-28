@@ -9,6 +9,7 @@ import {
 } from "@/entities/relation";
 import { GuidedTour, RELATIONS_TOUR, requestTour } from "@/features/guided-tour";
 import { motionAllowed } from "@/shared/lib/motion";
+import { usePageLayout } from "@/shared/lib/usePageLayout";
 import { UiButton, UiCard, UiSegmented } from "@/shared/ui";
 import { GraphCanvas, makeSelection } from "@/widgets/graph-editor";
 import {
@@ -107,7 +108,12 @@ const solvedNow = computed(() => solvedPowers.value.includes(exponent.value));
 const filledCount = computed(() => countFilled(answers.value));
 const totalCells = computed(() => size.value * size.value);
 const filledShare = computed(() => Math.round((filledCount.value / totalCells.value) * 100));
-const matrixStyle = computed(() => ({ "--matrix-cell": cellSize(size.value) }));
+const root = ref<HTMLElement | null>(null);
+const { isPhone } = usePageLayout(root);
+const matrixStyle = computed(() => ({
+  "--full-cell": cellSize(size.value),
+  "--matrix-columns": size.value + 1,
+}));
 const isLastPower = computed(() => exponent.value >= MAX_POWER);
 
 const activeCell = computed(() => {
@@ -359,7 +365,7 @@ function confirmMultiply() {
 </script>
 
 <template>
-  <main class="relations">
+  <main ref="root" class="relations" :class="{ 'relations--phone': isPhone }">
     <header class="relations__head">
       <h1 class="relations__title">Бинарные отношения</h1>
       <p class="relations__lead">Исследуйте свойства бинарных отношений.</p>
@@ -368,7 +374,7 @@ function confirmMultiply() {
       </UiButton>
     </header>
 
-    <RelationsSetup @generate="onGenerate" @custom="onCustom" />
+    <RelationsSetup :is-phone="isPhone" @generate="onGenerate" @custom="onCustom" />
 
     <div class="relations__work">
       <div class="relations__left">
@@ -430,7 +436,7 @@ function confirmMultiply() {
         </div>
 
         <div class="relations__equation" :style="matrixStyle">
-          <div :key="'operand-' + exponent" class="relations__operand">
+          <div :key="'operand-' + exponent" class="relations__operand relations__factor">
             <RelationMatrix
               :title="operandTitle(exponent)"
               :values="operand"
@@ -439,6 +445,7 @@ function confirmMultiply() {
           </div>
           <span class="relations__operator" aria-hidden="true">×</span>
           <RelationMatrix
+            class="relations__factor"
             title="A"
             :values="relation"
             diagonal
@@ -447,9 +454,10 @@ function confirmMultiply() {
             :focus-col="activeCell === null ? null : activeCell.col"
             @hover="baseHovered = $event"
           />
-          <span class="relations__operator" aria-hidden="true">=</span>
+          <span class="relations__operator relations__operator--equals" aria-hidden="true">=</span>
           <RelationMatrix
             v-model:answers="answers"
+            class="relations__product"
             :title="powerTitle(exponent)"
             editable
             :expected="expected"
@@ -524,319 +532,4 @@ function confirmMultiply() {
   </main>
 </template>
 
-<style scoped>
-.relations {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 88rem;
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-4) var(--space-6);
-}
-
-.relations__head {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.relations__tour {
-  justify-self: start;
-  margin-top: var(--space-1);
-}
-
-.relations__title {
-  margin: 0;
-  font-size: var(--font-size-xl);
-}
-
-.relations__lead {
-  max-width: 62ch;
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.relations__work {
-  display: grid;
-  grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
-}
-
-.relations__left {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.relations__legend {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.relations__graph {
-  height: 22rem;
-  overflow: hidden;
-  border-radius: var(--radius-md);
-  background: var(--graph-canvas-bg);
-}
-
-.relations__confirm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-accent-muted);
-  font-size: var(--font-size-sm);
-}
-
-.relations__steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.relations__step {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
-
-.relations__step:hover:not(:disabled) {
-  transform: translateY(-1px);
-}
-
-.relations__step:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.relations__step--current {
-  border-color: var(--color-accent);
-  background: var(--color-accent-muted);
-  color: var(--color-accent);
-}
-
-.relations__step--done {
-  border-color: var(--graph-green-stroke);
-  background: var(--graph-green-fill);
-}
-
-.relations__step--done[aria-current="step"] {
-  box-shadow: 0 0 0 2px var(--color-accent);
-}
-
-.relations__step--locked {
-  color: var(--color-text-muted);
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.relations__step svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.relations__rule {
-  display: grid;
-  gap: 2px;
-  padding: var(--space-3);
-  border-left: 3px solid var(--color-accent);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  background: var(--color-surface-muted);
-}
-
-.relations__rule-meaning,
-.relations__rule-formula {
-  margin: 0;
-}
-
-.relations__rule-formula {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.relations__equation {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  overflow-x: auto;
-}
-
-.relations__operator {
-  flex: none;
-  padding-top: var(--space-5);
-  color: var(--color-text-muted);
-  font-size: 22px;
-  font-weight: 300;
-}
-
-.relations__operand {
-  display: flex;
-  animation: relations-slide 380ms var(--ease-out) backwards;
-}
-
-.relations__fresh {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.relations__fresh-swatch {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface));
-  box-shadow: inset 0 0 0 1px var(--color-border);
-}
-
-.relations__recipe {
-  min-height: 2.8em;
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.relations__progress {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.relations__bar {
-  flex: 1;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--color-surface-hover);
-}
-
-.relations__bar-fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--color-accent);
-  transition: width var(--duration) var(--ease-out);
-}
-
-.relations__progress-text {
-  flex: none;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.relations__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-.relations__verdict {
-  font-weight: 600;
-}
-
-.relations__verdict--wrong {
-  color: var(--color-danger);
-}
-
-.relations__success {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--graph-green-stroke);
-  border-radius: var(--radius-md);
-  background: var(--graph-green-fill);
-  animation: relations-rise 360ms var(--ease-out) backwards;
-}
-
-.relations__success-mark {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  fill: none;
-  stroke: var(--color-success);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.relations__success-text {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-  min-width: 200px;
-}
-
-.relations__success-text span {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-@keyframes relations-slide {
-  from {
-    opacity: 0;
-    transform: translateX(48px);
-  }
-}
-
-@keyframes relations-rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
-@media (max-width: 68rem) {
-  .relations__work {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .relations__graph {
-    height: 18rem;
-  }
-}
-
-@media (max-width: 40rem) {
-  .relations {
-    padding: var(--space-4) var(--space-3) var(--space-5);
-  }
-
-  .relations__equation {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .relations__operator {
-    padding-top: 0;
-  }
-}
-</style>
+<style scoped src="./RelationsPage.css"></style>

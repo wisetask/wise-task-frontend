@@ -49,3 +49,9 @@
     transform: none;
   }
 }
+
+@media (pointer: coarse) {
+  .ui-back-link {
+    min-height: 36px;
+  }
+}
