@@ -123,6 +123,12 @@ const gridStyle = computed(() => {
   cursor: not-allowed;
 }
 
+@media (pointer: coarse) {
+  .ui-segmented__option {
+    height: 36px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ui-segmented__indicator {
     transition: none;

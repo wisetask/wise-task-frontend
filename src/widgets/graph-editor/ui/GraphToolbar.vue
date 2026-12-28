@@ -15,8 +15,10 @@ const props = withDefaults(
   defineProps<{
     tool: EditorTool;
     rules?: EditorRules;
+    row?: boolean;
   }>(),
   {
+    row: false,
     rules: () => allowEverything(),
   },
 );
@@ -57,7 +59,7 @@ const activeIndex = computed(() => {
 });
 
 const indicatorStyle = computed(() => {
-  return { transform: "translateY(" + activeIndex.value * (BUTTON_SIZE + BUTTON_GAP) + "px)" };
+  return { "--tool-offset": activeIndex.value * (BUTTON_SIZE + BUTTON_GAP) + "px" };
 });
 
 function toolTitle(button: ToolButton): string {
@@ -72,7 +74,11 @@ function toolKey(button: ToolButton): string {
 </script>
 
 <template>
-  <nav class="graph-toolbar" aria-label="Инструменты редактора">
+  <nav
+    class="graph-toolbar"
+    :class="{ 'graph-toolbar--row': row }"
+    aria-label="Инструменты редактора"
+  >
     <div class="graph-toolbar__tools">
       <span
         v-if="activeIndex >= 0"
@@ -85,7 +91,7 @@ function toolKey(button: ToolButton): string {
         :key="button.id"
         :text="button.tip"
         :hotkey="toolKey(button)"
-        side="right"
+        :side="row ? 'top' : 'right'"
       >
         <button
           type="button"
@@ -129,7 +135,12 @@ function toolKey(button: ToolButton): string {
       </UiTooltip>
       <hr class="graph-toolbar__divider" />
 
-      <UiTooltip text="Горячие клавиши" hotkey="?" side="right">
+      <UiTooltip
+        class="graph-toolbar__help"
+        text="Горячие клавиши"
+        hotkey="?"
+        :side="row ? 'top' : 'right'"
+      >
         <button
           type="button"
           class="graph-toolbar__button graph-toolbar__button--bottom"
@@ -147,114 +158,4 @@ function toolKey(button: ToolButton): string {
   </nav>
 </template>
 
-<style scoped>
-.graph-toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-popover);
-}
-
-.graph-toolbar__tools {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.graph-toolbar__indicator {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
-  background: var(--color-accent-muted);
-  box-shadow: inset 0 0 0 1px var(--color-accent);
-  transition: transform 320ms var(--ease-spring);
-}
-
-.graph-toolbar__button {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--color-text);
-  cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
-
-.graph-toolbar__button:hover:not(.graph-toolbar__button--active) {
-  background: var(--color-surface-hover);
-}
-
-.graph-toolbar__button:active {
-  transform: scale(0.92);
-}
-
-.graph-toolbar__button:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.graph-toolbar__button--active {
-  color: var(--color-accent);
-}
-
-.graph-toolbar__button--bottom {
-  margin-top: auto;
-}
-
-.graph-toolbar__divider {
-  width: 100%;
-  margin: var(--space-1) 0;
-  border: none;
-  border-top: 1px solid var(--color-border);
-}
-
-.graph-toolbar__icon {
-  position: relative;
-  width: 21px;
-  height: 21px;
-  transform: translateY(-1px);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  transition: transform var(--duration) var(--ease-spring);
-}
-
-.graph-toolbar__button:hover .graph-toolbar__icon {
-  transform: translateY(-1px) scale(1.12);
-}
-
-.graph-toolbar__key {
-  position: absolute;
-  right: 5px;
-  bottom: 4px;
-  color: var(--color-text-muted);
-  font-family: inherit;
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 1;
-  pointer-events: none;
-}
-
-.graph-toolbar__button--active .graph-toolbar__key {
-  color: var(--color-accent);
-}
-</style>
+<style scoped src="./GraphToolbar.css"></style>

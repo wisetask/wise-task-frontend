@@ -117,6 +117,12 @@ const arrow = computed(() => {
   pointer-events: stroke;
 }
 
+@media (pointer: coarse) {
+  .graph-edge__hit {
+    stroke-width: 28;
+  }
+}
+
 .graph-edge__line {
   fill: none;
   stroke: var(--graph-edge);

@@ -69,6 +69,21 @@ function threeVertices(): Graph {
   return graph;
 }
 
+async function touch(target: EventTarget, type: string, id: number, x: number, y: number) {
+  target.dispatchEvent(
+    new PointerEvent(type, {
+      bubbles: true,
+      button: 0,
+      pointerId: id,
+      pointerType: "touch",
+      isPrimary: id === 1,
+      clientX: x,
+      clientY: y,
+    }),
+  );
+  await flushPromises();
+}
+
 async function press(code: string, ctrl: boolean) {
   window.dispatchEvent(new KeyboardEvent("keydown", { code: code, ctrlKey: ctrl }));
   await flushPromises();
@@ -710,5 +725,39 @@ describe("graph editor", () => {
     await flushPromises();
 
     expect(graphOf(wrapper)).toBe(graph);
+  });
+
+  it("zooms with two fingers and adds no vertex", async () => {
+    const graph = threeVertices();
+    const wrapper = mountEditor(graph, "vertex");
+    const canvas = wrapper.find(".graph-canvas__svg");
+    const world = wrapper.find(".graph-canvas__svg > g");
+    const before = world.attributes("transform");
+
+    await touch(canvas.element, "pointerdown", 1, 100, 200);
+    await touch(canvas.element, "pointerdown", 2, 200, 200);
+    await touch(window, "pointermove", 2, 300, 200);
+    await touch(window, "pointerup", 2, 300, 200);
+    await touch(window, "pointerup", 1, 100, 200);
+    await canvas.trigger("click", { clientX: 100, clientY: 200 });
+    await flushPromises();
+
+    expect(before).toContain("scale(1)");
+    expect(world.attributes("transform")).toContain("scale(2)");
+    expect(graphOf(wrapper)).toBe(graph);
+  });
+
+  it("stops dragging a vertex when a second finger touches the canvas", async () => {
+    const graph = threeVertices();
+    const wrapper = mountEditor(graph, "select");
+    const canvas = wrapper.find(".graph-canvas__svg");
+
+    await touch(wrapper.find(".graph-vertex").element, "pointerdown", 1, 100, 100);
+    await touch(canvas.element, "pointerdown", 2, 200, 200);
+    await touch(window, "pointermove", 1, 160, 160);
+    await touch(window, "pointerup", 1, 160, 160);
+    await touch(window, "pointerup", 2, 200, 200);
+
+    expect(graphOf(wrapper).vertices[0]).toMatchObject({ x: 100, y: 100 });
   });
 });

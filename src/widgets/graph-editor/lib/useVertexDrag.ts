@@ -21,6 +21,12 @@ export function useVertexDrag(callbacks: DragCallbacks) {
   let group: string[] = [];
   const glide = useVertexGlide({ getGraph: callbacks.getGraph, onMove: callbacks.onMove });
 
+  function letGo() {
+    draggedVertexId.value = null;
+    group = [];
+    callbacks.onEnd?.();
+  }
+
   const drag = usePointerDrag({
     onStart: callbacks.onStart,
     onMove: (event) => {
@@ -35,13 +41,8 @@ export function useVertexDrag(callbacks: DragCallbacks) {
       }
       glide.moveTo(group, draggedVertexId.value, position, event.altKey);
     },
-    onEnd: () => {
-      draggedVertexId.value = null;
-      group = [];
-      if (callbacks.onEnd !== undefined) {
-        callbacks.onEnd();
-      }
-    },
+    onEnd: letGo,
+    onCancel: letGo,
   });
 
   function startDrag(event: PointerEvent, vertex: Vertex) {
@@ -56,6 +57,7 @@ export function useVertexDrag(callbacks: DragCallbacks) {
   return {
     draggedVertexId: draggedVertexId,
     startDrag: startDrag,
+    cancelDrag: drag.cancel,
     consumeClick: drag.consumeClick,
   };
 }
