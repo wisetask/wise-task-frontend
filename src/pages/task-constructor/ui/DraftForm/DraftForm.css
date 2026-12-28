@@ -1,0 +1,101 @@
+.constructor__sheet {
+  position: relative;
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  animation: constructor-rise 480ms var(--ease-out) backwards;
+}
+
+.constructor__sheet::before,
+.constructor__sheet::after {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border-style: solid;
+  content: "";
+  pointer-events: none;
+}
+
+.constructor__sheet::before {
+  top: 10px;
+  left: 10px;
+  border-width: 1.5px 0 0 1.5px;
+}
+
+.constructor__sheet::after {
+  right: 10px;
+  bottom: 10px;
+  border-width: 0 1.5px 1.5px 0;
+}
+
+.constructor__field {
+  border-radius: var(--radius-md);
+}
+
+.constructor__field--ping {
+  animation: constructor-ping 1.2s var(--ease-out);
+}
+
+.constructor__ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--space-2);
+}
+
+.constructor__idea {
+  min-height: 26px;
+  padding: 0 var(--space-3);
+  border: 1px dashed var(--color-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out),
+    transform var(--duration) var(--ease-spring);
+  animation: constructor-rise 320ms var(--ease-out) calc(var(--index) * 40ms) backwards;
+}
+
+.constructor__idea:hover {
+  border-color: var(--color-accent);
+  border-style: solid;
+  background: var(--color-accent-muted);
+  color: var(--color-accent);
+  transform: translateY(-1px);
+}
+
+.constructor__idea:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.constructor__switches {
+  display: grid;
+  gap: var(--space-3);
+}
+
+@keyframes constructor-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes constructor-ping {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}

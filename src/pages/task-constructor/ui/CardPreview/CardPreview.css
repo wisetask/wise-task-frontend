@@ -1,0 +1,82 @@
+.constructor__side-title {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.constructor__card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--cat);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  transition:
+    border-color var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out),
+    box-shadow var(--duration) var(--ease-out);
+}
+
+.constructor__card:hover {
+  box-shadow: var(--shadow-popover);
+  transform: translateY(-2px);
+}
+
+.constructor__card-chip {
+  justify-self: start;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cat) 16%, transparent);
+  color: var(--cat);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.constructor__card-name {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-lg);
+}
+
+.constructor__card-text {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.constructor__card-graph {
+  justify-self: end;
+}
+
+.constructor-cat-0 {
+  --cat: var(--color-accent);
+}
+
+.constructor-cat-1 {
+  --cat: var(--graph-active);
+}
+
+.constructor-cat-2 {
+  --cat: var(--color-success);
+}
+
+.constructor-cat-3 {
+  --cat: var(--color-danger);
+}
+
+.constructor-cat-4 {
+  --cat: color-mix(in oklch, var(--color-accent), var(--color-danger));
+}
+
+.constructor-cat-5 {
+  --cat: color-mix(in oklch, var(--graph-active), var(--color-success));
+}
