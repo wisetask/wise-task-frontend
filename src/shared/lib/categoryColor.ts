@@ -1,4 +1,13 @@
-export const CATEGORY_COLORS = 6;
+const COLORS = [
+  "var(--color-accent)",
+  "var(--graph-active)",
+  "var(--color-success)",
+  "var(--color-danger)",
+  "color-mix(in oklch, var(--color-accent), var(--color-danger))",
+  "color-mix(in oklch, var(--graph-active), var(--color-success))",
+];
+
+export const CATEGORY_COLORS = COLORS.length;
 
 export function categoryColor(category: string): number {
   const text = category.trim().toLowerCase();
@@ -7,4 +16,8 @@ export function categoryColor(category: string): number {
     hash = (hash * 31 + text.charCodeAt(index)) % 100003;
   }
   return hash % CATEGORY_COLORS;
+}
+
+export function categoryStyle(category: string): Record<string, string> {
+  return { "--cat": COLORS[categoryColor(category)] };
 }

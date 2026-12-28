@@ -1,0 +1,79 @@
+.tasks-empty {
+  animation: tasks-empty-in 420ms var(--ease-spring) both;
+}
+
+.tasks-empty__art {
+  width: 120px;
+  height: 80px;
+  overflow: visible;
+  fill: var(--color-surface);
+  stroke: var(--color-text-muted);
+  stroke-width: 2;
+}
+
+.tasks-empty__art path {
+  fill: none;
+}
+
+.tasks-empty__search {
+  stroke: var(--graph-active);
+  stroke-dasharray: 3 4;
+  animation: tasks-march 900ms linear infinite;
+}
+
+.tasks-empty__node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tasks-breathe 2.4s ease-in-out infinite;
+}
+
+.tasks-empty__node:nth-of-type(2) {
+  animation-delay: 300ms;
+}
+
+.tasks-empty__node:nth-of-type(3) {
+  animation-delay: 600ms;
+}
+
+.tasks-empty__lost {
+  stroke: var(--graph-active);
+  stroke-dasharray: 4 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    tasks-float 2.4s ease-in-out infinite,
+    tasks-march 1.4s linear infinite;
+}
+
+@keyframes tasks-empty-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes tasks-breathe {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes tasks-float {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes tasks-march {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tasks-empty__search,
+  .tasks-empty__node,
+  .tasks-empty__lost {
+    animation: none !important;
+  }
+}
