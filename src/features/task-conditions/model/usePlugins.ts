@@ -9,11 +9,12 @@ import {
   type MaybeRefOrGetter,
 } from "vue";
 import type { GetTaskConditionPluginsQuery } from "@/shared/api/generated/graphql";
+import { addNewById } from "@/shared/lib/uniqueById";
 import { GetTaskConditionPlugins } from "../api/getAllPlugins";
 import type { Plugin } from "./plugin";
 
 export function usePlugins(enabled: MaybeRefOrGetter<boolean> = true) {
-  const pageSize = 50;
+  const pageSize = 200;
   const query = useQuery(GetTaskConditionPlugins, { page: 0, pageSize }, () => ({
     enabled: toValue(enabled),
   }));
@@ -29,7 +30,7 @@ export function usePlugins(enabled: MaybeRefOrGetter<boolean> = true) {
 
   async function loadPages(result: GetTaskConditionPluginsQuery) {
     const firstPage = result.getAllPlugins;
-    plugins.value = firstPage.items ?? [];
+    plugins.value = addNewById([], firstPage.items ?? []);
 
     if (firstPage.pagination?.hasNext !== true) return;
 
@@ -45,7 +46,7 @@ export function usePlugins(enabled: MaybeRefOrGetter<boolean> = true) {
         if (disposed || !response) break;
 
         const nextPage = response.data.getAllPlugins;
-        plugins.value = [...plugins.value, ...(nextPage.items ?? [])];
+        plugins.value = addNewById(plugins.value, nextPage.items ?? []);
         hasNext = nextPage.pagination?.hasNext === true;
         page += 1;
       }

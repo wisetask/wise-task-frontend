@@ -101,15 +101,15 @@ function toggleExplain(id: PropertyId) {
           <span v-if="isExplained(property.id) && explained !== null" class="properties__why">
             {{ explained.text }}
           </span>
-          <button
+          <UiButton
             v-if="canExplain(property.id)"
-            type="button"
             class="properties__explain"
+            size="xs"
             :aria-pressed="isExplained(property.id)"
             @click="toggleExplain(property.id)"
           >
             {{ isExplained(property.id) ? "Скрыть" : "Где нарушено?" }}
-          </button>
+          </UiButton>
         </div>
         <div class="properties__choice" role="group" :aria-label="property.title">
           <button
@@ -209,8 +209,14 @@ function toggleExplain(id: PropertyId) {
   font-size: var(--font-size-sm);
   cursor: pointer;
   transition:
+    border-color var(--duration-fast) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out);
+}
+
+.properties__button:hover {
+  border-color: var(--color-accent);
+  color: var(--color-text);
 }
 
 .properties__button[aria-pressed="true"] {
@@ -244,20 +250,7 @@ function toggleExplain(id: PropertyId) {
 
 .properties__explain {
   justify-self: start;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-accent);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.properties__explain:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  margin-top: var(--space-1);
 }
 
 @keyframes properties-appear {

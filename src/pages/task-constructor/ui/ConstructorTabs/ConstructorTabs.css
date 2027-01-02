@@ -1,0 +1,79 @@
+.constructor__tabs {
+  position: relative;
+  display: flex;
+  align-self: stretch;
+  gap: var(--space-1);
+}
+
+.constructor__tab-slider {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--color-accent);
+  transition:
+    transform 360ms var(--ease-spring),
+    width 360ms var(--ease-spring);
+}
+
+.constructor__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-md);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.constructor__tab:hover {
+  color: var(--color-text);
+}
+
+.constructor__tab--active {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.constructor__tab:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.constructor__tab-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.constructor__tab-icon--done {
+  stroke: var(--color-success);
+  stroke-width: 1.8;
+  animation: constructor-pop 420ms var(--ease-spring) backwards;
+}
+
+@keyframes constructor-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@media (max-width: 1280px) {
+  .constructor__tabs {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+  }
+}

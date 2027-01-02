@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
-import { RouterLink, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
 import { createEmptyGraph, graphFromFileText, toGraphInput } from "@/entities/graph";
 import type { Graph } from "@/entities/graph";
 import { apolloClient } from "@/shared/api";
 import { createId } from "@/shared/lib/createId";
 import {
+  UiBackLink,
   UiButton,
   UiCheckbox,
   UiSegmented,
@@ -162,7 +163,7 @@ async function save() {
 
 <template>
   <main class="new-graph">
-    <RouterLink :to="{ name: 'graphs' }">Библиотека графов</RouterLink>
+    <UiBackLink :to="{ name: 'graphs' }">Библиотека графов</UiBackLink>
     <h1>Новый граф</h1>
     <UiSegmented
       :model-value="mode"
@@ -195,7 +196,13 @@ async function save() {
       <UiButton type="submit" :disabled="busy">Сгенерировать</UiButton>
     </form>
     <div class="new-graph__controls">
-      <UiTextField v-model="name" label="Название" :disabled="busy" required />
+      <UiTextField
+        v-model="name"
+        class="new-graph__name"
+        label="Название"
+        :disabled="busy"
+        required
+      />
       <UiButton v-if="mode === 'draw'" :disabled="busy" @click="fileInput?.click()">
         Загрузить из файла
       </UiButton>
@@ -216,37 +223,4 @@ async function save() {
   </main>
 </template>
 
-<style scoped>
-.new-graph {
-  width: 100%;
-  margin-inline: auto;
-  padding: var(--space-6);
-}
-
-.new-graph__controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-4);
-  margin-block: var(--space-4);
-}
-
-.new-graph__editor {
-  min-height: max(34rem, calc(100dvh - 16rem));
-}
-
-.new-graph__number {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.new-graph__number input {
-  min-height: 2.5rem;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-}
-</style>
+<style scoped src="./NewGraphPage.css"></style>

@@ -69,6 +69,21 @@ function threeVertices(): Graph {
   return graph;
 }
 
+async function touch(target: EventTarget, type: string, id: number, x: number, y: number) {
+  target.dispatchEvent(
+    new PointerEvent(type, {
+      bubbles: true,
+      button: 0,
+      pointerId: id,
+      pointerType: "touch",
+      isPrimary: id === 1,
+      clientX: x,
+      clientY: y,
+    }),
+  );
+  await flushPromises();
+}
+
 async function press(code: string, ctrl: boolean) {
   window.dispatchEvent(new KeyboardEvent("keydown", { code: code, ctrlKey: ctrl }));
   await flushPromises();
@@ -86,11 +101,24 @@ async function clickVertex(wrapper: EditorWrapper, index: number, ctrl: boolean)
   await flushPromises();
 }
 
+async function clickTrash(wrapper: EditorWrapper) {
+  await wrapper.find('.graph-toolbar__button[aria-label^="Удаление"]').trigger("click");
+  await flushPromises();
+}
+
 function panelTitle(wrapper: EditorWrapper): string {
   return wrapper.find(".graph-properties__title").text();
 }
 
 describe("graph editor", () => {
+  it("hides the statistics line when hints are off", () => {
+    const graph = addVertex(createEmptyGraph(false), 0, 0);
+    const shown = mount(GraphEditor, { props: { graph: graph } });
+    expect(shown.find(".graph-stats").exists()).toBe(true);
+    const hidden = mount(GraphEditor, { props: { graph: graph, hints: false } });
+    expect(hidden.find(".graph-stats").exists()).toBe(false);
+  });
+
   it("adds a vertex where you click with the vertex tool", async () => {
     const wrapper = mountEditor(createEmptyGraph(false), "vertex");
     await wrapper.find("svg.graph-canvas__svg").trigger("click", { clientX: 120, clientY: 80 });
@@ -178,6 +206,68 @@ describe("graph editor", () => {
     const graph = graphOf(wrapper);
     expect(graph.vertices.length).toBe(1);
     expect(graph.vertices[0].x).toBe(300);
+  });
+
+  it("deletes the selected group with the trash button and keeps the tool", async () => {
+    const wrapper = mountEditor(threeVertices(), "select");
+    await clickVertex(wrapper, 0, false);
+    await clickVertex(wrapper, 1, true);
+    await clickTrash(wrapper);
+    expect(graphOf(wrapper).vertices.map((vertex) => vertex.label)).toEqual(["3"]);
+    expect(wrapper.props("tool")).toBe("select");
+    await press("KeyZ", true);
+    expect(graphOf(wrapper).vertices.length).toBe(3);
+  });
+
+  it("deletes the selected group with the 4 key", async () => {
+    const wrapper = mountEditor(threeVertices(), "select");
+    await clickVertex(wrapper, 0, false);
+    await clickVertex(wrapper, 1, true);
+    await press("Digit4", false);
+    expect(graphOf(wrapper).vertices.length).toBe(1);
+    expect(wrapper.props("tool")).toBe("select");
+  });
+
+  it("only turns the delete tool on when one vertex is selected", async () => {
+    const wrapper = mountEditor(threeVertices(), "select");
+    await clickVertex(wrapper, 0, false);
+    await clickTrash(wrapper);
+    expect(graphOf(wrapper).vertices.length).toBe(3);
+    expect(wrapper.props("tool")).toBe("delete");
+    await clickVertex(wrapper, 1, false);
+    expect(graphOf(wrapper).vertices.map((vertex) => vertex.label)).toEqual(["1", "3"]);
+  });
+
+  it("deletes the whole selection by clicking a selected item with the delete tool", async () => {
+    let graph = threeVertices();
+    graph = addEdge(graph, graph.vertices[0].id, graph.vertices[1].id);
+    const wrapper = mountEditor(graph, "delete");
+    await press("KeyA", true);
+    await wrapper.find(".graph-edge").trigger("click");
+    await flushPromises();
+    expect(graphOf(wrapper).vertices.length).toBe(0);
+    await press("KeyZ", true);
+    await press("KeyA", true);
+    await clickVertex(wrapper, 2, false);
+    expect(graphOf(wrapper).vertices.length).toBe(0);
+  });
+
+  it("deletes the group with the trash button when the delete tool is already on", async () => {
+    const wrapper = mountEditor(threeVertices(), "delete");
+    await press("KeyA", true);
+    await clickTrash(wrapper);
+    expect(graphOf(wrapper).vertices.length).toBe(0);
+    expect(wrapper.props("tool")).toBe("delete");
+  });
+
+  it("deletes only the clicked vertex when it is not selected", async () => {
+    const wrapper = mountEditor(threeVertices(), "select");
+    await clickVertex(wrapper, 0, false);
+    await clickVertex(wrapper, 1, true);
+    await wrapper.setProps({ tool: "delete" });
+    await clickVertex(wrapper, 2, false);
+    expect(graphOf(wrapper).vertices.map((vertex) => vertex.label)).toEqual(["1", "2"]);
+    expect(panelTitle(wrapper)).toBe("Выбрано: 2 вершины");
   });
 
   it("selects vertices inside a frame", async () => {
@@ -562,5 +652,112 @@ describe("graph editor", () => {
 
     await stage.trigger("drop", { dataTransfer: dt });
     expect(wrapper.emitted("dropFile")).toBeUndefined();
+  });
+
+  it("contracts the selected edge with M and undoes it in one step", async () => {
+    let graph = threeVertices();
+    const [first, second, third] = graph.vertices;
+    graph = addEdge(graph, first.id, second.id);
+    graph = addEdge(graph, second.id, third.id);
+    const wrapper = mountEditor(graph, "select");
+
+    await wrapper.findAll(".graph-edge")[0].trigger("click");
+    await press("KeyM", false);
+
+    const result = graphOf(wrapper);
+    expect(result.vertices.map((vertex) => vertex.id)).toEqual([first.id, third.id]);
+    expect(result.vertices[0]).toMatchObject({ x: 200, y: 100 });
+    expect(result.edges).toHaveLength(1);
+    expect(panelTitle(wrapper)).toContain("1");
+
+    await press("KeyZ", true);
+    expect(graphOf(wrapper)).toEqual(graph);
+  });
+
+  it("merges the selected vertices with M, but not when the task forbids it", async () => {
+    const wrapper = mountEditor(threeVertices(), "select");
+    await clickVertex(wrapper, 0, false);
+    await clickVertex(wrapper, 1, true);
+    await press("KeyM", false);
+    expect(graphOf(wrapper).vertices).toHaveLength(2);
+
+    const limited = mountWithRules(threeVertices(), "select", taskRules());
+    await wrapper.setProps({ readonly: true });
+    await clickVertex(limited, 0, false);
+    await clickVertex(limited, 1, true);
+    await press("KeyM", false);
+    expect(graphOf(limited).vertices).toHaveLength(3);
+  });
+
+  it.each<EditorTool>(["select", "vertex", "edge"])(
+    "bends an edge by dragging it with the %s tool",
+    async (tool) => {
+      let graph = threeVertices();
+      graph = addEdge(graph, graph.vertices[0].id, graph.vertices[1].id);
+      const wrapper = mountEditor(graph, tool);
+      const edge = wrapper.find(".graph-edge");
+
+      await edge.trigger("pointerdown", { button: 0, clientX: 200, clientY: 100 });
+      window.dispatchEvent(new MouseEvent("pointermove", { clientX: 210, clientY: 130 }));
+      window.dispatchEvent(new MouseEvent("pointermove", { clientX: 230, clientY: 150 }));
+      window.dispatchEvent(new MouseEvent("pointerup"));
+      await edge.trigger("click");
+      await flushPromises();
+
+      expect(graphOf(wrapper).edges[0]).toMatchObject({ bend: 50, lean: 30 });
+      expect(wrapper.find(".graph-edge__line").attributes("d")).toContain("A");
+
+      await press("KeyZ", true);
+      expect(graphOf(wrapper)).toEqual(graph);
+    },
+  );
+
+  it("does not bend edges when vertices must stay in place", async () => {
+    let graph = threeVertices();
+    graph = addEdge(graph, graph.vertices[0].id, graph.vertices[1].id);
+    const wrapper = mountWithRules(graph, "select", { ...taskRules(), canMove: false });
+
+    await wrapper
+      .find(".graph-edge")
+      .trigger("pointerdown", { button: 0, clientX: 200, clientY: 100 });
+    window.dispatchEvent(new MouseEvent("pointermove", { clientX: 200, clientY: 150 }));
+    window.dispatchEvent(new MouseEvent("pointerup"));
+    await flushPromises();
+
+    expect(graphOf(wrapper)).toBe(graph);
+  });
+
+  it("zooms with two fingers and adds no vertex", async () => {
+    const graph = threeVertices();
+    const wrapper = mountEditor(graph, "vertex");
+    const canvas = wrapper.find(".graph-canvas__svg");
+    const world = wrapper.find(".graph-canvas__svg > g");
+    const before = world.attributes("transform");
+
+    await touch(canvas.element, "pointerdown", 1, 100, 200);
+    await touch(canvas.element, "pointerdown", 2, 200, 200);
+    await touch(window, "pointermove", 2, 300, 200);
+    await touch(window, "pointerup", 2, 300, 200);
+    await touch(window, "pointerup", 1, 100, 200);
+    await canvas.trigger("click", { clientX: 100, clientY: 200 });
+    await flushPromises();
+
+    expect(before).toContain("scale(1)");
+    expect(world.attributes("transform")).toContain("scale(2)");
+    expect(graphOf(wrapper)).toBe(graph);
+  });
+
+  it("stops dragging a vertex when a second finger touches the canvas", async () => {
+    const graph = threeVertices();
+    const wrapper = mountEditor(graph, "select");
+    const canvas = wrapper.find(".graph-canvas__svg");
+
+    await touch(wrapper.find(".graph-vertex").element, "pointerdown", 1, 100, 100);
+    await touch(canvas.element, "pointerdown", 2, 200, 200);
+    await touch(window, "pointermove", 1, 160, 160);
+    await touch(window, "pointerup", 1, 160, 160);
+    await touch(window, "pointerup", 2, 200, 200);
+
+    expect(graphOf(wrapper).vertices[0]).toMatchObject({ x: 100, y: 100 });
   });
 });

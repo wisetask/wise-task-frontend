@@ -32,11 +32,4 @@
 
 .edit-banner__back {
   flex: none;
-  color: var(--color-text-muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.edit-banner__back:hover {
-  color: var(--color-accent);
 }

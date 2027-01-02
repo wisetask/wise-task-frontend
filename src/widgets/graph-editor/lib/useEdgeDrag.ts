@@ -13,6 +13,12 @@ export function useEdgeDrag(callbacks: EdgeDragCallbacks) {
   let lastPoint: Point | null = null;
   let hasStarted = false;
 
+  function forget() {
+    sourceId = null;
+    lastPoint = null;
+    hasStarted = false;
+  }
+
   const drag = usePointerDrag({
     onStart: () => {
       if (sourceId !== null) {
@@ -28,10 +34,9 @@ export function useEdgeDrag(callbacks: EdgeDragCallbacks) {
       if (hasStarted && sourceId !== null && lastPoint !== null) {
         callbacks.onDrop(sourceId, lastPoint);
       }
-      sourceId = null;
-      lastPoint = null;
-      hasStarted = false;
+      forget();
     },
+    onCancel: forget,
   });
 
   function startEdge(event: PointerEvent, vertexId: string) {
@@ -44,6 +49,7 @@ export function useEdgeDrag(callbacks: EdgeDragCallbacks) {
   return {
     isDragging: drag.isDragging,
     startEdge: startEdge,
+    cancel: drag.cancel,
     consumeClick: drag.consumeClick,
   };
 }

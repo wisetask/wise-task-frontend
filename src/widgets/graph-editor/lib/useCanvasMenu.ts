@@ -32,7 +32,7 @@ export function useCanvasMenu(
     if (menu.value === null) {
       return [];
     }
-    return buildMenuItems(getGraph(), menu.value.target, getRules());
+    return buildMenuItems(getGraph(), menu.value.target, getRules(), getSelection());
   });
 
   const title = computed(() => {
@@ -54,7 +54,7 @@ export function useCanvasMenu(
   });
 
   function open(target: MenuTarget, point: Point, boxWidth: number, boxHeight: number) {
-    const count = buildMenuItems(getGraph(), target, getRules()).length;
+    const count = buildMenuItems(getGraph(), target, getRules(), getSelection()).length;
     const withColors = hasColorChoice(target, getRules());
     if (count === 0 && !withColors) {
       return;

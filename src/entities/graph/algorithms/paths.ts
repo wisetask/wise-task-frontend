@@ -138,13 +138,14 @@ export function runDijkstra(graph: Graph, startId: string): Trace {
       choice = singleChoice(
         "Какую вершину обработаем следующей?",
         vertexOptions(graph, open),
-        best,
+        candidates.filter((id) => distance[id] === distance[best]),
         "Берём необработанную вершину с наименьшим d — " +
           nameOf(graph, best) +
           " (d = " +
           distance[best] +
-          "). Обработанные больше не трогаем, а до вершин с d = ∞ пока не дошли.",
+          "). Если таких несколько, подойдёт любая. Обработанные больше не трогаем, а до вершин с d = ∞ пока не дошли.",
         recorder.steps.length,
+        { kind: "vertices" },
       );
     }
     recorder.frontier = candidates.slice();
@@ -201,6 +202,7 @@ export function runDijkstra(graph: Graph, startId: string): Trace {
         numberText(after),
         why,
         recorder.steps.length,
+        { kind: "number" },
       );
       if (through < before) {
         distance[arc.to] = through;
@@ -344,6 +346,7 @@ export function runBellmanFord(graph: Graph, startId: string): Trace {
               through +
               ".",
             recorder.steps.length,
+            { kind: "number" },
           );
           distance[to] = through;
           previousEdge[to] = edge.id;

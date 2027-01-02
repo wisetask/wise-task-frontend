@@ -36,7 +36,15 @@ describe("rememberThumbGraph", () => {
     expect(query).not.toHaveBeenCalled();
   });
 
-  it("asks the server when the list did not give the graph", async () => {
+  it("remembers a task from the list without a graph so the card does not ask again", async () => {
+    rememberThumbGraph("task-no-graph", null);
+    rememberThumbGraph("task-implementation", undefined);
+    expect(await loadThumbGraph("task-no-graph")).toBeNull();
+    expect(await loadThumbGraph("task-implementation")).toBeNull();
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("asks the server when the task was not in the list", async () => {
     query.mockRejectedValueOnce(new Error("offline"));
     const graph = await loadThumbGraph("task-unknown");
     expect(graph).toBeNull();

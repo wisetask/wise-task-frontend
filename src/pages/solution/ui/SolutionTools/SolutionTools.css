@@ -1,0 +1,91 @@
+.solution-page__tools {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  max-width: calc(100% - 300px);
+  animation: solution-rise 420ms var(--ease-out) 160ms backwards;
+}
+
+.solution-page__tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-spring);
+}
+
+.solution-page__tool:hover {
+  border-color: var(--color-accent);
+  transform: translateY(-2px);
+}
+
+.solution-page__tool svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--duration) var(--ease-spring);
+}
+
+.solution-page__tool:hover svg {
+  transform: translateX(2px);
+}
+
+.solution-page__tool--on {
+  border-color: var(--graph-active);
+  background: color-mix(in srgb, var(--graph-active) 18%, var(--color-surface));
+}
+
+.solution-page__tool--main {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.solution-page__tool:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@keyframes solution-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.solution-page__tools--compact {
+  position: static;
+  order: 1;
+  flex: none;
+  max-width: none;
+  padding: var(--space-2);
+}
+
+.solution-page__tools--compact .solution-page__tool {
+  flex: 1 1 auto;
+  justify-content: center;
+  height: 40px;
+  white-space: nowrap;
+}

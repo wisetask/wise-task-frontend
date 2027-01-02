@@ -1,0 +1,17 @@
+.pop-enter-active {
+  transition:
+    opacity var(--duration) var(--ease-out),
+    transform 320ms var(--ease-spring);
+}
+
+.pop-leave-active {
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.pop-enter-from,
+.pop-leave-to {
+  opacity: 0;
+  transform: scale(0.4);
+}

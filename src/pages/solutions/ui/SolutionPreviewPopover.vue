@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, shallowRef } from "vue";
 import type { Graph } from "@/entities/graph";
+import { categoryStyle } from "@/shared/lib/categoryColor";
 import { GraphMiniature, loadSolutionGraph } from "@/widgets/task-view";
 import { attemptsText, groupSummary, type TaskGroup } from "../model/solutionList";
 
@@ -8,7 +9,6 @@ const props = defineProps<{
   group: TaskGroup;
   left: number;
   top: number;
-  colorClass: string;
 }>();
 
 const graph = shallowRef<Graph | null>(null);
@@ -23,8 +23,7 @@ onMounted(async () => {
 <template>
   <div
     class="preview"
-    :class="colorClass"
-    :style="{ left: left + 'px', top: top + 'px' }"
+    :style="[categoryStyle(group.category), { left: left + 'px', top: top + 'px' }]"
     aria-hidden="true"
   >
     <span v-if="group.category !== ''" class="preview__category">{{ group.category }}</span>

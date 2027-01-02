@@ -9,6 +9,7 @@ const props = defineProps<{
   selected: boolean;
   directed: boolean;
   title?: string;
+  bending?: boolean;
   lit?: boolean;
   appearDelay?: number;
   algoState?: string;
@@ -17,6 +18,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   pick: [event: MouseEvent];
+  grab: [event: PointerEvent];
   menu: [event: MouseEvent];
   rename: [];
 }>();
@@ -56,12 +58,14 @@ const arrow = computed(() => {
       {
         'graph-edge--selected': selected,
         'graph-edge--lit': lit,
+        'graph-edge--bending': bending,
         'graph-edge--algo-tree': algoState === 'tree',
         'graph-edge--algo-active': algoState === 'active',
       },
       component === null || component === undefined ? '' : 'graph-edge--part-' + (component % 6),
     ]"
     @click.stop="emit('pick', $event)"
+    @pointerdown="emit('grab', $event)"
     @contextmenu.prevent="emit('menu', $event)"
     @dblclick.stop="emit('rename')"
     @pointerenter="hovered = true"
@@ -102,11 +106,21 @@ const arrow = computed(() => {
   cursor: pointer;
 }
 
+.graph-edge--bending {
+  cursor: grabbing;
+}
+
 .graph-edge__hit {
   fill: none;
   stroke: transparent;
   stroke-width: 14;
   pointer-events: stroke;
+}
+
+@media (pointer: coarse) {
+  .graph-edge__hit {
+    stroke-width: 28;
+  }
 }
 
 .graph-edge__line {

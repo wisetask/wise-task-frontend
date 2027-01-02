@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from "vue";
-import { RouterLink, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
 import { graphFileName, graphToFileText } from "@/entities/graph";
 import { checkAccess, useUserStore } from "@/entities/user";
 import { apolloClient } from "@/shared/api";
 import { downloadText } from "@/shared/lib/downloadText";
-import { UiButton } from "@/shared/ui";
+import { UiBackLink, UiButton } from "@/shared/ui";
 import { GraphCanvas } from "@/widgets/graph-editor";
 import { DeleteLibraryGraph, loadLibraryGraph, type LibraryGraph } from "@/widgets/graph-library";
 import { PluginOnGraph } from "@/widgets/plugin-runner";
@@ -70,7 +70,7 @@ async function remove() {
 
 <template>
   <main class="graph-details">
-    <RouterLink :to="{ name: 'graphs' }">Библиотека графов</RouterLink>
+    <UiBackLink :to="{ name: 'graphs' }">Библиотека графов</UiBackLink>
     <p v-if="loading" role="status">Загружаем граф…</p>
     <div v-else-if="loadFailed">
       <p role="alert">Не получилось загрузить граф.</p>
@@ -78,7 +78,7 @@ async function remove() {
     </div>
     <h1 v-else-if="item === null">Граф не найден</h1>
     <section v-else class="graph-details__layout">
-      <div>
+      <div class="graph-details__info">
         <h1>{{ item.title }}</h1>
         <dl class="graph-details__facts">
           <dt>Автор</dt>
@@ -92,9 +92,13 @@ async function remove() {
           <dd v-else>Неориентированный</dd>
         </dl>
         <div class="graph-details__actions">
-          <RouterLink v-if="canUse" :to="{ name: 'constructor', query: { graph: item.id } }">
+          <UiButton
+            v-if="canUse"
+            variant="primary"
+            :to="{ name: 'constructor', query: { graph: item.id } }"
+          >
             Использовать в задаче
-          </RouterLink>
+          </UiButton>
           <UiButton @click="download">Скачать</UiButton>
           <UiButton v-if="canDelete && !confirmDelete" @click="confirmDelete = true">
             Удалить
@@ -103,7 +107,7 @@ async function remove() {
         <div v-if="canDelete && confirmDelete" role="group" aria-label="Подтверждение удаления">
           <p>Удалить этот граф из библиотеки?</p>
           <div class="graph-details__actions">
-            <UiButton :disabled="deleting" variant="primary" @click="remove">Удалить граф</UiButton>
+            <UiButton :disabled="deleting" variant="danger" @click="remove">Удалить граф</UiButton>
             <UiButton
               :disabled="deleting"
               @click="
@@ -116,62 +120,11 @@ async function remove() {
           </div>
           <p v-if="deleteFailed" role="alert">Не получилось удалить граф.</p>
         </div>
-        <PluginOnGraph v-if="canUse" class="graph-details__plugin" :graph="item.graph" />
       </div>
       <GraphCanvas class="graph-details__canvas" :graph="item.graph" readonly pan-mode />
+      <PluginOnGraph v-if="canUse" class="graph-details__plugin" :graph="item.graph" />
     </section>
   </main>
 </template>
 
-<style scoped>
-.graph-details {
-  width: min(100%, 76rem);
-  margin-inline: auto;
-  padding: var(--space-6);
-}
-
-.graph-details__layout {
-  display: grid;
-  grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr);
-  gap: var(--space-6);
-  margin-top: var(--space-4);
-  overflow-wrap: anywhere;
-}
-
-.graph-details__facts {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-2) var(--space-4);
-}
-
-.graph-details__facts dt {
-  color: var(--color-text-muted);
-}
-
-.graph-details__facts dd {
-  margin: 0;
-}
-
-.graph-details__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.graph-details__plugin {
-  margin-top: var(--space-5);
-}
-
-.graph-details__canvas {
-  min-height: 26rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-@media (max-width: 48rem) {
-  .graph-details__layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-</style>
+<style scoped src="./GraphDetailsPage.css"></style>

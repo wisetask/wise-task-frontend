@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import {
+  browserStorage,
   createEmptyGraph,
   graphFileName,
-  graphFromFileText,
   graphToFileText,
+  loadGraph,
+  readGraphFile,
+  saveGraph,
   setDirected,
   type Graph,
 } from "@/entities/graph";
@@ -23,9 +26,6 @@ import {
   type EditorRules,
   type EditorTool,
 } from "@/widgets/graph-editor";
-import { browserStorage, loadGraph, saveGraph } from "../lib/savedGraph";
-
-const MAX_GRAPH_FILE_SIZE = 1 * 1024 * 1024;
 
 const storage = browserStorage();
 const savedGraph = loadGraph(storage);
@@ -149,19 +149,7 @@ async function loadGraphFromFile(file: File) {
   if (editor.value === null) {
     return;
   }
-  if (file.size === 0) {
-    showNotice("Выбранный файл пустой.", true);
-    return;
-  }
-  if (file.size > MAX_GRAPH_FILE_SIZE) {
-    showNotice(
-      `Файл слишком большой. Максимальный размер ${MAX_GRAPH_FILE_SIZE / 1024 / 1024} МБ.`,
-      true,
-    );
-    return;
-  }
-
-  const result = graphFromFileText(await file.text());
+  const result = await readGraphFile(file);
   if (!result.ok) {
     showNotice(result.error, true);
     return;

@@ -1,0 +1,72 @@
+.answer-marks {
+  pointer-events: none;
+}
+
+.answer-marks__vertex {
+  stroke-width: 4;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: answer-mark-in 260ms var(--ease-spring);
+}
+
+.answer-marks__edge {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+  opacity: 0.45;
+  animation: answer-mark-fade 200ms var(--ease-out);
+}
+
+.answer-marks__vertex--chosen {
+  fill: var(--color-accent-muted);
+  stroke: var(--color-accent);
+}
+
+.answer-marks__vertex--right {
+  fill: var(--graph-green-fill);
+  stroke: var(--graph-green-stroke);
+}
+
+.answer-marks__vertex--wrong {
+  fill: var(--graph-red-fill);
+  stroke: var(--graph-red-stroke);
+}
+
+.answer-marks__vertex--missed {
+  fill: var(--graph-green-fill);
+  stroke: var(--graph-green-stroke);
+  stroke-dasharray: 6 5;
+}
+
+.answer-marks__edge--chosen {
+  stroke: var(--color-accent);
+}
+
+.answer-marks__edge--right,
+.answer-marks__edge--missed {
+  stroke: var(--graph-green-stroke);
+}
+
+.answer-marks__edge--wrong {
+  stroke: var(--graph-red-stroke);
+}
+
+@keyframes answer-mark-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes answer-mark-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .answer-marks__vertex,
+  .answer-marks__edge {
+    animation: none;
+  }
+}

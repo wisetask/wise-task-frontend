@@ -1,11 +1,15 @@
 import { createApp } from "vue";
 import { createPinia } from "pinia";
 import App from "./App.vue";
+import { restorePreviewPath } from "./previewPath";
 import { router } from "./router";
 import "./styles.css";
+import { watchRouteMeta } from "./routeMeta";
 import { apolloClient, setUnauthorizedHandler } from "@/shared/api";
 import { provideApolloClient } from "@vue/apollo-composable";
 import { useUserStore } from "@/entities/user";
+
+restorePreviewPath();
 
 const pinia = createPinia();
 const userStore = useUserStore(pinia);
@@ -22,6 +26,7 @@ setUnauthorizedHandler(() => {
 });
 
 provideApolloClient(apolloClient);
+watchRouteMeta(router);
 
 userStore.loadProfile();
 

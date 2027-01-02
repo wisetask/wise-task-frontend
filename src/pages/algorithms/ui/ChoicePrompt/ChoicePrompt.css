@@ -1,0 +1,217 @@
+.prompt {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface));
+  animation: prompt-in 320ms var(--ease-spring);
+}
+
+.prompt__badge {
+  justify-self: start;
+  margin: 0;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-on-accent, #fff);
+  font-size: 12px;
+  font-weight: 700;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.prompt__question {
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+
+.prompt__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.prompt__option {
+  min-width: 44px;
+  height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  animation: prompt-option 260ms var(--ease-out) backwards;
+  animation-delay: calc(var(--option-order) * 50ms);
+  transition:
+    border-color 200ms var(--ease-out),
+    background-color 200ms var(--ease-out),
+    transform 160ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+
+.prompt__option:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  transform: translateY(-2px);
+}
+
+.prompt__option:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.prompt__option:disabled {
+  cursor: default;
+}
+
+.prompt__option--answer {
+  border-color: var(--graph-green-stroke);
+  background: var(--graph-green-fill);
+  animation: prompt-pop 360ms var(--ease-spring);
+}
+
+.prompt__option--wrong {
+  border-color: var(--graph-red-stroke);
+  background: var(--graph-red-fill);
+}
+
+.prompt__option--muted {
+  opacity: 0.5;
+}
+
+.prompt__feedback {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.prompt__feedback--right {
+  background: var(--graph-green-fill);
+}
+
+.prompt__feedback--wrong {
+  background: var(--graph-red-fill);
+}
+
+.prompt__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.prompt__help {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1);
+  margin: 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-1));
+}
+
+.prompt__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.prompt__picked {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.prompt__retry {
+  margin: 0;
+  color: var(--graph-red-stroke);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  animation: prompt-shake 320ms var(--ease-out);
+}
+
+.prompt__option--chosen {
+  border-color: var(--color-accent);
+  background: var(--color-accent-muted);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.prompt__option--missed {
+  border-style: dashed;
+  border-color: var(--graph-green-stroke);
+}
+
+.prompt__timer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--color-accent);
+  transform-origin: left;
+  animation: prompt-timer linear forwards;
+}
+
+@keyframes prompt-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.prompt-feedback-enter-active {
+  transition:
+    opacity 240ms var(--ease-out),
+    transform 240ms var(--ease-out);
+}
+
+.prompt-feedback-enter-from {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+@keyframes prompt-shake {
+  25% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes prompt-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes prompt-option {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes prompt-pop {
+  40% {
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt,
+  .prompt__option,
+  .prompt__retry {
+    animation: none;
+  }
+}

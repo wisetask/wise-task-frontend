@@ -2,7 +2,12 @@
 import { computed } from "vue";
 import type { TraceStep } from "@/entities/graph";
 
-const props = defineProps<{ step: TraceStep; index: number; resultTitle: string }>();
+const props = defineProps<{
+  step: TraceStep;
+  index: number;
+  resultTitle: string;
+  withNote: boolean;
+}>();
 
 const chips = computed(() => {
   const list: { key: string; text: string }[] = [];
@@ -18,7 +23,7 @@ const chips = computed(() => {
 
 <template>
   <div class="state">
-    <Transition name="state-note" mode="out-in">
+    <Transition v-if="withNote" name="state-note" mode="out-in">
       <p :key="index" class="state__note" aria-live="polite">{{ step.note }}</p>
     </Transition>
 
@@ -49,7 +54,13 @@ const chips = computed(() => {
               'state__row--current': row.id === step.current,
             }"
           >
-            <td v-for="(cell, position) in row.cells" :key="position">{{ cell }}</td>
+            <td
+              v-for="(cell, position) in row.cells"
+              :key="position"
+              :class="{ 'state__cell--focus': position === row.focus }"
+            >
+              {{ cell }}
+            </td>
           </tr>
         </tbody>
       </table>
@@ -63,6 +74,12 @@ const chips = computed(() => {
 </template>
 
 <style scoped>
+.state__cell--focus {
+  background: var(--graph-active);
+  color: var(--color-on-accent);
+  font-weight: 700;
+}
+
 .state {
   display: grid;
   gap: var(--space-3);

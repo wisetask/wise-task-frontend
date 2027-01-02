@@ -2,15 +2,19 @@
 import { computed, ref } from "vue";
 import { pathsOfLength, power } from "@/entities/relation";
 import {
+  UiBackLink,
   UiBadge,
   UiButton,
   UiCard,
   UiCheckbox,
+  UiChips,
   UiEmptyState,
   UiIconButton,
   UiSegmented,
   UiSelect,
+  UiSideCard,
   UiTextField,
+  UiTooltip,
   type UiSegmentedOption,
   type UiSelectOption,
 } from "@/shared/ui";
@@ -30,8 +34,10 @@ const email = ref("");
 const password = ref("");
 const remember = ref(true);
 const mode = ref("edit");
+const chip = ref("Деревья");
 const gridShown = ref(false);
 
+const CHIPS = ["Деревья", "Пути", "Раскраска"];
 const MODE_OPTIONS: UiSegmentedOption[] = [
   { value: "edit", label: "Правка" },
   { value: "view", label: "Просмотр" },
@@ -116,12 +122,18 @@ function fakeSave() {
         <UiButton size="sm">Отмена</UiButton>
         <UiButton variant="ghost" size="sm">Подробнее</UiButton>
         <UiButton variant="danger" size="sm">Удалить</UiButton>
+        <UiButton variant="danger-quiet" size="sm">Удалить</UiButton>
+        <UiButton size="xs">Очистить</UiButton>
       </div>
       <div class="ui-kit__row">
         <UiButton variant="primary" disabled>Недоступна</UiButton>
         <UiButton variant="primary" :loading="isSaving" @click="fakeSave">
           {{ isSaving ? "Сохраняем" : "Нажми — загрузка" }}
         </UiButton>
+      </div>
+      <div class="ui-kit__row">
+        <UiButton :to="{ name: 'tasks' }">Кнопка-ссылка</UiButton>
+        <UiBackLink :to="{ name: 'tasks' }">Все задачи</UiBackLink>
       </div>
     </section>
 
@@ -180,6 +192,30 @@ function fakeSave() {
     </section>
 
     <section class="ui-kit__section">
+      <h2 class="ui-kit__heading">Подсказки</h2>
+      <div class="ui-kit__row">
+        <UiTooltip text="Подсказка сверху">
+          <UiButton>Сверху</UiButton>
+        </UiTooltip>
+        <UiTooltip text="Подсказка снизу" side="bottom">
+          <UiButton>Снизу</UiButton>
+        </UiTooltip>
+        <UiTooltip text="Подсказка справа" side="right">
+          <UiButton>Справа</UiButton>
+        </UiTooltip>
+        <UiTooltip text="Подсказка слева" side="left">
+          <UiButton>Слева</UiButton>
+        </UiTooltip>
+        <UiTooltip text="Отменить" hotkey="Ctrl+Z">
+          <UiButton>С клавишей</UiButton>
+        </UiTooltip>
+        <UiTooltip text="Отменять пока нечего">
+          <UiButton disabled>Выключенная кнопка</UiButton>
+        </UiTooltip>
+      </div>
+    </section>
+
+    <section class="ui-kit__section">
       <h2 class="ui-kit__heading">Карточки, пустые списки и плашки</h2>
       <div class="ui-kit__row">
         <UiBadge>Ждёт</UiBadge>
@@ -187,6 +223,12 @@ function fakeSave() {
         <UiBadge tone="neutral">12</UiBadge>
         <UiBadge size="md">Автор</UiBadge>
       </div>
+      <UiChips
+        :options="CHIPS"
+        :active="chip"
+        label="Категории"
+        @pick="chip = chip === $event ? '' : $event"
+      />
       <div class="ui-kit__stack">
         <UiCard title="Карточка" lead="Серая строка под заголовком.">
           <template #actions>
@@ -197,6 +239,12 @@ function fakeSave() {
         <UiCard title="Опасное действие" size="lg" tone="danger">
           <UiButton variant="danger">Удалить</UiButton>
         </UiCard>
+        <UiSideCard title="Карточка боковой колонки">
+          <template #actions>
+            <UiButton size="sm">Очистить</UiButton>
+          </template>
+          <p>Мельче обычной, приподнимается при наведении.</p>
+        </UiSideCard>
         <UiEmptyState text="Ничего не нашли.">
           <template #actions>
             <UiButton size="sm">Сбросить фильтры</UiButton>

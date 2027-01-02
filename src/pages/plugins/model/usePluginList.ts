@@ -1,5 +1,6 @@
 import { ref, shallowRef } from "vue";
 import { apolloClient } from "@/shared/api";
+import { addNewById } from "@/shared/lib/uniqueById";
 import {
   CheckPluginImplementationMutation,
   CreatePluginMutation,
@@ -11,23 +12,25 @@ import {
 import { toAdminPlugin, type AdminPlugin, type PluginInput } from "../lib/pluginForm";
 import type { BackendTestResult } from "../lib/pluginList";
 
-export const PAGE_SIZE = 50;
-export const MAX_PAGES = 20;
+export const PAGE_SIZE = 200;
+export const MAX_PAGES = 10;
 
 export interface ImplementationCheck {
   result: boolean;
   tests: BackendTestResult[];
 }
 
+let remembered: AdminPlugin[] = [];
+
 export function usePluginList() {
-  const plugins = shallowRef<AdminPlugin[]>([]);
+  const plugins = shallowRef<AdminPlugin[]>(remembered);
   const loading = ref(false);
   const error = shallowRef<unknown>(null);
 
   async function load() {
     loading.value = true;
     error.value = null;
-    const items: AdminPlugin[] = [];
+    let items: AdminPlugin[] = [];
     try {
       for (let page = 0; page < MAX_PAGES; page++) {
         const { data } = await apolloClient.query({
@@ -36,19 +39,26 @@ export function usePluginList() {
           fetchPolicy: "network-only",
         });
         const response = data.getAllPlugins;
+        const pageItems: AdminPlugin[] = [];
         for (const item of response.items ?? []) {
-          items.push(toAdminPlugin(item));
+          pageItems.push(toAdminPlugin(item));
         }
+        items = addNewById(items, pageItems);
         if (response.pagination?.hasNext !== true) {
           break;
         }
       }
-      plugins.value = items;
+      setPlugins(items);
     } catch (caught) {
       error.value = caught;
     } finally {
       loading.value = false;
     }
+  }
+
+  function setPlugins(list: AdminPlugin[]) {
+    plugins.value = list;
+    remembered = list;
   }
 
   async function save(input: PluginInput) {
@@ -68,7 +78,7 @@ export function usePluginList() {
         left.push(plugin);
       }
     }
-    plugins.value = left;
+    setPlugins(left);
   }
 
   async function approve(id: string) {
@@ -93,7 +103,7 @@ export function usePluginList() {
         next.push(plugin);
       }
     }
-    plugins.value = next;
+    setPlugins(next);
   }
 
   async function checkImplementation(id: string, file: string): Promise<ImplementationCheck> {

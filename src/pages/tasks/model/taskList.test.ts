@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApolloError } from "@apollo/client/core";
 import {
+  authorInitials,
   DESCRIPTION_LENGTH,
   emptyFilter,
   emptyListText,
@@ -9,9 +10,11 @@ import {
   foundText,
   highlightParts,
   isFilterEmpty,
+  isSameFilter,
   loadErrorText,
   popularCategories,
   queryFromFilter,
+  randomTask,
   shortDescription,
   toListItem,
 } from "./taskList";
@@ -22,6 +25,24 @@ describe("task list", () => {
     expect(filterValue(" Деревья ")).toBe("Деревья");
     expect(isFilterEmpty(emptyFilter())).toBe(true);
     expect(isFilterEmpty({ name: "", category: "Деревья" })).toBe(false);
+  });
+
+  it("ignores spaces when comparing filters", () => {
+    expect(isSameFilter({ name: " мост", category: "" }, { name: "мост ", category: " " })).toBe(
+      true,
+    );
+    expect(isSameFilter({ name: "мост", category: "" }, emptyFilter())).toBe(false);
+  });
+
+  it("takes initials from the first two words", () => {
+    expect(authorInitials("Кухтин  данил Александрович")).toBe("КД");
+    expect(authorInitials("")).toBe("");
+  });
+
+  it("has no random task in an empty list", () => {
+    const task = toListItem({ id: "1", name: "", description: "", category: "", isPublic: true });
+    expect(randomTask([])).toBeNull();
+    expect(randomTask([task])).toBe(task);
   });
 
   it("keeps a short description as one line", () => {

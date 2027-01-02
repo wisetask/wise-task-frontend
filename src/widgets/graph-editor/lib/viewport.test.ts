@@ -3,6 +3,7 @@ import {
   areaBetween,
   createViewport,
   fitArea,
+  isInArea,
   isTouchpadWheel,
   keepInArea,
   MAX_SCALE,
@@ -158,5 +159,14 @@ describe("canvas viewport", () => {
     expect(wheel).toEqual({ kind: "zoom", factor: wheelFactor(100, 0) });
     const ctrlWheel = wheelGesture({ deltaX: 0, deltaY: 100, deltaMode: 0, ctrlKey: true });
     expect(ctrlWheel).toEqual({ kind: "zoom", factor: wheelFactor(100, 0) });
+  });
+});
+
+describe("isInArea", () => {
+  it("needs the whole vertex to be visible, not only its center", () => {
+    const area = { left: 0, top: 0, right: 100, bottom: 100 };
+    expect(isInArea({ x: 50, y: 50 }, area, 18)).toBe(true);
+    expect(isInArea({ x: 95, y: 50 }, area, 18)).toBe(false);
+    expect(isInArea({ x: 50, y: -5 }, area, 18)).toBe(false);
   });
 });

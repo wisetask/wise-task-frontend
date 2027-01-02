@@ -12,6 +12,11 @@ export function useBoxSelect(callbacks: BoxSelectCallbacks) {
   const startPoint = ref<Point | null>(null);
   const currentPoint = ref<Point | null>(null);
 
+  function forget() {
+    startPoint.value = null;
+    currentPoint.value = null;
+  }
+
   const drag = usePointerDrag({
     onMove: (event) => {
       currentPoint.value = callbacks.toWorld(event);
@@ -20,9 +25,9 @@ export function useBoxSelect(callbacks: BoxSelectCallbacks) {
       if (startPoint.value !== null && currentPoint.value !== null) {
         callbacks.onSelect(areaBetween(startPoint.value, currentPoint.value));
       }
-      startPoint.value = null;
-      currentPoint.value = null;
+      forget();
     },
+    onCancel: forget,
   });
 
   const box = computed(() => {
@@ -41,6 +46,7 @@ export function useBoxSelect(callbacks: BoxSelectCallbacks) {
   return {
     box: box,
     startBox: startBox,
+    cancel: drag.cancel,
     consumeClick: drag.consumeClick,
   };
 }

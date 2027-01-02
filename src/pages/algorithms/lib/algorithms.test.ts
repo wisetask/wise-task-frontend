@@ -1,15 +1,46 @@
 import { describe, expect, it } from "vitest";
-import { ALGORITHMS, findAlgorithm, firstVertexId } from "./catalog";
-import { buildGraph, weightedExample } from "./examples";
 import {
+  ALGORITHMS,
+  findAlgorithm,
+  firstVertexId,
+  lastVertexId,
+  searchAlgorithms,
+} from "./catalog";
+import {
+  bridgesExample,
+  buildGraph,
+  centerExample,
+  coloringExample,
+  cycleExample,
+  dagExample,
+  eulerExample,
+  floydExample,
+  flowExample,
+  hamiltonExample,
+  strongExample,
+  weightedExample,
+} from "./examples";
+import { readNumberAnswer } from "./numberAnswer";
+import {
+  NONE_OPTION,
   runBellmanFord,
   runBfs,
   runBipartite,
+  runBridges,
+  runCenter,
+  runColoring,
   runComponents,
+  runCutVertices,
+  runCycle,
   runDfs,
   runDijkstra,
+  runEuler,
+  runFloyd,
+  runHamilton,
   runKruskal,
+  runMaxFlow,
   runPrim,
+  runStrongComponents,
   runTopologicalSort,
   type Trace,
 } from "@/entities/graph";
@@ -22,7 +53,7 @@ describe("every algorithm on its example", () => {
   it("runs without errors, uses valid lines and fair questions", () => {
     for (const info of ALGORITHMS) {
       const graph = info.example();
-      const trace = info.run(graph, firstVertexId(graph));
+      const trace = info.run(graph, firstVertexId(graph), lastVertexId(graph));
       expect(trace.error).toBe("");
       expect(trace.steps.length).toBeGreaterThan(2);
       for (const step of trace.steps) {
@@ -34,6 +65,18 @@ describe("every algorithm on its example", () => {
             expect(ids).toContain(answer);
           }
           expect(ids.length).toBeGreaterThanOrEqual(2);
+          const vertexIds = graph.vertices.map((vertex) => vertex.id);
+          const edgeIds = graph.edges.map((edge) => edge.id);
+          const real = ids.filter((id) => id !== NONE_OPTION.id);
+          if (step.choice.kind === "vertices") {
+            expect(real.every((id) => vertexIds.includes(id))).toBe(true);
+          } else if (step.choice.kind === "edges") {
+            expect(real.every((id) => edgeIds.includes(id))).toBe(true);
+          } else if (step.choice.kind === "number") {
+            expect(readNumberAnswer(step.choice.answers[0], step.choice.answers)).toBe(
+              step.choice.answers[0],
+            );
+          }
         }
       }
     }
@@ -44,7 +87,7 @@ describe("every algorithm on its example", () => {
     let first = 0;
     for (const info of ALGORITHMS) {
       const graph = info.example();
-      for (const step of info.run(graph, firstVertexId(graph)).steps) {
+      for (const step of info.run(graph, firstVertexId(graph), lastVertexId(graph)).steps) {
         if (step.choice !== null && !step.choice.multiple && step.choice.options.length > 2) {
           questions = questions + 1;
           if (step.choice.options[0].id === step.choice.answers[0]) {
@@ -204,5 +247,109 @@ describe("topological sort", () => {
     );
     expect(runTopologicalSort(weightedExample()).error).toContain("ориентированного");
     expect(lastStep(runTopologicalSort(loop)).note).toContain("есть цикл");
+  });
+});
+
+describe("search in the catalogue", () => {
+  it("keeps groups and finds algorithms by title or group", () => {
+    expect(searchAlgorithms("").flatMap((group) => group.items)).toHaveLength(ALGORITHMS.length);
+    expect(searchAlgorithms(" флойд ").map((group) => group.title)).toEqual(["Кратчайшие пути"]);
+    expect(searchAlgorithms("маршруты")[0].items).toHaveLength(2);
+    expect(searchAlgorithms("раскр")[0].items.map((info) => info.id)).toEqual(["coloring"]);
+    expect(searchAlgorithms("нет такого")).toEqual([]);
+  });
+});
+
+describe("connectivity of vertices and edges", () => {
+  it("splits a directed graph into strong components", () => {
+    const { groups } = lastStep(runStrongComponents(strongExample()));
+    expect([groups.v1, groups.v2, groups.v3]).toEqual([0, 0, 0]);
+    expect([groups.v4, groups.v5, groups.v6]).toEqual([1, 1, 1]);
+    expect(groups.v7).toBe(2);
+    expect(runStrongComponents(bridgesExample()).error).not.toBe("");
+  });
+
+  it("finds bridges and cut vertices", () => {
+    expect(lastStep(runBridges(bridgesExample())).treeEdges.sort()).toEqual(["e4", "e8"]);
+    expect(lastStep(runCutVertices(bridgesExample())).visited.sort()).toEqual(["v3", "v4", "v5"]);
+  });
+
+  it("does not call one of two parallel edges a bridge", () => {
+    const pair = buildGraph(
+      false,
+      [
+        [0, 0],
+        [100, 0],
+      ],
+      [
+        [1, 2],
+        [1, 2],
+      ],
+    );
+    expect(lastStep(runBridges(pair)).result).toBe("нет");
+  });
+
+  it("shows a cycle or says there is none", () => {
+    const step = lastStep(runCycle(cycleExample()));
+    expect(step.result).toBe("3 → 5 → 6 → 3");
+    expect(step.treeEdges).toHaveLength(3);
+    expect(lastStep(runCycle(dagExample())).result).toBe("нет");
+  });
+});
+
+describe("distances between all vertices", () => {
+  it("fills the Floyd matrix", () => {
+    const rows = lastStep(runFloyd(floydExample())).table.map((row) => row.cells.slice(1));
+    expect(rows).toEqual([
+      ["0", "3", "5", "6"],
+      ["5", "0", "2", "3"],
+      ["3", "6", "0", "1"],
+      ["2", "5", "7", "0"],
+    ]);
+  });
+
+  it("notices a negative cycle and too large graphs", () => {
+    const points = Array.from({ length: 11 }, (_, index) => [index * 60, 0]);
+    const loop = buildGraph(true, points.slice(0, 2), [
+      [1, 2, 1],
+      [2, 1, -3],
+    ]);
+    expect(lastStep(runFloyd(loop)).result).toContain("отрицательный цикл");
+    expect(runFloyd(buildGraph(true, points, [])).error).not.toBe("");
+  });
+
+  it("finds the center, the radius and the diameter", () => {
+    const step = lastStep(runCenter(centerExample()));
+    expect(step.result).toBe("радиус 2, диаметр 4, центр: 3, 4");
+  });
+});
+
+describe("routes", () => {
+  it("passes every edge once", () => {
+    const step = lastStep(runEuler(eulerExample()));
+    expect(step.treeEdges).toHaveLength(eulerExample().edges.length);
+    expect(step.result.split(" — ")).toHaveLength(eulerExample().edges.length + 1);
+    expect(lastStep(runEuler(coloringExample())).result).toBe("нет");
+  });
+
+  it("finds a Hamiltonian cycle or proves there is none", () => {
+    expect(lastStep(runHamilton(hamiltonExample(), "v1")).treeEdges).toHaveLength(6);
+    expect(lastStep(runHamilton(bridgesExample(), "v1")).result).toBe("нет");
+  });
+});
+
+describe("coloring and flows", () => {
+  it("gives neighbours different colours", () => {
+    const graph = coloringExample();
+    const { labels, result } = lastStep(runColoring(graph));
+    expect(graph.edges.every((edge) => labels[edge.source] !== labels[edge.target])).toBe(true);
+    expect(result).toBe("цветов: 4");
+  });
+
+  it("finds the maximum flow equal to the minimum cut", () => {
+    const step = lastStep(runMaxFlow(flowExample(), "v1", "v6"));
+    expect(step.result.split(",")[0]).toBe("12");
+    expect([...step.treeEdges].sort()).toEqual(["e4", "e8", "e9"]);
+    expect(runMaxFlow(flowExample(), "v1", "v1").error).not.toBe("");
   });
 });

@@ -32,7 +32,8 @@ async function fetchTaskGraph(taskId: string): Promise<Graph | null> {
 }
 
 export function rememberThumbGraph(taskId: string, data: BackendGraph | null | undefined) {
-  if (!data) {
+  if (data === undefined) {
+    loaded.set(taskId, Promise.resolve(null));
     return;
   }
   loaded.set(taskId, Promise.resolve(graphOrNull(data)));

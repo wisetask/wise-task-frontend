@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, watch } from "vue";
-import { RouterLink } from "vue-router";
 import { UiButton, UiCheckbox, UiTextField } from "@/shared/ui";
 import { GraphMiniature } from "@/widgets/task-view";
 import type { LibraryGraph } from "../api/graphs";
@@ -115,6 +114,7 @@ function loadMore() {
   <section class="library-catalog" aria-label="Каталог графов">
     <div class="library-catalog__filters">
       <UiTextField
+        class="library-catalog__search"
         label="Поиск по названию"
         :model-value="inputName"
         placeholder="Название графа"
@@ -184,9 +184,9 @@ function loadMore() {
       </template>
       <template v-else>
         <p>В библиотеке пока нет графов.</p>
-        <RouterLink v-if="canCreate && !picker" :to="{ name: 'graph-new' }"
-          >Создать граф</RouterLink
-        >
+        <UiButton v-if="canCreate && !picker" variant="primary" :to="{ name: 'graph-new' }">
+          Создать граф
+        </UiButton>
       </template>
     </div>
     <UiButton
@@ -199,58 +199,4 @@ function loadMore() {
   </section>
 </template>
 
-<style scoped>
-.library-catalog {
-  display: grid;
-  gap: var(--space-5);
-}
-
-.library-catalog__filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-4);
-}
-
-.library-catalog__filters label[for] {
-  display: grid;
-  gap: var(--space-2);
-  font-size: var(--font-size-sm);
-}
-
-.library-catalog__filters select,
-.library-catalog__filters input[type="number"] {
-  max-width: 100%;
-  min-height: 2.5rem;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-}
-
-.library-catalog__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
-  gap: var(--space-4);
-}
-
-.library-catalog__skeleton {
-  padding: var(--space-4);
-  min-height: 13.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.library-catalog__skeleton :deep(.graph-mini) {
-  width: 100%;
-  height: 7rem;
-}
-
-.library-catalog__status,
-.library-catalog__more {
-  justify-self: center;
-  text-align: center;
-}
-</style>
+<style scoped src="./GraphLibraryCatalog.css"></style>

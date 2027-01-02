@@ -36,12 +36,14 @@ const props = withDefaults(
     analysis?: boolean;
     showDegrees?: boolean;
     showComponents?: boolean;
+    hints?: boolean;
   }>(),
   {
     rules: () => allowEverything(),
     analysis: false,
     showDegrees: false,
     showComponents: false,
+    hints: true,
   },
 );
 
@@ -89,6 +91,9 @@ const selected = computed(() => {
 
 const subtitle = computed(() => {
   if (vertex.value) {
+    if (!props.hints) {
+      return "";
+    }
     return vertexSummary(props.graph, vertex.value.id);
   }
   if (edge.value) {
@@ -512,7 +517,13 @@ function onDeleteClick() {
   height: 22px;
   border-radius: 11px;
   background: var(--color-border);
-  transition: background-color var(--duration) var(--ease-out);
+  transition:
+    background-color var(--duration) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.graph-properties__switch:hover .graph-properties__switch-track {
+  box-shadow: 0 0 0 3px var(--color-accent-muted);
 }
 
 .graph-properties__switch-thumb {

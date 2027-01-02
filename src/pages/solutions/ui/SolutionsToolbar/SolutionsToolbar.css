@@ -1,0 +1,147 @@
+.solutions-toolbar {
+  position: sticky;
+  top: var(--space-2);
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 4px 4px 4px var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  animation: solutions-rise 420ms var(--ease-out) 80ms backwards;
+  transition:
+    border-color var(--duration) var(--ease-out),
+    box-shadow var(--duration) var(--ease-out);
+}
+
+.solutions-toolbar:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-accent);
+}
+
+.solutions-toolbar__search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 200px;
+}
+
+.solutions-toolbar__search > svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition:
+    stroke var(--duration-fast) var(--ease-out),
+    transform var(--duration) var(--ease-spring);
+}
+
+.solutions-toolbar__search:focus-within > svg {
+  stroke: var(--color-accent);
+  transform: scale(1.12) rotate(-8deg);
+}
+
+.solutions-toolbar__input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-lg);
+}
+
+.solutions-toolbar__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.solutions-toolbar__clear {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-surface-hover);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: transform var(--duration) var(--ease-spring);
+}
+
+.solutions-toolbar__clear:hover {
+  color: var(--color-text);
+  transform: rotate(90deg);
+}
+
+.solutions-toolbar__clear svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.solutions-toolbar__clear:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.solutions-pop-enter-active {
+  transition:
+    opacity var(--duration) var(--ease-out),
+    transform 320ms var(--ease-spring);
+}
+
+.solutions-pop-leave-active {
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.solutions-pop-enter-from,
+.solutions-pop-leave-to {
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+@keyframes solutions-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (max-width: 640px) {
+  .solutions-toolbar {
+    position: static;
+    padding: 4px;
+  }
+
+  .solutions-toolbar__search {
+    flex-basis: 100%;
+    padding-left: var(--space-2);
+  }
+
+  .solutions-toolbar__filter {
+    flex: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .solutions-toolbar__clear {
+    width: 36px;
+    height: 36px;
+  }
+}

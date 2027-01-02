@@ -1,0 +1,45 @@
+.task-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  animation: tasks-rise 360ms var(--ease-out) both;
+}
+
+.task-skeleton__line {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-hover) 25%,
+    var(--color-border) 50%,
+    var(--color-surface-hover) 75%
+  );
+  background-size: 200% 100%;
+  animation: tasks-shimmer 1.2s linear infinite;
+}
+
+.task-skeleton__line--short {
+  width: 90px;
+}
+
+.task-skeleton__line--title {
+  width: 55%;
+  height: 18px;
+}
+
+@keyframes tasks-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes tasks-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
