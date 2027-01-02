@@ -108,10 +108,13 @@ function onQuickAddBranch(
   path: Array<string | number>,
   nextParent: SetNode | AstNode,
 ) {
+  const id = `${kind}:${path.join(".")}`;
+  if (collapsedIds.value.has(id)) {
+    toggleCollapse(id);
+  }
   selectSingle({ kind, path });
   updateNodeAt(kind, path, nextParent);
 }
-
 async function onFileSelected(event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];

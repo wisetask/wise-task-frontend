@@ -43,6 +43,11 @@ const isSelected = computed(() => props.selectedIds.includes(id.value));
 const isPrimary = computed(() => props.selectedIds[props.selectedIds.length - 1] === id.value);
 const isCollapsed = computed(() => props.collapsedIds.has(id.value));
 
+const children = computed(() => getChildEntries(props.kind, props.node, props.path));
+const isLeaf = computed(
+  () => props.kind === "ast" && (props.node.type === "Const" || props.node.type === "Var"),
+);
+
 const summary = computed(() =>
   props.kind === "set"
     ? summarizeSetNode(props.node as SetNode)
@@ -77,8 +82,6 @@ function onQuickAddClick() {
   }
 }
 
-const children = computed(() => getChildEntries(props.kind, props.node, props.path));
-
 function onRowClick(event: MouseEvent) {
   emit(
     "nodeClick",
@@ -101,6 +104,7 @@ function onRowContextMenu(event: MouseEvent) {
         'tree-row--selected': isSelected,
         'tree-row--primary': isPrimary,
         'tree-row--set': kind === 'set',
+        'tree-row--leaf': isLeaf,
       }"
       :style="{ paddingLeft: `calc(${depth * 18 + 6}px * var(--tree-scale, 1))` }"
       :title="commentText || undefined"
@@ -132,7 +136,23 @@ function onRowContextMenu(event: MouseEvent) {
       >
         {{ node.type }}
       </span>
-      <span v-if="summary" class="tree-row__summary">{{ summary }}</span>
+      <span
+        v-if="
+          summary &&
+          (isCollapsed ||
+            children.length === 0 ||
+            kind === 'set' ||
+            node.type === 'And' ||
+            node.type === 'Or' ||
+            node.type === 'Every' ||
+            node.type === 'Exists' ||
+            node.type === 'Count' ||
+            node.type === 'ValueFrequencies')
+        "
+        class="tree-row__summary"
+      >
+        {{ summary }}
+      </span>
       <span v-if="commentText" class="tree-row__comment">// {{ commentText }}</span>
 
       <button
@@ -197,13 +217,30 @@ function onRowContextMenu(event: MouseEvent) {
   display: flex;
   align-items: center;
   gap: calc(6px * var(--tree-scale, 1));
-  height: calc(30px * var(--tree-scale, 1));
+  height: calc(29px * var(--tree-scale, 1));
   padding-right: 8px;
   border-radius: var(--radius-sm);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: calc(12.5px * var(--tree-scale, 1));
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+/* Листья (Const, Var) — ниже и спокойнее, чтобы структура дерева читалась легче */
+.tree-row--leaf {
+  height: calc(23px * var(--tree-scale, 1));
+  font-size: calc(12px * var(--tree-scale, 1));
+}
+
+.tree-row--leaf .tree-row__type {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.tree-row--leaf .tree-row__summary {
+  color: var(--color-text);
+  font-weight: 600;
+  opacity: 1;
 }
 
 .tree-row:hover {
@@ -251,7 +288,7 @@ function onRowContextMenu(event: MouseEvent) {
   width: 16px;
   text-align: center;
   color: var(--color-text-muted);
-  opacity: 0.45;
+  opacity: 0.4;
 }
 
 .tree-row__dot::before {
@@ -260,7 +297,8 @@ function onRowContextMenu(event: MouseEvent) {
 
 .tree-row__role {
   color: var(--color-text-muted);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--tree-scale, 1));
+  opacity: 0.85;
 }
 
 .tree-row__type {

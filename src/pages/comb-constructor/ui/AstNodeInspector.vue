@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import AstNodeTypeSelect from "./AstNodeTypeSelect.vue";
 import type { AstNode, SetNode } from "@/entities/combinatorics";
 import { UiButton, UiIcon } from "@/shared/ui";
 import {
-  AST_TYPE_GROUPS,
   cloneNode,
   createDefaultAstNode,
   createDefaultSetNode,
   getChildEntries,
-  SET_TYPE_OPTIONS,
   summarizeAstNode,
   summarizeSetNode,
   type AstNodeType,
@@ -122,8 +121,7 @@ const nodeComment = computed({
   },
 });
 
-function onChangeType(event: Event) {
-  const val = (event.target as HTMLSelectElement).value;
+function onChangeType(val: string) {
   const existingComment = props.node?.comment;
   const next = isSet.value
     ? createDefaultSetNode(val as SetNodeType)
@@ -343,23 +341,10 @@ function removeBranch(idx: number) {
     </div>
 
     <template v-if="node">
-      <label class="inspector__field">
+      <div class="inspector__field">
         <span>Тип узла</span>
-        <select class="inspector__select" :value="node.type" @change="onChangeType">
-          <template v-if="isSet">
-            <option v-for="opt in SET_TYPE_OPTIONS" :key="opt.value" :value="opt.value">
-              {{ opt.label }}
-            </option>
-          </template>
-          <template v-else>
-            <optgroup v-for="grp in AST_TYPE_GROUPS" :key="grp.group" :label="grp.group">
-              <option v-for="opt in grp.items" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </optgroup>
-          </template>
-        </select>
-      </label>
+        <AstNodeTypeSelect :is-set="isSet" :value="node.type" @change="onChangeType" />
+      </div>
 
       <label class="inspector__field">
         <span>Комментарий (отображается в дереве и JSON)</span>
@@ -493,6 +478,9 @@ function removeBranch(idx: number) {
       <label v-else-if="node.type === 'EnumerationList'" class="inspector__field">
         <span>Элементы через запятую</span>
         <input v-model="enumText" type="text" class="inspector__input inspector__input--mono" />
+        <span class="inspector__index-tip">
+          Распознано: <b>{{ node.values.length }}</b> — <code>{{ summarizeSetNode(node) }}</code>
+        </span>
       </label>
 
       <div
