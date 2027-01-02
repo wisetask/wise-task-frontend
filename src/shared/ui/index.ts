@@ -13,6 +13,7 @@ export { default as UiSelect } from "./UiSelect.vue";
 export { default as UiSideCard } from "./UiSideCard.vue";
 export { default as UiTextArea } from "./UiTextArea.vue";
 export { default as UiTextField } from "./UiTextField.vue";
+export { default as UiIcon } from "./UiIcon.vue";
 export { default as UiTooltip } from "./UiTooltip.vue";
 export type { UiMenuItem } from "./menu";
 export type { UiSegmentedOption } from "./segmented";

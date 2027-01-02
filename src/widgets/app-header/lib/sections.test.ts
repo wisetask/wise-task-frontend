@@ -1,28 +1,19 @@
 import { describe, expect, it } from "vitest";
+import type { DomainId } from "@/shared/config/domains";
 import { isSectionActive, visibleSections } from "./sections";
 
-function titles(role: string | null): string[] {
-  const result: string[] = [];
-  for (const section of visibleSections(role)) {
-    result.push(section.title);
-  }
-  return result;
+function titles(role: string | null, domainId: DomainId = "graphs"): string[] {
+  return visibleSections(role, domainId).map((section) => section.title);
 }
 
-describe("visibleSections", () => {
-  it("shows five sections to a guest", () => {
-    expect(titles(null)).toEqual([
-      "Треки",
-      "Задачи",
-      "Библиотека графов",
-      "Бинарные отношения",
-      "Алгоритмы",
-    ]);
+describe("visibleSections (graphs)", () => {
+  it("shows three public sections to a guest", () => {
+    expect(titles(null, "graphs")).toEqual(["Песочница", "Бинарные отношения", "Алгоритмы"]);
   });
 
-  it("adds «Мои решения» for a signed-in user", () => {
-    expect(titles("USER")).toEqual([
-      "Треки",
+  it("adds auth sections for a signed-in user", () => {
+    expect(titles("USER", "graphs")).toEqual([
+      "Песочница",
       "Задачи",
       "Библиотека графов",
       "Бинарные отношения",
@@ -32,8 +23,8 @@ describe("visibleSections", () => {
   });
 
   it("adds «Конструктор задач» and «Плагины» for an author", () => {
-    expect(titles("AUTHOR")).toEqual([
-      "Треки",
+    expect(titles("AUTHOR", "graphs")).toEqual([
+      "Песочница",
       "Задачи",
       "Библиотека графов",
       "Бинарные отношения",
@@ -44,9 +35,9 @@ describe("visibleSections", () => {
     ]);
   });
 
-  it("shows everything to an admin", () => {
-    expect(titles("ADMIN")).toEqual([
-      "Треки",
+  it("shows all graphs sections to an admin", () => {
+    expect(titles("ADMIN", "graphs")).toEqual([
+      "Песочница",
       "Задачи",
       "Библиотека графов",
       "Бинарные отношения",
@@ -54,13 +45,12 @@ describe("visibleSections", () => {
       "Мои решения",
       "Конструктор задач",
       "Плагины",
-      "Пользователи",
     ]);
   });
 
   it("treats an unknown role as a regular signed-in user", () => {
-    expect(titles("SOMETHING")).toEqual([
-      "Треки",
+    expect(titles("SOMETHING", "graphs")).toEqual([
+      "Песочница",
       "Задачи",
       "Библиотека графов",
       "Бинарные отношения",
@@ -69,29 +59,57 @@ describe("visibleSections", () => {
     ]);
   });
 
-  it("gives every section its address", () => {
-    const sections = visibleSections("ADMIN");
-    expect(sections[0]).toEqual({ title: "Треки", to: "/tracks" });
-    expect(sections[3]).toEqual({ title: "Бинарные отношения", to: "/relations" });
-    expect(sections[4]).toEqual({ title: "Алгоритмы", to: "/algorithms" });
-    expect(sections[8]).toEqual({ title: "Пользователи", to: "/users" });
+  it("gives every section its address and icon", () => {
+    const sections = visibleSections("ADMIN", "graphs");
+    expect(sections[0]).toEqual({
+      icon: "sandbox",
+      title: "Песочница",
+      to: "/graphs/sandbox",
+    });
+    expect(sections[3]).toEqual({
+      icon: "relations",
+      title: "Бинарные отношения",
+      to: "/graphs/relations",
+    });
+    expect(sections[4]).toEqual({
+      icon: "algorithms",
+      title: "Алгоритмы",
+      to: "/graphs/algorithms",
+    });
+    expect(sections[7]).toEqual({
+      icon: "plugins",
+      title: "Плагины",
+      to: "/graphs/plugins",
+    });
+  });
+});
+
+describe("visibleSections (comb)", () => {
+  it("shows public tasks to a guest and signed-in user", () => {
+    expect(titles(null, "comb")).toEqual(["Задачи"]);
+    expect(titles("USER", "comb")).toEqual(["Задачи"]);
+  });
+
+  it("adds «Конструктор задач» for author and admin", () => {
+    expect(titles("AUTHOR", "comb")).toEqual(["Задачи", "Конструктор задач"]);
+    expect(titles("ADMIN", "comb")).toEqual(["Задачи", "Конструктор задач"]);
   });
 });
 
 describe("isSectionActive", () => {
   it("is active on the section page", () => {
-    expect(isSectionActive("/tasks", "/tasks")).toBe(true);
+    expect(isSectionActive("/graphs/tasks", "/graphs/tasks")).toBe(true);
   });
 
   it("is active on a nested page", () => {
-    expect(isSectionActive("/tasks/15", "/tasks")).toBe(true);
+    expect(isSectionActive("/graphs/tasks/15", "/graphs/tasks")).toBe(true);
   });
 
   it("is not active on another section", () => {
-    expect(isSectionActive("/sandbox", "/tasks")).toBe(false);
+    expect(isSectionActive("/graphs/sandbox", "/graphs/tasks")).toBe(false);
   });
 
   it("does not confuse sections with a common prefix", () => {
-    expect(isSectionActive("/tasks-archive", "/tasks")).toBe(false);
+    expect(isSectionActive("/graphs/tasks-archive", "/graphs/tasks")).toBe(false);
   });
 });

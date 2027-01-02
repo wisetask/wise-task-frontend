@@ -3,3 +3,4 @@ node_modules
 coverage
 package-lock.json
 src/shared/api/generated
+src/entities/combinatorics/model/verified_tasks_bundle.json
