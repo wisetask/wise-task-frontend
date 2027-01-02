@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { taskAstToXml, XmlTaskConverter } from "../lib/xmlConverter";
 import { DEFAULT_COMB_TASKS } from "./defaultTask";
