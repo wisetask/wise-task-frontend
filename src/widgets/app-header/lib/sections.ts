@@ -53,7 +53,6 @@ export function visibleSections(role: string | null, domainId: DomainId): Header
     .map(({ title, to, icon }) => ({ title, to, icon }));
 }
 
-// В UserMenu остаются только глобальные админские разделы
 export function visibleSystemSections(role: string | null): HeaderSection[] {
   if (role === "ADMIN") {
     return [{ title: "Пользователи", to: "/users", icon: "users" }];

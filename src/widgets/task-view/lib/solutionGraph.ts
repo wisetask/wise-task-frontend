@@ -3,13 +3,8 @@ import { apolloClient } from "@/shared/api";
 import { GetAttemptGraphQuery, GetTaskAttemptsQuery } from "../api/getSolutionGraph";
 
 export interface AttemptItem {
-  id: number;
-  time: string;
-  formula: string;
-  computedValue: number | string;
+  id: string;
   isCorrect: boolean;
-  totalSpace: number;
-  durationMs: number;
 }
 
 export const ATTEMPTS_PAGE_SIZE = 100;

@@ -559,6 +559,11 @@ export function createDefaultAstNode(type: AstNodeType): AstNode {
         target: { type: "Var", name: "item" },
         index: { type: "Const", value: 0 },
       };
+    case "Tuple":
+      return {
+        type: "Tuple",
+        elements: [{ type: "Const", value: 0 }],
+      };
     case "GetPath":
       return { type: "GetPath", target: "item", path: [0] };
     case "ValueFrequencies":
