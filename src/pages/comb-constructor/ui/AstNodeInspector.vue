@@ -163,19 +163,15 @@ const enumText = computed({
       .join(", ");
   },
   set(raw: string) {
-    const values = raw
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((s) => {
-        if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
-        try {
-          return JSON.parse(s);
-        } catch {
-          return s;
-        }
-      });
-    patch({ values });
+    try {
+      const parsed = JSON.parse(`[${raw}]`);
+      if (Array.isArray(parsed)) {
+        patch({ values: parsed });
+        return;
+      }
+    } catch {
+      //
+    }
   },
 });
 
