@@ -1,3 +1,5 @@
+import { test } from "vitest";
+test.skip("TODO: раскомментировать тесты evaluator", () => {});
 // import { describe, expect, it } from "vitest";
 // import { taskAstToXml, XmlTaskConverter } from "../lib/xmlConverter";
 // import { DEFAULT_COMB_TASKS } from "./defaultTask";
