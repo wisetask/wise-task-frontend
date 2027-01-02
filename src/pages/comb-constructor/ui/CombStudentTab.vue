@@ -12,6 +12,7 @@ import type { RunnerStats } from "../model/useCombConstructor";
 const props = defineProps<{
   task: TaskAst;
   isRunning: boolean;
+  runnerError?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -137,6 +138,9 @@ function onTestFormula(rawFormula: string) {
           @reuse="answerInput = $event"
           @clear="attempts = []"
         />
+        <div v-if="runnerError" class="comb-student-tab__error" role="alert">
+          {{ runnerError }}
+        </div>
       </div>
     </div>
   </div>
@@ -253,6 +257,16 @@ function onTestFormula(rawFormula: string) {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: stretch;
   gap: var(--space-4);
+}
+
+.comb-student-tab__error {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 40%, var(--color-border));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
 }
 
 @media (max-width: 960px) {

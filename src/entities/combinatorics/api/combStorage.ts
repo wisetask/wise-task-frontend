@@ -6,6 +6,40 @@ const DB_NAME = "wisetask_combinatorics_v1";
 const DB_VERSION = 1;
 const STORE_TASKS = "tasks";
 
+function deterministicUuid(seed: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  let h3 = 0x85ebca6b;
+  let h4 = 0xc2b2ae35;
+
+  for (let i = 0; i < seed.length; i++) {
+    const ch = seed.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 0x01000193);
+    h2 = Math.imul(h2 ^ (ch + i), 0x85ebca6b);
+    h3 = Math.imul(h3 ^ (ch * 31), 0xc2b2ae35);
+    h4 = Math.imul(h4 ^ (ch + (i << 3)), 0x27d4eb2f);
+  }
+
+  const hex = (n: number) => (n >>> 0).toString(16).padStart(8, "0");
+  const raw = hex(h1) + hex(h2) + hex(h3) + hex(h4);
+
+  return [
+    raw.slice(0, 8),
+    raw.slice(8, 12),
+    `5${raw.slice(13, 16)}`,
+    `${((parseInt(raw.slice(16, 17), 16) & 0x3) | 0x8).toString(16)}${raw.slice(17, 20)}`,
+    raw.slice(20, 32),
+  ].join("-");
+}
+
+function resolveBuiltinTaskId(t: TaskAst): string {
+  if (t.id && isValidUuid(t.id)) {
+    return t.id;
+  }
+  const seed = `${t.id ?? ""}|${t.metadata.category ?? ""}|${t.metadata.name}`;
+  return deterministicUuid(seed);
+}
+
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -96,18 +130,26 @@ const ALL_BUILTIN_TASKS: TaskAst[] = [
 async function initStorage(): Promise<void> {
   try {
     const existing = await getAllTasks();
-    const existingIds = new Set(existing.map((t) => t.id));
-    const existingBuiltinNames = new Set(
-      existing.filter((t) => t.systemInfo?.isBuiltIn).map((t) => t.metadata.name),
+    const existingById = new Map(existing.map((t) => [t.id, t]));
+    const existingBuiltinByName = new Map(
+      existing.filter((t) => t.systemInfo?.isBuiltIn).map((t) => [t.metadata.name, t]),
     );
 
-    const missingBuiltins: TaskAst[] = [];
+    const toPut: TaskAst[] = [];
+    const toDeleteIds: string[] = [];
+
     for (const t of ALL_BUILTIN_TASKS) {
-      const id = t.id && isValidUuid(t.id) ? t.id : crypto.randomUUID();
-      if (!existingIds.has(id) && !existingBuiltinNames.has(t.metadata.name)) {
-        missingBuiltins.push({
+      const stableId = resolveBuiltinTaskId(t);
+      const existingByName = existingBuiltinByName.get(t.metadata.name);
+
+      if (!existingById.has(stableId)) {
+        if (existingByName && existingByName.id !== stableId) {
+          toDeleteIds.push(existingByName.id);
+        }
+
+        toPut.push({
           ...t,
-          id,
+          id: stableId,
           systemInfo: {
             ...t.systemInfo,
             isBuiltIn: true,
@@ -117,8 +159,12 @@ async function initStorage(): Promise<void> {
       }
     }
 
-    if (missingBuiltins.length > 0) {
-      await putTasks(missingBuiltins);
+    for (const oldId of toDeleteIds) {
+      await deleteTaskFromDb(oldId);
+    }
+
+    if (toPut.length > 0) {
+      await putTasks(toPut);
     }
 
     await refreshTasks();

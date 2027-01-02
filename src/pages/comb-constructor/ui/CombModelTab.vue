@@ -18,7 +18,7 @@ import AstTreeBranch from "./AstTreeBranch.vue";
 import CombHelpModal from "./CombHelpModal.vue";
 import { getNodeDoc, type NodeDocSummary } from "../model/helpDocs";
 
-const WORKER_LIMIT = 2_500_000;
+const WORKER_LIMIT = 80_000_000;
 
 const props = defineProps<{
   task: TaskAst;
@@ -81,9 +81,9 @@ const cardinalityBadge = computed(() => {
   if (c === null) return null;
   if (!Number.isFinite(c) || c > WORKER_LIMIT) {
     return {
-      text: !Number.isFinite(c) ? "|Ω| → ∞" : `|Ω| = ${c.toLocaleString("ru-RU")} (> 2.5M)`,
+      text: !Number.isFinite(c) ? "|Ω| → ∞" : `|Ω| = ${c.toLocaleString("ru-RU")} (> 30M)`,
       level: "danger" as const,
-      title: "Превышен лимит перебора Web Worker (2 500 000 исходов)",
+      title: "Превышен лимит перебора Web Worker (80 000 000 исходов)",
     };
   }
   if (c > 1_000_000) {

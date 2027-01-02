@@ -17,6 +17,7 @@ import type {
 } from "./types";
 
 export const JAVA_INTEGER_MAX_VALUE = 2_147_483_647;
+export const DEFAULT_MAX_ITERATIONS = 80_000_000;
 
 export type EvalValue =
   number | boolean | string | null | undefined | EvalValue[] | { [key: string]: EvalValue };
@@ -521,7 +522,10 @@ export class AstEvaluator implements EvaluationContext {
     return generator(node, this);
   }
 
-  countValid(task: TaskAst, maxIterations = 2_500_000): { valid: number; total: number } {
+  countValid(
+    task: TaskAst,
+    maxIterations = DEFAULT_MAX_ITERATIONS,
+  ): { valid: number; total: number } {
     const res = this.solve(task, undefined, maxIterations);
     return { valid: res.valid, total: res.total };
   }
@@ -529,7 +533,7 @@ export class AstEvaluator implements EvaluationContext {
   solve(
     task: TaskAst,
     runtimeParams?: Record<string, number | string>,
-    maxIterations = 2_500_000,
+    maxIterations = DEFAULT_MAX_ITERATIONS,
   ): TaskSolveOutput {
     const baseEnv: Environment = {
       ...(task.params ?? {}),

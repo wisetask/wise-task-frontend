@@ -335,6 +335,7 @@ onBeforeUnmount(() => {
         v-else
         :task="task"
         :is-running="isRunning"
+        :runner-error="runnerError"
         @run-verification="async (cb) => cb(await runVerification())"
       />
     </div>

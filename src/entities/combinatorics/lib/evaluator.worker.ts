@@ -5,6 +5,7 @@ export interface WorkerRequest {
   requestId: number;
   task: TaskAst;
   runtimeParams?: Record<string, number | string>;
+  maxIterations?: number;
 }
 
 export interface WorkerResponse {
@@ -21,10 +22,10 @@ export interface WorkerResponse {
 const evaluator = new AstEvaluator();
 
 self.onmessage = (event: MessageEvent<WorkerRequest>) => {
-  const { requestId, task, runtimeParams } = event.data;
+  const { requestId, task, runtimeParams, maxIterations } = event.data;
   try {
     const t0 = performance.now();
-    const solved = evaluator.solve(task, runtimeParams);
+    const solved = evaluator.solve(task, runtimeParams, maxIterations);
     const durationMs = Math.round((performance.now() - t0) * 10) / 10;
 
     const response: WorkerResponse = {

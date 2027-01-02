@@ -25,7 +25,11 @@ function getWorker(): Worker {
 
 export function solveTaskInWorker(
   task: TaskAst,
-  options: { skipCache?: boolean; runtimeParams?: Record<string, number | string> } = {},
+  options: {
+    skipCache?: boolean;
+    runtimeParams?: Record<string, number | string>;
+    maxIterations?: number;
+  } = {},
 ): Promise<AstSolveResult> {
   const skipCache =
     options.skipCache ||
@@ -45,9 +49,14 @@ export function solveTaskInWorker(
   return new Promise((resolve, reject) => {
     const w = getWorker();
 
+    const cleanup = () => {
+      w.removeEventListener("message", onMessage);
+      w.removeEventListener("error", onError);
+    };
+
     const onMessage = (event: MessageEvent<WorkerResponse>) => {
       if (event.data.requestId !== requestId) return;
-      w.removeEventListener("message", onMessage);
+      cleanup();
 
       if (event.data.error) {
         reject(new Error(event.data.error));
@@ -66,9 +75,19 @@ export function solveTaskInWorker(
         resolve(res);
       }
     };
+    const onError = (event: ErrorEvent) => {
+      cleanup();
+      reject(new Error(event.message || "Сбой выполнения Web Worker"));
+    };
 
     w.addEventListener("message", onMessage);
-    w.postMessage({ requestId, task: plainTask, runtimeParams: options.runtimeParams });
+    w.addEventListener("error", onError);
+    w.postMessage({
+      requestId,
+      task: plainTask,
+      runtimeParams: options.runtimeParams,
+      maxIterations: options.maxIterations,
+    });
   });
 }
 
